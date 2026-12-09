@@ -101,7 +101,7 @@ function actionGame(game, root, ctx, done) {
       name,
       Array.from({ length: 4 }, (_, frame) => {
         const image = new Image();
-        image.src = `world/assets/${name}-0-${frame}.webp`;
+        image.src = `world/assets/${fight && name === "sofia" ? "sofia-fight" : name + "-0"}-${frame}.webp`;
         return image;
       }),
     ]),
@@ -120,7 +120,9 @@ function actionGame(game, root, ctx, done) {
     const name = female ? "sofia" : "ismail";
     const frame = walking ? [1, 2, 3, 2][Math.floor(elapsed * 9) % 4] : 0;
     const image =
-      fight && p.attack ? fighterArt[name] : spriteImages[name][frame];
+      fight && p.attack && !female
+        ? fighterArt[name]
+        : spriteImages[name][fight && p.attack ? 1 : frame];
     if (!image.complete || !image.naturalWidth) return;
     const jump = p.jump ? Math.sin((p.jump / 0.8) * Math.PI) * 65 : 0;
     const w = (image.naturalWidth / image.naturalHeight) * height;

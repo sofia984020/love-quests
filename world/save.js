@@ -16,6 +16,9 @@ export const furniture = [
   { name: "Monstera", price: 35, width: 80, room: "Balcony" },
   { name: "Wicker lounge", price: 45, width: 130, room: "Balcony" },
   { name: "Beach parasol", price: 45, width: 155, room: "Beach" },
+  { name: "PlayStation setup", price: 55, width: 210, room: "Living room" },
+  { name: "Velvet accent chair", price: 35, width: 115, room: "Living room" },
+  { name: "Record player", price: 40, width: 145, room: "Living room" },
 ];
 
 export const outfits = [
@@ -23,7 +26,30 @@ export const outfits = [
   { name: "Weekend", label: "Cream jacket and denim", price: 40, row: 1 },
   { name: "Pajamas", label: "Satin lounge set", price: 30, row: 2 },
   { name: "Formal wear", label: "Evening wear", price: 60, row: 3 },
+  {
+    name: "Mini dress",
+    label: "Black mini dress",
+    price: 0,
+    row: 4,
+    players: ["Sofia"],
+  },
+  {
+    name: "Swimwear",
+    label: "Beach swimwear",
+    price: 0,
+    row: 5,
+    players: ["Sofia", "Ismail"],
+  },
 ];
+
+export function wardrobeFor(name) {
+  return outfits.filter((item) => !item.players || item.players.includes(name));
+}
+
+export function outfitRow(name, outfit, room) {
+  if (room === "Beach") return 5;
+  return wardrobeFor(name).find((item) => item.name === outfit)?.row ?? 0;
+}
 
 export function catalogItem(name) {
   return [...furniture, ...outfits].find((item) => item.name === name);
@@ -47,13 +73,13 @@ function normalize(raw, legacy) {
     ...raw,
     version: 2,
     coins: validAmount(raw.coins, 250),
-    items: Array.isArray(raw.items) ? raw.items : [],
+    items: Array.isArray(raw.items) ? [...raw.items] : [],
     room: validRoom(raw.room) ? raw.room : defaultRoom,
     outfit: "Black",
     outfits: Object.fromEntries(
       ["Sofia", "Ismail"].map((name) => [
         name,
-        outfits.some((item) => item.name === equipped[name])
+        wardrobeFor(name).some((item) => item.name === equipped[name])
           ? equipped[name]
           : "Black",
       ]),
@@ -93,7 +119,9 @@ export function worldStorage(context) {
     const scope = () => db.from("lq_inventory");
     const own = (query) =>
       query.eq("player_id", account.id).eq("partner_email", partner);
-    const { data, error } = await own(scope().select("state")).maybeSingle();
+    const { data, error } = await own(
+      scope().select("state,revision"),
+    ).maybeSingle();
     if (error) throw error;
     let legacy;
     if (!data || (!data.state.outfit && !data.state.outfits)) {
@@ -136,12 +164,9 @@ export function worldStorage(context) {
         assertSession();
         if (!change) return state;
         change(state);
-        // Match the last snapshot so concurrent tabs cannot both spend the same balance.
+        // Compare a server-managed revision; JSON filter parsing is unnecessary.
         const write = data
-          ? own(scope().update({ state })).eq(
-              "state",
-              JSON.stringify(data.state),
-            )
+          ? own(scope().update({ state })).eq("revision", data.revision)
           : scope().insert({
               player_id: account.id,
               partner_email: partner,

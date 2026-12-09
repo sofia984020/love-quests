@@ -1,15 +1,21 @@
 import {
   rooms,
   furniture,
-  outfits,
+  wardrobeFor,
+  outfitRow,
   catalogItem,
   worldStorage,
-} from "./save.js?v=taghazout";
+} from "./save.js?v=style-update";
 
 const assets = "world/assets/";
 const width = 900;
 const height = 540;
-const seats = new Set(["Velvet sofa", "Cream ottoman", "Wicker lounge"]);
+const seats = new Set([
+  "Velvet sofa",
+  "Cream ottoman",
+  "Wicker lounge",
+  "Velvet accent chair",
+]);
 const starterFurniture = [
   { name: "Velvet sofa", room: "Living room", x: 260, y: 405 },
   { name: "Burgundy bed", room: "Bedroom", x: 425, y: 419 },
@@ -98,8 +104,9 @@ export function mountWorld(root, context) {
     shell.setAttribute("aria-busy", "true");
     try {
       state = await transact(edit);
+      const announcement = typeof message === "function" ? message() : message;
       render();
-      status(typeof message === "function" ? message() : message);
+      status(announcement);
     } catch (error) {
       status(error.message);
     } finally {
@@ -111,6 +118,17 @@ export function mountWorld(root, context) {
   function renderInteractions() {
     interactions.replaceChildren();
     if (!scene || !state) return;
+    if (selected) {
+      button(interactions, "Place here", () =>
+        floor(previewPosition().x, previewPosition().y),
+      );
+      button(interactions, "Cancel placement", () => {
+        selected = undefined;
+        render();
+        status("Placement canceled.");
+      });
+      return;
+    }
     if (scene.activity) {
       const labels = {
         sit: "Stand up",
@@ -129,6 +147,11 @@ export function mountWorld(root, context) {
     if (bed) button(interactions, "Sleep", () => scene.interact("sleep", bed));
     button(interactions, "Hug", () => scene.interact("hug"));
     button(interactions, "Dance", () => scene.interact("dance"));
+    if (
+      state.room === "Beach" ||
+      scene.props.some(({ item }) => item.name === "PlayStation setup")
+    )
+      button(interactions, "Penalty Showdown", context.openPenalties);
   }
 
   function render() {
@@ -220,7 +243,11 @@ export function mountWorld(root, context) {
     } else {
       const clothes = tab === "Wardrobe";
       drawer.className = "world-drawer world-catalog";
-      const items = clothes ? outfits : furniture;
+      const items = clothes
+        ? wardrobeFor(context.name()).filter(
+            (item) => (item.name === "Swimwear") === (state.room === "Beach"),
+          )
+        : furniture;
       if (!clothes)
         button(
           drawer,
@@ -235,7 +262,8 @@ export function mountWorld(root, context) {
       items.forEach((item, index) => {
         const owned = state.items.includes(item.name) || item.price === 0;
         const active = clothes
-          ? item.name === state.outfits[context.name()]
+          ? item.row ===
+            outfitRow(context.name(), state.outfits[context.name()], state.room)
           : selected === item.name;
         const action = button(
           drawer,
@@ -249,6 +277,7 @@ export function mountWorld(root, context) {
                 : "Place"
               : item.price + " coins",
           () => {
+            if (clothes && item.name === "Swimwear") return;
             if (clothes)
               change((save) => {
                 purchase(save, item);
@@ -258,8 +287,9 @@ export function mountWorld(root, context) {
               scene?.stopActivity(false);
               selected = item.name;
               render();
+              stage.scrollIntoView({ block: "center", behavior: "instant" });
               status(
-                "Tap the floor to place " + item.name.toLowerCase() + " here.",
+                "Tap the floor or choose Place here. Coins are spent only when the item is saved.",
               );
             }
           },
@@ -310,6 +340,10 @@ export function mountWorld(root, context) {
     save.items.push(item.name);
   }
 
+  function previewPosition() {
+    return { x: 620, y: 445 };
+  }
+
   function floor(x, y) {
     if (!state) return;
     if (!selected) {
@@ -326,19 +360,24 @@ export function mountWorld(root, context) {
       if (y >= 336) scene.walk(x, y);
       return;
     }
-    if (y < 336) return;
+    if (y < 336) return status("Tap the floor below the furniture preview.");
     const name = selected;
-    change((save) => {
-      purchase(save, catalogItem(name));
-      save.furniture = save.furniture.filter((item) => item.name !== name);
-      save.furniture.push({
-        name,
-        room: save.room,
-        x: Math.max(90, Math.min(810, x)),
-        y: Math.min(510, y),
-      });
-      selected = undefined;
-    }, name + " placed.");
+    change(
+      (save) => {
+        purchase(save, catalogItem(name));
+        save.furniture = save.furniture.filter((item) => item.name !== name);
+        save.furniture.push({
+          name,
+          room: save.room,
+          x: Math.max(90, Math.min(810, x)),
+          y: Math.min(510, y),
+        });
+      },
+      () => {
+        selected = undefined;
+        return name + " placed.";
+      },
+    );
   }
 
   function launch() {
@@ -351,8 +390,9 @@ export function mountWorld(root, context) {
       preload() {
         for (const file of Object.values(rooms))
           this.load.image(file, assets + "room-" + file + ".webp");
-        for (const name of ["sofia", "ismail"])
-          for (let row = 0; row < outfits.length; row++) {
+        for (const identity of ["Sofia", "Ismail"])
+          for (const { row } of wardrobeFor(identity)) {
+            const name = identity.toLowerCase();
             for (let col = 0; col < 4; col++) {
               const key = `${name}-${row}-${col}`;
               this.load.image(key, assets + key + ".webp");
@@ -371,6 +411,12 @@ export function mountWorld(root, context) {
           .image(width / 2, height / 2, "living-room")
           .setDisplaySize(width, height);
         this.props = [];
+        this.preview = this.add
+          .image(620, 445, "f0")
+          .setOrigin(0.5, 1)
+          .setAlpha(0.54)
+          .setVisible(false)
+          .setDepth(550);
         this.shadow = this.add.ellipse(0, 0, 65, 17, 0x1e1429, 0.4);
         this.sprite = this.add.sprite(450, 470, "sofia-0-0").setOrigin(0.5, 1);
         this.pose = this.add
@@ -394,8 +440,9 @@ export function mountWorld(root, context) {
           frameRate: 7,
           repeat: -1,
         });
-        for (const name of ["sofia", "ismail"])
-          for (let row = 0; row < outfits.length; row++) {
+        for (const identity of ["Sofia", "Ismail"])
+          for (const { row } of wardrobeFor(identity)) {
+            const name = identity.toLowerCase();
             const key = name + "-" + row;
             this.anims.create({
               key,
@@ -455,6 +502,13 @@ export function mountWorld(root, context) {
           if (item.starter) image.setTint(0xe4cfb9);
           return { item, image };
         });
+        const choice = furniture.findIndex((item) => item.name === selected);
+        this.preview.setVisible(choice >= 0);
+        if (choice >= 0) {
+          const anchor = previewPosition();
+          this.preview.setTexture("f" + choice).setPosition(anchor.x, anchor.y);
+          this.preview.setScale(furniture[choice].width / this.preview.width);
+        }
         this.pet.setVisible(Boolean(state.pet));
       }
       stopActivity(announce = true) {
@@ -582,8 +636,7 @@ export function mountWorld(root, context) {
         const key =
           context.name().toLowerCase() +
           "-" +
-          (outfits.find((item) => item.name === state.outfits[context.name()])
-            ?.row ?? 0);
+          outfitRow(context.name(), state.outfits[context.name()], state.room);
         if (distance > 2) {
           const step = Math.min(distance, dt * 188);
           actor.setPosition(

@@ -103,11 +103,16 @@ export function mountArcade(root, { name, saveScore }) {
   });
   for (const [game, genre, description, art] of games) {
     const card = button(menu, "", () => open(game, genre, description, art));
-    card.style.setProperty("--arcade-art", `url("${new URL(art, document.baseURI).href}")`);
+    card.style.setProperty(
+      "--arcade-art",
+      `url("${new URL(art, document.baseURI).href}")`,
+    );
     element("small", genre, card);
     element("strong", game, card);
   }
   return {
+    openPenalties: () =>
+      open(...games.find(([game]) => game === "Penalty Showdown")),
     close: () => {
       if (dialog.open) dialog.close();
     },
@@ -116,7 +121,10 @@ export function mountArcade(root, { name, saveScore }) {
   function open(game, genre, description, art) {
     stop();
     dialog.replaceChildren();
-    dialog.style.setProperty("--arcade-art", `url("${new URL(art, document.baseURI).href}")`);
+    dialog.style.setProperty(
+      "--arcade-art",
+      `url("${new URL(art, document.baseURI).href}")`,
+    );
     const header = element("header", "", dialog);
     header.className = "arcade-header";
     button(header, "Back to arcade", () => dialog.close());

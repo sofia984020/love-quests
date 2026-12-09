@@ -337,3 +337,30 @@
 .cat-drawer > p {
   flex: 1 1 140px;
 }
+
+.mood-portraits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.mood-portraits figure {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #77516c;
+  background: #271a2b;
+}
+.mood-portraits img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: center 27%;
+}
+.mood-portraits figcaption {
+  padding: 8px;
+  color: #f8d7e3;
+  font-weight: 650;
+  text-align: center;
+}

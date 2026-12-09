@@ -583,8 +583,8 @@ export function mountWorld(root, context) {
           this.pose.visible &&
           this.pose.alpha > 0.5 &&
           ["sit", "sleep", "dance"].includes(current.name);
-        this.companion.stop().setVisible(false);
-        this.sprite.setVisible(true).setAlpha(rise ? 0 : 1);
+        this.companion.stop().setRotation(0).setVisible(false);
+        this.sprite.setRotation(0).setVisible(true).setAlpha(rise ? 0 : 1);
         this.pose.stop().setRotation(0).setVisible(Boolean(rise));
         if (!current) return;
         if (rise) {
@@ -702,7 +702,7 @@ export function mountWorld(root, context) {
         actor.setVisible(true).setAlpha(1);
         if (item) {
           actor.setPosition(item.x, item.y - furnitureHeight * (name === "sit" ? 0.24 : 0.14));
-          actor.setDepth(item.y + 12);
+          actor.setScale(((155 + (item.y - 350) * 0.39) * (["Living room", "Kitchen", "Bedroom", "Bathroom", "Balcony"].includes(state.room) ? 1.25 : 1)) / actor.height).setDepth(item.y + 12);
           actor.setRotation(name === "sleep" ? Math.PI / 2 : 0);
         } else {
           const side = identity === "sofia" ? -1 : 1;

@@ -721,16 +721,21 @@ export function mountWorld(root, context) {
           actor.setRotation(name === "sleep" ? Math.PI / 2 : 0);
         } else {
           const side = identity === "sofia" ? -1 : 1;
-          const sway = name === "dance" ? Math.sin(beat) * 14 : 0;
-          const spacing = name === "hug" ? 23 : 38;
-          actor.setPosition(center + side * spacing + sway, y);
-          actor.setFlipX(side > 0).setRotation(name === "dance" ? Math.sin(beat) * 0.035 : 0);
-          this.companion.setPosition(center - side * spacing + sway, y).setVisible(true).setAlpha(1).setFlipX(side < 0);
-          this.animateWalker(this.companion, action.partnerKey, name === "dance", 65);
-          this.companion.setRotation(name === "dance" ? -Math.sin(beat) * 0.035 : 0);
-          if (name === "dance") this.animateWalker(actor, identity + "-" + outfitRow(context.name(), state.outfits[context.name()], state.room), true, 65);
+          const elapsed = time - action.started;
+          const dancing = name === "dance";
+          const embrace = Math.min(1, elapsed / 450, Math.max(0, (3000 - elapsed) / 450));
+          const sway = dancing ? Math.sin(beat) * 13 : Math.sin(beat) * 2 * embrace;
+          const spacing = dancing ? 32 + Math.cos(beat) * 5 : 40 - 22 * embrace;
+          const lift = dancing ? Math.sin(beat * 2) * 2 : 0;
+          actor.setPosition(center + side * spacing + sway, y + lift);
+          actor.setFlipX(side > 0).setRotation(dancing ? Math.sin(beat) * 0.045 : -side * 0.09 * embrace);
+          this.companion.setPosition(center - side * spacing + sway, y - lift).setVisible(true).setAlpha(1).setFlipX(side < 0);
+          this.animateWalker(this.companion, action.partnerKey, false, 0);
+          this.companion.setRotation(dancing ? Math.sin(beat) * 0.045 : side * 0.09 * embrace);
+          actor.setDepth(y + (side > 0 ? 2 : 1));
+          this.companion.setDepth(y + (side > 0 ? 1 : 2));
         }
-        if (name === "hug" && time - action.started >= 2200) this.stopActivity();
+        if (name === "hug" && time - action.started >= 3000) this.stopActivity();
       }
       walk(x, y) {
         if (this.activity) {

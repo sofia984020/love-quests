@@ -1,0 +1,3 @@
+-- Private Realtime channel access restricted to either email in the topic.
+create policy "love world broadcast receive" on realtime.messages for select to authenticated using (split_part(realtime.topic(),':',1)='world' and lower(auth.jwt()->>'email') in (split_part(split_part(realtime.topic(),':',2),'|',1),split_part(split_part(realtime.topic(),':',2),'|',2)) and extension='broadcast');
+create policy "love world broadcast send" on realtime.messages for insert to authenticated with check (split_part(realtime.topic(),':',1)='world' and lower(auth.jwt()->>'email') in (split_part(split_part(realtime.topic(),':',2),'|',1),split_part(split_part(realtime.topic(),':',2),'|',2)) and extension='broadcast');

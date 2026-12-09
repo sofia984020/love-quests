@@ -86,7 +86,7 @@ function button(root, label, onClick) {
   return control;
 }
 
-export function mountArcade(root, { name, saveScore }) {
+export function mountArcade(root, { name, saveScore, artURL }) {
   const hub = element("section", "", root);
   hub.className = "arcade-hub";
   element("h2", "The Doll & The Don Arcade", hub);
@@ -179,7 +179,7 @@ export function mountArcade(root, { name, saveScore }) {
       ) {
         info.textContent = description;
         grid.className = "arcade-action";
-        stop = window.actionGame(game, grid, { name }, (score) =>
+        stop = window.actionGame(game, grid, { name, artURL }, (score) =>
           finish(
             score,
             game === "Penalty Showdown"

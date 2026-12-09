@@ -1,3 +1,4 @@
+import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
 import {
   rooms,
   furniture,
@@ -297,12 +298,11 @@ export function mountWorld(root, context) {
         );
         const img = document.createElement("img");
         img.alt = "";
-        img.src =
-          assets +
+        const file =
           (clothes
             ? context.name().toLowerCase() + "-" + item.row + "-0"
-            : "furniture-" + index) +
-          ".webp";
+            : "furniture-" + index) + ".webp";
+        img.src = clothes ? context.artURL(file, assets + file) : assets + file;
         const label = document.createElement("strong");
         label.textContent = item.label || item.name;
         action.prepend(img, label);
@@ -395,14 +395,23 @@ export function mountWorld(root, context) {
             const name = identity.toLowerCase();
             for (let col = 0; col < 4; col++) {
               const key = `${name}-${row}-${col}`;
-              this.load.image(key, assets + key + ".webp");
+              this.load.image(
+                key,
+                context.artURL(key + ".webp", assets + key + ".webp"),
+              );
             }
           }
         furniture.forEach((_, index) =>
           this.load.image("f" + index, assets + "furniture-" + index + ".webp"),
         );
         for (let i = 0; i < 12; i++)
-          this.load.image("pose" + i, assets + "pose-" + i + ".webp");
+          this.load.image(
+            "pose" + i,
+            context.artURL(
+              "pose-" + i + ".webp",
+              assets + "pose-" + i + ".webp",
+            ),
+          );
         for (let i = 0; i < 4; i++)
           this.load.image("cat" + i, assets + "persian-" + i + ".webp");
       }
@@ -428,7 +437,9 @@ export function mountWorld(root, context) {
           .setOrigin(0.5, 1)
           .setVisible(false);
         this.pet = this.add.sprite(290, 490, "cat0").setOrigin(0.5, 1);
-        this.target = { x: 450, y: 470 };
+        this.motion = { route: [], speed: 0 };
+        this.partnerMotion = { route: [], speed: 0 };
+        this.footprints = [];
         this.keys = this.input.keyboard.createCursorKeys();
         this.input.keyboard.disableGlobalCapture();
         this.input.on("pointerdown", (pointer) =>
@@ -476,7 +487,7 @@ export function mountWorld(root, context) {
           this.back.setScale(scale);
           this.sprite.setPosition(450, 470);
           this.pet.setPosition(290, 490);
-          this.target = { x: 450, y: 470 };
+          this.motion = { route: [], speed: 0 };
         }
         this.props.forEach(({ image }) => image.destroy());
         const placed = state.furniture.filter(
@@ -502,6 +513,14 @@ export function mountWorld(root, context) {
           if (item.starter) image.setTint(0xe4cfb9);
           return { item, image };
         });
+        this.footprints = furnitureFootprints(this.props);
+        const destination = this.motion.route.at(-1);
+        if (destination)
+          this.motion.route = planWalk(
+            this.sprite,
+            destination,
+            this.footprints,
+          );
         const choice = furniture.findIndex((item) => item.name === selected);
         this.preview.setVisible(choice >= 0);
         if (choice >= 0) {
@@ -511,13 +530,43 @@ export function mountWorld(root, context) {
         }
         this.pet.setVisible(Boolean(state.pet));
       }
-      stopActivity(announce = true) {
-        if (!this.activity) return;
+      stopActivity(announce = true, easeOut = announce) {
+        this.exitTween?.remove();
+        this.exitTween = undefined;
+        const current = this.activity;
         this.activity = undefined;
-        this.pose.stop().setRotation(0).setVisible(false);
+        const rise =
+          current &&
+          easeOut &&
+          this.pose.visible &&
+          this.pose.alpha > 0.5 &&
+          ["sit", "sleep", "dance"].includes(current.name);
         this.companion.stop().setVisible(false);
-        this.sprite.setVisible(true);
-        this.target = { x: this.sprite.x, y: this.sprite.y };
+        this.sprite.setVisible(true).setAlpha(rise ? 0 : 1);
+        this.pose.stop().setRotation(0).setVisible(Boolean(rise));
+        if (!current) return;
+        if (rise) {
+          if (current.name === "sit")
+            this.pose.setTexture(
+              current.identity === "sofia" ? "pose0" : "pose2",
+            );
+          this.exitTween = this.tweens.addCounter({
+            from: 0,
+            to: 1,
+            duration: 230,
+            ease: "Sine.inOut",
+            onUpdate: (tween) => {
+              this.sprite.setAlpha(tween.getValue());
+              this.pose.setAlpha(1 - tween.getValue());
+            },
+            onComplete: () => {
+              this.pose.setVisible(false);
+              this.sprite.setAlpha(1);
+              this.exitTween = undefined;
+            },
+          });
+        }
+        this.motion = { route: [], speed: 0 };
         if (announce) {
           renderInteractions();
           status("Tap the floor to walk.");
@@ -530,7 +579,19 @@ export function mountWorld(root, context) {
         const other = identity === "sofia" ? "ismail" : "sofia";
         if (prop) {
           const { x, y } = prop.item;
-          this.walk(x, y + 10);
+          this.walk(x, y + 24);
+          const approach = this.motion.route.at(-1) ?? actor;
+          if (
+            Math.hypot(
+              approach.x - x,
+              approach.y - Phaser.Math.Clamp(y + 24, 340, 515),
+            ) > 38
+          ) {
+            this.motion = { route: [], speed: 0 };
+            renderInteractions();
+            status("Move nearby furniture to clear a path.");
+            return;
+          }
           this.activity = {
             name,
             identity,
@@ -543,34 +604,55 @@ export function mountWorld(root, context) {
         } else {
           const center = Phaser.Math.Clamp(actor.x, 220, 680);
           const y = actor.y;
-          this.walk(center - 35, y);
+          const side = identity === "sofia" ? -1 : 1;
+          this.walk(center + side * 38, y);
           this.companion
-            .setPosition(center + 150, y)
+            .setPosition(center - side * 158, y)
+            .setAlpha(1)
             .setVisible(true)
-            .setFlipX(true);
-          this.companion.play(other + "-0");
-          this.activity = { name, identity, center, y };
+            .setFlipX(side < 0);
+          this.partnerMotion = {
+            speed: 0,
+            route: planWalk(
+              this.companion,
+              { x: center - side * 38, y },
+              this.footprints,
+            ),
+          };
+          const otherName = other === "sofia" ? "Sofia" : "Ismail";
+          const partnerKey =
+            other +
+            "-" +
+            outfitRow(otherName, state.outfits[otherName], state.room);
+          this.activity = { name, identity, center, y, partnerKey };
           status(
             "Waiting for " + (other === "sofia" ? "Sofia" : "Ismail") + "…",
           );
         }
         renderInteractions();
       }
-      animateActivity(time, dt, remaining) {
+      animateActivity(time, dt, moving) {
         const action = this.activity;
         if (!action) return;
         const { name, identity, item, center, y, furnitureHeight } = action;
         if (action.started === undefined) {
           if (!item) {
             const companion = this.companion;
-            companion.x = Math.max(center + 35, companion.x - dt * 155);
-            companion.setDisplaySize(124, 180).setDepth(y);
-            if (companion.x > center + 36 || remaining > 2) return;
-          } else if (remaining > 2) return;
+            const approaching = stepWalk(companion, this.partnerMotion, dt);
+            this.animateWalker(
+              companion,
+              action.partnerKey,
+              approaching,
+              this.partnerMotion.speed,
+            );
+            if (approaching || moving) return;
+          } else if (moving) return;
           action.started = time;
-          this.sprite.setVisible(false);
-          this.companion.stop().setVisible(false);
-          this.pose.setVisible(true).setFlipX(false);
+          if (!item) {
+            this.sprite.setFlipX(identity === "ismail");
+            this.companion.setFlipX(identity === "sofia");
+          }
+          this.pose.setVisible(true).setAlpha(0).setFlipX(false);
           if (name === "sit") {
             this.pose.setPosition(item.x, item.y + 8).setDepth(item.y + 12);
             this.pose.play("activity-" + identity + "-sit");
@@ -593,6 +675,18 @@ export function mountWorld(root, context) {
             );
           }
         }
+        const blend = Math.min(1, (time - action.started) / 125);
+        const release =
+          name === "hug"
+            ? Math.max(0, Math.min(1, (time - action.started - 1900) / 300))
+            : 0;
+        this.pose.setAlpha(blend * (1 - release));
+        this.sprite
+          .setVisible(blend < 1 || release > 0)
+          .setAlpha(Math.max(1 - blend, release));
+        this.companion
+          .setVisible(!item && (blend < 1 || release > 0))
+          .setAlpha(Math.max(1 - blend, release));
         if (name === "hug" && time - action.started >= 2200)
           this.stopActivity();
         if (name === "dance") {
@@ -604,14 +698,19 @@ export function mountWorld(root, context) {
       }
       walk(x, y) {
         if (this.activity) {
-          this.stopActivity(false);
+          this.stopActivity(false, true);
           renderInteractions();
           status("Tap the floor to walk.");
         }
-        this.target = {
-          x: Phaser.Math.Clamp(x, 54, 846),
-          y: Phaser.Math.Clamp(y, 340, 515),
-        };
+        this.motion.route = planWalk(this.sprite, { x, y }, this.footprints);
+      }
+      animateWalker(actor, key, moving, speed) {
+        if (moving) {
+          actor.play(key, true);
+          actor.anims.timeScale = Math.max(0.5, speed / 160);
+        } else actor.stop().setTexture(key + "-0");
+        const height = 155 + (actor.y - 350) * 0.39;
+        actor.setScale(height / actor.height).setDepth(actor.y);
       }
       update(time, delta) {
         if (!state) return;
@@ -620,40 +719,30 @@ export function mountWorld(root, context) {
         const focused = document.activeElement === stage;
         if (
           focused &&
+          time >= (this.nextKeyboardWalk ?? 0) &&
           (this.keys.left.isDown ||
             this.keys.right.isDown ||
             this.keys.up.isDown ||
             this.keys.down.isDown)
         ) {
+          this.nextKeyboardWalk = time + 75;
           this.walk(
             actor.x + 32 * (this.keys.right.isDown - this.keys.left.isDown),
             actor.y + 32 * (this.keys.down.isDown - this.keys.up.isDown),
           );
         }
-        const dx = this.target.x - actor.x,
-          dy = this.target.y - actor.y;
-        const distance = Math.hypot(dx, dy);
+        const name = context.name();
         const key =
-          context.name().toLowerCase() +
+          name.toLowerCase() +
           "-" +
-          outfitRow(context.name(), state.outfits[context.name()], state.room);
-        if (distance > 2) {
-          const step = Math.min(distance, dt * 188);
-          actor.setPosition(
-            actor.x + (dx / distance) * step,
-            actor.y + (dy / distance) * step,
-          );
-          if (Math.abs(dx) > 2) actor.setFlipX(dx < 0);
-          actor.play(key, true);
-        } else {
-          actor.stop().setTexture(key + "-0");
-        }
-        const actorHeight = 155 + (actor.y - 350) * 0.39;
-        actor.setScale(actorHeight / actor.height).setDepth(actor.y);
-        this.animateActivity(time, dt, distance);
+          outfitRow(name, state.outfits[name], state.room);
+        const moving = stepWalk(actor, this.motion, dt);
+        this.animateWalker(actor, key, moving, this.motion.speed);
+        this.animateActivity(time, dt, moving);
         this.shadow
           .setPosition(actor.x, actor.y - 4)
           .setDepth(actor.y - 1)
+          .setAlpha(actor.alpha)
           .setVisible(actor.visible);
         if (state.pet) {
           const cat = this.pet;
@@ -742,6 +831,13 @@ export function mountWorld(root, context) {
   }
   return {
     open,
+    close: () => {
+      visible = false;
+      open.token = undefined;
+      game?.destroy(true);
+      game = scene = state = accountKey = undefined;
+      drawer.replaceChildren();
+    },
     pause: () => {
       visible = false;
       game?.loop.sleep();

@@ -1,5 +1,6 @@
 export const rooms = {
   "Living room": "living-room",
+  Kitchen: "kitchen",
   Bedroom: "bedroom",
   Bathroom: "bathroom",
   Balcony: "hotel-balcony",

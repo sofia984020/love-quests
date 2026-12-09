@@ -751,7 +751,7 @@ export function mountWorld(root, context) {
           actor.play(key, true);
           actor.anims.timeScale = Math.max(0.5, speed / 160);
         } else actor.stop().setTexture(key + "-0");
-        const height = 155 + (actor.y - 350) * 0.39;
+        const height = (155 + (actor.y - 350) * 0.39) * (["Living room", "Kitchen", "Bedroom", "Bathroom", "Balcony"].includes(state?.room) ? 1.25 : 1);
         actor.setScale(height / actor.height).setDepth(actor.y);
       }
       update(time, delta) {

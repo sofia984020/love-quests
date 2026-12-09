@@ -349,9 +349,23 @@ export function mountWorld(root, context) {
     if (!selected) {
       const prop = scene.props.findLast(
         ({ image, item }) =>
-          (seats.has(item.name) || item.name === "Burgundy bed") &&
+          (seats.has(item.name) || item.name === "Burgundy bed" || item.name === "PlayStation setup") &&
           window.Phaser.Geom.Rectangle.Contains(image.getBounds(), x, y),
       );
+      if (prop?.item.name === "PlayStation setup") {
+        interactions.replaceChildren();
+        button(interactions, "Watch TV together", () => {
+          scene.walk(prop.item.x, prop.item.y + 30);
+          status("TV time together!");
+        });
+        button(interactions, "Play PS5 together", () => {
+          scene.walk(prop.item.x, prop.item.y + 30);
+          status("PS5 game night!");
+        });
+        button(interactions, "Penalty Showdown", context.openPenalties);
+        button(interactions, "Cancel", renderInteractions);
+        return;
+      }
       if (prop)
         return scene.interact(
           prop.item.name === "Burgundy bed" ? "sleep" : "sit",
@@ -654,7 +668,7 @@ export function mountWorld(root, context) {
           }
           this.pose.setVisible(true).setAlpha(0).setFlipX(false);
           if (name === "sit") {
-            this.pose.setPosition(item.x, item.y + 8).setDepth(item.y + 12);
+            this.pose.setPosition(item.x, item.y - furnitureHeight * 0.24).setDepth(item.y + 12);
             this.pose.play("activity-" + identity + "-sit");
             this.pose.setScale(0.72);
             status("Sitting. Tap the floor to stand.");

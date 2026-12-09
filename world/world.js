@@ -6,7 +6,7 @@ import {
   outfitRow,
   catalogItem,
   worldStorage,
-} from "./save.js?v=style-update";
+} from "./save.js?v=kitchen-1";
 
 const assets = "world/assets/";
 const width = 900;
@@ -141,6 +141,9 @@ export function mountWorld(root, context) {
         scene.stopActivity(),
       );
       return;
+    }
+    if (state.room === "Kitchen") {
+      button(interactions, "Cook dinner for my " + (context.name() === "Sofia" ? "husband" : "wife"), cookDinner);
     }
     const seat = scene.props.find(({ item }) => seats.has(item.name));
     const bed = scene.props.find(({ item }) => item.name === "Burgundy bed");
@@ -344,9 +347,32 @@ export function mountWorld(root, context) {
     return { x: 620, y: 445 };
   }
 
+  function cookDinner() {
+    if (!scene || state?.room !== "Kitchen") return;
+    scene.walk(700, 390);
+    status("Heading to the stove to cook dinner…");
+    const currentScene = scene;
+    scene.time.delayedCall(1800, () => {
+      if (scene !== currentScene || state?.room !== "Kitchen") return;
+      status("Cooking dinner for " + (context.name() === "Sofia" ? "Ismail" : "Sofia") + " ♥");
+      const steam = scene.add.text(700, 250, "♨", { fontSize: "42px", color: "#ffffff" }).setOrigin(0.5).setDepth(600);
+      scene.tweens.add({ targets: steam, y: 205, alpha: 0, duration: 1400, repeat: 2, onComplete: () => {
+        steam.destroy();
+        if (state?.room === "Kitchen") status("Dinner is ready! ♥");
+      } });
+    });
+  }
+
   function floor(x, y) {
     if (!state) return;
     if (!selected) {
+      if (state.room === "Kitchen" && x >= 630 && x <= 770 && y >= 255 && y <= 355) {
+        interactions.replaceChildren();
+        button(interactions, "Cook dinner for my " + (context.name() === "Sofia" ? "husband" : "wife"), cookDinner);
+        button(interactions, "Cancel", renderInteractions);
+        status("Stove · Choose an activity.");
+        return;
+      }
       const prop = scene.props.findLast(
         ({ image, item }) =>
           (seats.has(item.name) || item.name === "Burgundy bed" || item.name === "PlayStation setup") &&
@@ -402,8 +428,10 @@ export function mountWorld(root, context) {
       );
     class Apartment extends Phaser.Scene {
       preload() {
-        for (const file of Object.values(rooms))
-          this.load.image(file, assets + "room-" + file + ".webp");
+        for (const file of Object.values(rooms)) {
+          if (file === "kitchen") this.load.svg(file, assets + "room-kitchen.svg");
+          else this.load.image(file, assets + "room-" + file + ".webp");
+        }
         for (const identity of ["Sofia", "Ismail"])
           for (const { row } of wardrobeFor(identity)) {
             const name = identity.toLowerCase();

@@ -349,13 +349,13 @@ export function mountWorld(root, context) {
 
   function cookDinner() {
     if (!scene || state?.room !== "Kitchen") return;
-    scene.walk(700, 390);
+    scene.walk(715, 425);
     status("Heading to the stove to cook dinner…");
     const currentScene = scene;
     scene.time.delayedCall(1800, () => {
       if (scene !== currentScene || state?.room !== "Kitchen") return;
       status("Cooking dinner for " + (context.name() === "Sofia" ? "Ismail" : "Sofia") + " ♥");
-      const steam = scene.add.text(700, 250, "♨", { fontSize: "42px", color: "#ffffff" }).setOrigin(0.5).setDepth(600);
+      const steam = scene.add.text(715, 245, "♨", { fontSize: "42px", color: "#ffffff" }).setOrigin(0.5).setDepth(600);
       scene.tweens.add({ targets: steam, y: 205, alpha: 0, duration: 1400, repeat: 2, onComplete: () => {
         steam.destroy();
         if (state?.room === "Kitchen") status("Dinner is ready! ♥");
@@ -366,7 +366,7 @@ export function mountWorld(root, context) {
   function floor(x, y) {
     if (!state) return;
     if (!selected) {
-      if (state.room === "Kitchen" && x >= 630 && x <= 770 && y >= 255 && y <= 355) {
+      if (state.room === "Kitchen" && x >= 650 && x <= 785 && y >= 235 && y <= 380) {
         interactions.replaceChildren();
         button(interactions, "Cook dinner for my " + (context.name() === "Sofia" ? "husband" : "wife"), cookDinner);
         button(interactions, "Cancel", renderInteractions);
@@ -429,7 +429,7 @@ export function mountWorld(root, context) {
     class Apartment extends Phaser.Scene {
       preload() {
         for (const file of Object.values(rooms)) {
-          if (file === "kitchen") this.load.svg(file, assets + "room-kitchen.svg");
+          if (file === "kitchen") this.load.image(file, "room-kitchen.webp?v=2");
           else this.load.image(file, assets + "room-" + file + ".webp");
         }
         for (const identity of ["Sofia", "Ismail"])

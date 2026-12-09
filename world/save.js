@@ -2,8 +2,9 @@ export const rooms = {
   "Living room": "living-room",
   Bedroom: "bedroom",
   Bathroom: "bathroom",
-  Balcony: "balcony",
+  Balcony: "hotel-balcony",
   Beach: "beach",
+  Taghazout: "taghazout",
 };
 
 export const furniture = [

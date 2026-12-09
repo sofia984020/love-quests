@@ -260,3 +260,80 @@
     transition: none;
   }
 }
+
+.couple-card > h2,
+.couple-card .couple-subtitle {
+  text-align: center;
+}
+.couple-card #pairSettings summary {
+  list-style: none;
+  cursor: pointer;
+}
+.couple-card #pairSettings summary::-webkit-details-marker {
+  display: none;
+}
+.couple-card #pairSettings summary::marker {
+  content: "";
+}
+.couple-card #pairSettings[open] summary {
+  margin-bottom: 8px;
+}
+.wedding-milestone {
+  margin: 16px 0;
+  padding: 22px 12px;
+  border: 1px solid #9d5b78;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at top, #6d2a4d, #201323 80%);
+  text-align: center;
+}
+.wedding-milestone h3 {
+  margin: 0 0 5px;
+  color: #ffd4be;
+}
+.wedding-milestone time,
+.world-location-sign {
+  color: #fff1db;
+  font-family: Impact, "Arial Narrow", system-ui, sans-serif;
+  font-weight: 950;
+  line-height: 1.16;
+  letter-spacing: 0.07em;
+  -webkit-text-stroke: 0.02em #fe8ab5;
+  paint-order: stroke fill;
+  text-shadow:
+    0 2px #5a122d,
+    0 0 12px #f455ac;
+}
+.wedding-milestone time {
+  font-size: clamp(1.8rem, 7vw, 3.5rem);
+}
+.world-stage {
+  position: relative;
+}
+.world-location-sign {
+  position: absolute;
+  z-index: 1;
+  top: 7%;
+  left: 8%;
+  margin: 0;
+  pointer-events: none;
+  font-size: clamp(1.1rem, 5vw, 2.5rem);
+}
+.world-interactions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.world-interactions button {
+  min-height: 44px;
+}
+
+.persian-portrait {
+  width: 84px;
+  height: 72px;
+  object-fit: contain;
+}
+.cat-drawer > p {
+  flex: 1 1 140px;
+}

@@ -4,12 +4,25 @@ import {
   outfits,
   catalogItem,
   worldStorage,
-} from "./save.js";
+} from "./save.js?v=taghazout";
 
-const title = (value) => (value === "Black" ? outfits[0].label : value);
 const assets = "world/assets/";
 const width = 900;
 const height = 540;
+const seats = new Set(["Velvet sofa", "Cream ottoman", "Wicker lounge"]);
+const starterFurniture = [
+  { name: "Velvet sofa", room: "Living room", x: 260, y: 405 },
+  { name: "Burgundy bed", room: "Bedroom", x: 425, y: 419 },
+  { name: "Wicker lounge", room: "Balcony", x: 245, y: 402 },
+];
+const poses = {
+  "sofia-sit": [0, 1],
+  "ismail-sit": [2, 3],
+  "sofia-sleep": [4, 5],
+  "ismail-sleep": [6, 7],
+  hug: [8, 9],
+  dance: [10, 11],
+};
 let engine;
 function loadEngine() {
   if (window.Phaser) return Promise.resolve();
@@ -37,14 +50,17 @@ export function mountWorld(root, context) {
   shell.innerHTML = `
     <header class="world-header"><h2>Our Little World</h2><output class="wallet"></output></header>
     <nav class="room-nav" aria-label="Locations"></nav>
-    <div class="world-stage" aria-label="Walkable room"></div>
+    <div class="world-stage" aria-label="Walkable room"><p class="world-location-sign" hidden>TAGHAZOUT</p></div>
     <p class="world-hint" aria-live="polite"></p>
+    <div class="world-interactions" aria-label="Character interactions"></div>
     <div class="world-tools" aria-label="World tools"></div>
     <section class="world-drawer"></section>`;
   root.prepend(shell);
   const query = (selector) => shell.querySelector(selector);
   const stage = query(".world-stage");
   const nav = query(".room-nav");
+  const sign = query(".world-location-sign");
+  const interactions = query(".world-interactions");
   const tools = query(".world-tools");
   const drawer = query(".world-drawer");
   const hint = query(".world-hint");
@@ -92,14 +108,38 @@ export function mountWorld(root, context) {
     }
   }
 
+  function renderInteractions() {
+    interactions.replaceChildren();
+    if (!scene || !state) return;
+    if (scene.activity) {
+      const labels = {
+        sit: "Stand up",
+        sleep: "Wake up",
+        hug: "Stop hug",
+        dance: "Stop dancing",
+      };
+      button(interactions, labels[scene.activity.name], () =>
+        scene.stopActivity(),
+      );
+      return;
+    }
+    const seat = scene.props.find(({ item }) => seats.has(item.name));
+    const bed = scene.props.find(({ item }) => item.name === "Burgundy bed");
+    if (seat) button(interactions, "Sit", () => scene.interact("sit", seat));
+    if (bed) button(interactions, "Sleep", () => scene.interact("sleep", bed));
+    button(interactions, "Hug", () => scene.interact("hug"));
+    button(interactions, "Dance", () => scene.interact("dance"));
+  }
+
   function render() {
     if (!state) return;
     wallet.textContent = state.coins + " Love Coins";
     nav.replaceChildren();
+    sign.hidden = state.room !== "Taghazout";
     for (const room of Object.keys(rooms))
       button(
         nav,
-        room,
+        room === "Beach" ? "Agadir Beach" : room,
         () => {
           selected = undefined;
           change((save) => {
@@ -137,8 +177,12 @@ export function mountWorld(root, context) {
       const petInfo = document.createElement("p");
       petInfo.textContent = state.pet
         ? `${state.pet} · Meals ${state.fed} · Play sessions ${state.played}`
-        : "Adopt a tabby to keep you company at home.";
-      drawer.append(petInfo);
+        : "Adopt a chocolate Persian to keep you company at home.";
+      const portrait = document.createElement("img");
+      portrait.src = assets + "persian-3.webp";
+      portrait.alt = "Dark brown Persian cat with amber eyes";
+      portrait.className = "persian-portrait";
+      drawer.append(portrait, petInfo);
       if (state.pet) {
         button(drawer, "Feed", () =>
           change((save) => {
@@ -211,6 +255,7 @@ export function mountWorld(root, context) {
                 save.outfits[context.name()] = item.name;
               }, item.label + " equipped.");
             else {
+              scene?.stopActivity(false);
               selected = item.name;
               render();
               status(
@@ -250,8 +295,9 @@ export function mountWorld(root, context) {
         );
       }
     }
-    if (tab === "Cat") drawer.className = "world-drawer";
+    if (tab === "Cat") drawer.className = "world-drawer cat-drawer";
     scene?.refresh();
+    renderInteractions();
   }
 
   function purchase(save, item) {
@@ -265,8 +311,22 @@ export function mountWorld(root, context) {
   }
 
   function floor(x, y) {
-    if (!state || y < 336) return;
-    if (!selected) return scene.walk(x, y);
+    if (!state) return;
+    if (!selected) {
+      const prop = scene.props.findLast(
+        ({ image, item }) =>
+          (seats.has(item.name) || item.name === "Burgundy bed") &&
+          window.Phaser.Geom.Rectangle.Contains(image.getBounds(), x, y),
+      );
+      if (prop)
+        return scene.interact(
+          prop.item.name === "Burgundy bed" ? "sleep" : "sit",
+          prop,
+        );
+      if (y >= 336) scene.walk(x, y);
+      return;
+    }
+    if (y < 336) return;
     const name = selected;
     change((save) => {
       purchase(save, catalogItem(name));
@@ -301,8 +361,10 @@ export function mountWorld(root, context) {
         furniture.forEach((_, index) =>
           this.load.image("f" + index, assets + "furniture-" + index + ".webp"),
         );
+        for (let i = 0; i < 12; i++)
+          this.load.image("pose" + i, assets + "pose-" + i + ".webp");
         for (let i = 0; i < 4; i++)
-          this.load.image("cat" + i, assets + "cat-" + i + ".webp");
+          this.load.image("cat" + i, assets + "persian-" + i + ".webp");
       }
       create() {
         this.back = this.add
@@ -311,6 +373,14 @@ export function mountWorld(root, context) {
         this.props = [];
         this.shadow = this.add.ellipse(0, 0, 65, 17, 0x1e1429, 0.4);
         this.sprite = this.add.sprite(450, 470, "sofia-0-0").setOrigin(0.5, 1);
+        this.pose = this.add
+          .sprite(0, 0, "pose0")
+          .setOrigin(0.5, 1)
+          .setVisible(false);
+        this.companion = this.add
+          .sprite(0, 0, "ismail-0-0")
+          .setOrigin(0.5, 1)
+          .setVisible(false);
         this.pet = this.add.sprite(290, 490, "cat0").setOrigin(0.5, 1);
         this.target = { x: 450, y: 470 };
         this.keys = this.input.keyboard.createCursorKeys();
@@ -334,12 +404,22 @@ export function mountWorld(root, context) {
               repeat: -1,
             });
           }
+        for (const [key, frames] of Object.entries(poses)) {
+          this.anims.create({
+            key: "activity-" + key,
+            frames: frames.map((i) => ({ key: "pose" + i })),
+            frameRate: key.endsWith("sleep") ? 1 : key === "dance" ? 2 : 3,
+            repeat: key.endsWith("sleep") || key === "dance" ? -1 : 0,
+          });
+        }
         scene = this;
         this.refresh();
+        renderInteractions();
       }
       refresh() {
         if (!state) return;
         if (this.room !== state.room) {
+          this.stopActivity(false);
           this.room = state.room;
           this.back.setTexture(rooms[this.room]);
           const scale = Math.max(
@@ -351,23 +431,129 @@ export function mountWorld(root, context) {
           this.pet.setPosition(290, 490);
           this.target = { x: 450, y: 470 };
         }
-        this.props.forEach((item) => item.destroy());
-        this.props = state.furniture
-          .filter((item) => item.room === this.room)
-          .map((item) => {
-            const index = furniture.findIndex(
-              (entry) => entry.name === item.name,
-            );
-            const image = this.add
-              .image(item.x, item.y, "f" + index)
-              .setOrigin(0.5, 1)
-              .setDepth(item.y);
-            image.setScale(furniture[index].width / image.width);
-            return image;
-          });
+        this.props.forEach(({ image }) => image.destroy());
+        const placed = state.furniture.filter(
+          (item) => item.room === this.room,
+        );
+        const starters = starterFurniture.filter(
+          (item) =>
+            item.room === this.room &&
+            !placed.some((prop) => prop.name === item.name),
+        );
+        this.props = [
+          ...starters.map((item) => ({ ...item, starter: true })),
+          ...placed,
+        ].map((item) => {
+          const index = furniture.findIndex(
+            (entry) => entry.name === item.name,
+          );
+          const image = this.add
+            .image(item.x, item.y, "f" + index)
+            .setOrigin(0.5, 1)
+            .setDepth(item.y);
+          image.setScale(furniture[index].width / image.width);
+          if (item.starter) image.setTint(0xe4cfb9);
+          return { item, image };
+        });
         this.pet.setVisible(Boolean(state.pet));
       }
+      stopActivity(announce = true) {
+        if (!this.activity) return;
+        this.activity = undefined;
+        this.pose.stop().setRotation(0).setVisible(false);
+        this.companion.stop().setVisible(false);
+        this.sprite.setVisible(true);
+        this.target = { x: this.sprite.x, y: this.sprite.y };
+        if (announce) {
+          renderInteractions();
+          status("Tap the floor to walk.");
+        }
+      }
+      interact(name, prop) {
+        this.stopActivity(false);
+        const actor = this.sprite;
+        const identity = context.name().toLowerCase();
+        const other = identity === "sofia" ? "ismail" : "sofia";
+        if (prop) {
+          const { x, y } = prop.item;
+          this.walk(x, y + 10);
+          this.activity = {
+            name,
+            identity,
+            item: prop.item,
+            furnitureHeight: prop.image.displayHeight,
+          };
+          status(
+            name === "sit" ? "Walking to the seat…" : "Walking to the bed…",
+          );
+        } else {
+          const center = Phaser.Math.Clamp(actor.x, 220, 680);
+          const y = actor.y;
+          this.walk(center - 35, y);
+          this.companion
+            .setPosition(center + 150, y)
+            .setVisible(true)
+            .setFlipX(true);
+          this.companion.play(other + "-0");
+          this.activity = { name, identity, center, y };
+          status(
+            "Waiting for " + (other === "sofia" ? "Sofia" : "Ismail") + "…",
+          );
+        }
+        renderInteractions();
+      }
+      animateActivity(time, dt, remaining) {
+        const action = this.activity;
+        if (!action) return;
+        const { name, identity, item, center, y, furnitureHeight } = action;
+        if (action.started === undefined) {
+          if (!item) {
+            const companion = this.companion;
+            companion.x = Math.max(center + 35, companion.x - dt * 155);
+            companion.setDisplaySize(124, 180).setDepth(y);
+            if (companion.x > center + 36 || remaining > 2) return;
+          } else if (remaining > 2) return;
+          action.started = time;
+          this.sprite.setVisible(false);
+          this.companion.stop().setVisible(false);
+          this.pose.setVisible(true).setFlipX(false);
+          if (name === "sit") {
+            this.pose.setPosition(item.x, item.y + 8).setDepth(item.y + 12);
+            this.pose.play("activity-" + identity + "-sit");
+            this.pose.setScale(0.72);
+            status("Sitting. Tap the floor to stand.");
+          } else if (name === "sleep") {
+            this.pose
+              .setPosition(item.x, item.y - furnitureHeight * 0.14)
+              .setDepth(item.y + 12);
+            this.pose.play("activity-" + identity + "-sleep");
+            this.pose.setScale(0.82);
+            status("Sleeping. Tap the floor to wake up.");
+          } else {
+            this.pose.setPosition(center, y).setDepth(y + 3);
+            this.pose.play("activity-" + name).setScale(0.9);
+            status(
+              name === "hug"
+                ? "Sharing a hug."
+                : "Slow dancing. Tap the floor to stop.",
+            );
+          }
+        }
+        if (name === "hug" && time - action.started >= 2200)
+          this.stopActivity();
+        if (name === "dance") {
+          const beat = (time - action.started) / 540;
+          this.pose.x = center + Math.sin(beat) * 14;
+          this.pose.y = y - Math.abs(Math.sin(beat)) * 4;
+          this.pose.rotation = Math.sin(beat) * 0.035;
+        }
+      }
       walk(x, y) {
+        if (this.activity) {
+          this.stopActivity(false);
+          renderInteractions();
+          status("Tap the floor to walk.");
+        }
         this.target = {
           x: Phaser.Math.Clamp(x, 54, 846),
           y: Phaser.Math.Clamp(y, 340, 515),
@@ -411,7 +597,11 @@ export function mountWorld(root, context) {
         }
         const actorHeight = 155 + (actor.y - 350) * 0.39;
         actor.setScale(actorHeight / actor.height).setDepth(actor.y);
-        this.shadow.setPosition(actor.x, actor.y - 4).setDepth(actor.y - 1);
+        this.animateActivity(time, dt, distance);
+        this.shadow
+          .setPosition(actor.x, actor.y - 4)
+          .setDepth(actor.y - 1)
+          .setVisible(actor.visible);
         if (state.pet) {
           const cat = this.pet;
           const follow = performance.now() < playingUntil;
@@ -474,6 +664,8 @@ export function mountWorld(root, context) {
     }
     nav.replaceChildren();
     tools.replaceChildren();
+    interactions.replaceChildren();
+    sign.hidden = true;
     drawer.replaceChildren();
     wallet.textContent = "";
     selected = undefined;

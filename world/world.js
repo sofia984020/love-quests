@@ -694,49 +694,28 @@ export function mountWorld(root, context) {
             this.sprite.setFlipX(identity === "ismail");
             this.companion.setFlipX(identity === "sofia");
           }
-          this.pose.setVisible(true).setAlpha(0).setFlipX(false);
-          if (name === "sit") {
-            this.pose.setPosition(item.x, item.y - furnitureHeight * 0.24).setDepth(item.y + 12);
-            this.pose.play("activity-" + identity + "-sit");
-            this.pose.setScale(0.72);
-            status("Sitting. Tap the floor to stand.");
-          } else if (name === "sleep") {
-            this.pose
-              .setPosition(item.x, item.y - furnitureHeight * 0.14)
-              .setDepth(item.y + 12);
-            this.pose.play("activity-" + identity + "-sleep");
-            this.pose.setScale(0.82);
-            status("Sleeping. Tap the floor to wake up.");
-          } else {
-            this.pose.setPosition(center, y).setDepth(y + 3);
-            this.pose.play("activity-" + name).setScale(0.9);
-            status(
-              name === "hug"
-                ? "Sharing a hug."
-                : "Slow dancing. Tap the floor to stop.",
-            );
-          }
+          this.pose.setVisible(false);
+          status(name === "sit" ? "Sitting. Tap the floor to stand." : name === "sleep" ? "Resting. Tap the floor to wake up." : name === "hug" ? "Sharing a hug." : "Slow dancing. Tap the floor to stop.");
         }
-        const blend = Math.min(1, (time - action.started) / 125);
-        const release =
-          name === "hug"
-            ? Math.max(0, Math.min(1, (time - action.started - 1900) / 300))
-            : 0;
-        this.pose.setAlpha(blend * (1 - release));
-        this.sprite
-          .setVisible(blend < 1 || release > 0)
-          .setAlpha(Math.max(1 - blend, release));
-        this.companion
-          .setVisible(!item && (blend < 1 || release > 0))
-          .setAlpha(Math.max(1 - blend, release));
-        if (name === "hug" && time - action.started >= 2200)
-          this.stopActivity();
-        if (name === "dance") {
-          const beat = (time - action.started) / 540;
-          this.pose.x = center + Math.sin(beat) * 14;
-          this.pose.y = y - Math.abs(Math.sin(beat)) * 4;
-          this.pose.rotation = Math.sin(beat) * 0.035;
+        const actor = this.sprite;
+        const beat = (time - action.started) / 540;
+        actor.setVisible(true).setAlpha(1);
+        if (item) {
+          actor.setPosition(item.x, item.y - furnitureHeight * (name === "sit" ? 0.24 : 0.14));
+          actor.setDepth(item.y + 12);
+          actor.setRotation(name === "sleep" ? Math.PI / 2 : 0);
+        } else {
+          const side = identity === "sofia" ? -1 : 1;
+          const sway = name === "dance" ? Math.sin(beat) * 14 : 0;
+          const spacing = name === "hug" ? 23 : 38;
+          actor.setPosition(center + side * spacing + sway, y);
+          actor.setFlipX(side > 0).setRotation(name === "dance" ? Math.sin(beat) * 0.035 : 0);
+          this.companion.setPosition(center - side * spacing + sway, y).setVisible(true).setAlpha(1).setFlipX(side < 0);
+          this.animateWalker(this.companion, action.partnerKey, name === "dance", 65);
+          this.companion.setRotation(name === "dance" ? -Math.sin(beat) * 0.035 : 0);
+          if (name === "dance") this.animateWalker(actor, identity + "-" + outfitRow(context.name(), state.outfits[context.name()], state.room), true, 65);
         }
+        if (name === "hug" && time - action.started >= 2200) this.stopActivity();
       }
       walk(x, y) {
         if (this.activity) {

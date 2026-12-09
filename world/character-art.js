@@ -21,9 +21,12 @@ const columns = { faces: 7, sofia: 4, ismail: 4, poses: 4 };
 export function characterArt() {
   let urls = new Map();
   let generation = 0;
+  let portraitSheet;
 
   function clear() {
     generation++;
+    if (portraitSheet) URL.revokeObjectURL(portraitSheet);
+    portraitSheet = undefined;
     for (const url of urls.values()) URL.revokeObjectURL(url);
     urls = new Map();
   }
@@ -31,15 +34,21 @@ export function characterArt() {
   async function load(db) {
     clear();
     const current = generation;
+    const { data: faces, error: faceError } = await db
+      .from("lq_character_art").select("pack,webp").eq("pack", "faces").single();
+    if (faceError) throw faceError;
+    if (current !== generation) return;
+    const faceBytes = Uint8Array.from(atob(faces.webp), ch => ch.charCodeAt(0));
+    portraitSheet = URL.createObjectURL(new Blob([faceBytes], {type:"image/webp"}));
     const { data, error } = await db
-      .from("lq_character_art")
-      .select("pack,webp");
+      .from("lq_character_art").select("pack,webp").neq("pack", "faces");
     if (error) throw error;
-    if (data.length !== Object.keys(packCells).length)
+    if (data.length !== Object.keys(packCells).length - 1)
       throw new Error("Character art is incomplete.");
+    const packs = [faces, ...data];
     const next = new Map();
     try {
-      for (const { pack, webp } of data) {
+      for (const { pack, webp } of packs) {
         if (current !== generation) break;
         const keys = packCells[pack];
         const bytes = Uint8Array.from(atob(webp), (ch) => ch.charCodeAt(0));
@@ -91,5 +100,13 @@ export function characterArt() {
     }
   }
 
-  return { load, clear, url: (key, fallback) => urls.get(key) ?? fallback };
+  return {
+    load, clear,
+    url: (key, fallback) => urls.get(key) ?? fallback,
+    portrait: (name, mood) => portraitSheet && ({
+      url: portraitSheet,
+      x: (mood+1)*100/6,
+      y: name === "Sofia" ? 0 : 100
+    })
+  };
 }

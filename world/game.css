@@ -351,16 +351,19 @@
   border: 1px solid #77516c;
   background: #271a2b;
 }
-.mood-portraits img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  object-position: center 27%;
-}
 .mood-portraits figcaption {
   padding: 8px;
   color: #f8d7e3;
   font-weight: 650;
   text-align: center;
+}
+
+.mood-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  background-size: 700% 200%;
+  color: #f8d7e3;
 }

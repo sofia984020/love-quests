@@ -6,9 +6,11 @@ import {
   outfitRow,
   catalogItem,
   worldStorage,
-} from "./save.js?v=kitchen-1";
+} from "./save.js?v=furniture-2";
 
 const assets = "world/assets/";
+const extraFurniture = ["data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M35%2065V145M145%2065V145M12%2095V150M168%2095V150%22%20stroke%3D%22%23a78348%22%20stroke-width%3D%227%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2240%22%20width%3D%2230%22%20height%3D%2265%22%20rx%3D%2210%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22145%22%20y%3D%2240%22%20width%3D%2230%22%20height%3D%2265%22%20rx%3D%2210%22%20fill%3D%22%2370283e%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2265%22%20rx%3D%2268%22%20ry%3D%2225%22%20fill%3D%22url(%23m)%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%223%22%2F%3E%3Cellipse%20cx%3D%2265%22%20cy%3D%2265%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3Cellipse%20cx%3D%22115%22%20cy%3D%2265%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2230%22%20y%3D%2220%22%20width%3D%22120%22%20height%3D%22125%22%20rx%3D%2214%22%20fill%3D%22url(%23g)%22%2F%3E%3Crect%20x%3D%2245%22%20y%3D%2250%22%20width%3D%2290%22%20height%3D%2275%22%20rx%3D%225%22%20fill%3D%22%2329232a%22%2F%3E%3Crect%20x%3D%2265%22%20y%3D%2288%22%20width%3D%2245%22%20height%3D%2230%22%20rx%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2235%22%20r%3D%226%22%20fill%3D%22%23b99b61%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2225%22%20y%3D%2275%22%20width%3D%22130%22%20height%3D%2238%22%20rx%3D%225%22%20fill%3D%22url(%23m)%22%2F%3E%3Cpath%20d%3D%22M35%20110V155M145%20110V155%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%228%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2243%22%20rx%3D%2238%22%20ry%3D%2240%22%20fill%3D%22%23aabac5%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%227%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2225%22%20y%3D%225%22%20width%3D%22130%22%20height%3D%22150%22%20rx%3D%225%22%20fill%3D%22%2349302a%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%224%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%2220%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%2265%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%22110%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M15%20155L45%208H135L165%20155M55%208V95M125%208V95%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%226%22%20fill%3D%22none%22%2F%3E%3Crect%20x%3D%2242%22%20y%3D%2265%22%20width%3D%2296%22%20height%3D%2252%22%20rx%3D%2220%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2235%22%20y%3D%22105%22%20width%3D%22110%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23a54a61%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%22110%22%20rx%3D%2280%22%20ry%3D%2238%22%20fill%3D%22%2370283e%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2298%22%20rx%3D%2263%22%20ry%3D%2226%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Cpath%20d%3D%22M12%20110Q90%20150%20168%20110%22%20fill%3D%22none%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%224%22%2F%3E%3C%2Fsvg%3E"];
+const furnitureArt = index => extraFurniture[index - 11] || assets + "furniture-" + index + ".webp";
 const width = 900;
 const height = 540;
 const seats = new Set([
@@ -305,7 +307,7 @@ export function mountWorld(root, context) {
           (clothes
             ? context.name().toLowerCase() + "-" + item.row + "-0"
             : "furniture-" + index) + ".webp";
-        img.src = clothes ? context.artURL(file, assets + file) : assets + file;
+        img.src = clothes ? context.artURL(file, assets + file) : furnitureArt(index);
         const label = document.createElement("strong");
         label.textContent = item.label || item.name;
         action.prepend(img, label);
@@ -363,6 +365,18 @@ export function mountWorld(root, context) {
     });
   }
 
+  const extraActions = {"Marble dining table":"Eat dinner together","Coffee machine":"Make coffee","Luxury vanity":"Get ready","Bookshelf":"Read a book","Balcony swing":"Relax together","Persian cat bed":"Pet the cat"};
+  function useFurniture(prop) {
+    const label = extraActions[prop.item.name];
+    scene.walk(prop.item.x, prop.item.y + 30);
+    status(label + " ♥");
+    const current = scene;
+    scene.time.delayedCall(1600, () => {
+      if (scene !== current || state.room !== prop.item.room) return;
+      const heart = scene.add.text(prop.item.x, prop.item.y - 90, "♥", {fontSize:"30px",color:"#e6a1b8"}).setDepth(700);
+      scene.tweens.add({targets:heart,y:heart.y-40,alpha:0,duration:1800,onComplete:()=>heart.destroy()});
+    });
+  }
   function floor(x, y) {
     if (!state) return;
     if (!selected) {
@@ -375,9 +389,10 @@ export function mountWorld(root, context) {
       }
       const prop = scene.props.findLast(
         ({ image, item }) =>
-          (seats.has(item.name) || item.name === "Burgundy bed" || item.name === "PlayStation setup") &&
+          (extraActions[item.name] || seats.has(item.name) || item.name === "Burgundy bed" || item.name === "PlayStation setup") &&
           window.Phaser.Geom.Rectangle.Contains(image.getBounds(), x, y),
       );
+      if (prop && extraActions[prop.item.name]) return useFurniture(prop);
       if (prop?.item.name === "PlayStation setup") {
         interactions.replaceChildren();
         button(interactions, "Watch TV together", () => {
@@ -444,7 +459,7 @@ export function mountWorld(root, context) {
             }
           }
         furniture.forEach((_, index) =>
-          this.load.image("f" + index, assets + "furniture-" + index + ".webp"),
+          this.load.image("f" + index, furnitureArt(index)),
         );
         for (let i = 0; i < 12; i++)
           this.load.image(

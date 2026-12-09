@@ -3,13 +3,13 @@ const games = [
     "Kiss Attack",
     "Reflex",
     "Catch the moving target in 20 seconds.",
-    "living-room.webp",
+    "kiss-attack.webp",
   ],
   [
     "Tic-Tac-Love",
     "Two players",
     "Take turns on the same phone.",
-    "balcony.webp",
+    "tic-tac-love.webp",
   ],
   [
     "Know Your Partner",
@@ -21,13 +21,13 @@ const games = [
     "Mind Reader",
     "Two players",
     "Make the same choice without speaking.",
-    "bedroom.webp",
+    "mind-reader.webp",
   ],
   [
     "Love Rush",
     "Runner",
     "Switch lanes, jump and collect hearts.",
-    "beach.webp",
+    "love-rush.webp",
   ],
   [
     "Who’s More Likely To?",
@@ -39,7 +39,7 @@ const games = [
     "Penalty Showdown",
     "Sports",
     "Beat the keeper in five shots.",
-    "balcony.webp",
+    "penalty-showdown.webp",
   ],
   [
     "The Doll vs The Don",

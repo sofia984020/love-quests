@@ -4,7 +4,7 @@ import { loadActor } from './rig.js?v=dance101';
 import { route } from './navigation.js';
 import { avatarUrls, catUrl } from './avatar-access.js?v=95';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=original103';
+import { buildRooms } from './rooms.js?v=original104';
 import { createTelevision } from './television.js';
 
 const canvas = document.querySelector('#world');
@@ -81,7 +81,7 @@ async function start() {
   const bezel = material('TV bezel', '#171721', .42);
   const screen = material('TV screen', '#191725', .26);
   const sea = material('Atlantic', '#446D8B', 1);
-  const marble = material('smoked marble', '#E9DFD2', .36);
+  const marble = material('original black gold marble', '#23141D', .24);
   finishSurfaces(B, scene, oak, bouclé, slate, marble);
   const updateLighting = initLighting({ B, scene, ambient, sun, sea,
     selector: document.querySelector('#lighting'), clock: document.querySelector('#house-clock') });
@@ -178,8 +178,19 @@ async function start() {
       console.warn('Victorian sofa unavailable; retaining original seating.', error);
     }
   }
-  shadows.addShadowCaster(soft('coffee table', [1.72, .09, .72], [0, .43, .06], marble, .043));
-  for (const x of [-.71, .71]) for (const z of [-.21, .33]) box('table leg', .06, .39, .06, x, .2, z, bronze);
+  shadows.addShadowCaster(soft('original marble block table',[1.72,.43,.72],[0,.245,.06],marble,.035));
+  box('table gold plinth',1.62,.055,.64,0,.035,.06,bronze);
+  for(let i=0;i<9;i++){
+    const vein=box('gold marble vein',.003,.009,.34,-.75+i*.18,.32,.425,bronze);
+    vein.rotation.x=.7;vein.rotation.z=.55;
+  }
+  const lampBase=B.MeshBuilder.CreateCylinder('original gold lamp base',{diameter:.48,height:.075,tessellation:32},scene);
+  lampBase.position.set(-2.35,.04,2.2);lampBase.material=bronze;lampBase.isPickable=false;
+  const points=[V(-2.35,.08,2.2),V(-2.35,1.65,2.2)];
+  for(let i=0;i<=20;i++){const a=Math.PI-i*Math.PI/20;points.push(V(-1.98+.37*Math.cos(a),1.65+.37*Math.sin(a),2.2));}
+  const stem=B.MeshBuilder.CreateTube('arched gold lamp',{path:points,radius:.025,tessellation:12},scene);stem.material=bronze;stem.isPickable=false;
+  const shade=B.MeshBuilder.CreateSphere('gold dome shade',{diameter:.52,slice:.5,segments:24},scene);
+  shade.position.set(-1.61,1.65,2.2);shade.material=bronze;shade.isPickable=false;
   box('coffee table book', .28, .065, .2, -.36, .51, .03, pillow).rotation.y = .16;
   box('coffee table book pages', .265, .04, .186, -.36, .51, .03, plaster).rotation.y = .16;
   const ceramics = material('glazed forest ceramic', '#497568', .26);
@@ -208,24 +219,26 @@ async function start() {
   // Decorative Victorian details, kept within the existing room footprint.
   const ivory = material('dark lacquer trim', '#44283A', .64);
   const antiqueGold = material('antique gold trim', '#C6A46C', .35, .55);
-  const rose = material('dusty rose petals', '#C77A95', .76);
+  const rose = material('original red roses', '#8F102A', .76);
   for (const z of [-2.25,-.55]) {
     for (const y of [.23,2.65]) box('wall panel horizontal molding',.035,.055,1.35,-4.405,y,z,ivory);
     for (const dz of [-.675,.675]) box('wall panel vertical molding',.035,2.42,.055,-4.405,1.44,z+dz,ivory);
   }
   box('gold picture rail',.055,.045,6.8,-4.37,2.79,0,antiqueGold);
   // Low-profile decorative console panels, clear of the TV display.
-  for(const x of [-.94,0,.94]){
-    box('console inset panel',.84,.32,.025,x,.28,-2.55,ivory);
+  for(const x of [-.94,.94]){
+    box('console inset panel',.84,.32,.025,x,.28,-2.55,walnut);
     box('console brass pull',.19,.035,.045,x,.34,-2.52,antiqueGold);
   }
   for(const x of [-1.28,1.28]) for(const z of [-3.02,-2.62]){
     const foot=B.MeshBuilder.CreateCylinder('console turned foot',{height:.13,diameterTop:.09,diameterBottom:.055,tessellation:12},scene);
     foot.position.set(x,.065,z);foot.material=antiqueGold;foot.isPickable=false;
   }
+  for(const x of [-.94,.94])for(let i=0;i<13;i++)box('fluted console door',.018,.29,.018,x-.36+i*.06,.28,-2.53,bronze);
+  box('open console shelf',.82,.045,.44,0,.24,-2.8,walnut);
   // A small floral arrangement on the coffee table.
   const vase=B.MeshBuilder.CreateCylinder('porcelain vase',{height:.20,diameterTop:.09,diameterBottom:.14,tessellation:20},scene);
-  vase.position.set(.45,.575,.06);vase.material=ivory;vase.isPickable=false;
+  vase.position.set(.45,.575,.06);vase.material=antiqueGold;vase.isPickable=false;
   for(let i=0;i<5;i++){
     const a=i*2.4, x=.45+Math.cos(a)*.065,z=.06+Math.sin(a)*.065;
     const stem=B.MeshBuilder.CreateCylinder('flower stem',{height:.19,diameter:.009,tessellation:6},scene);

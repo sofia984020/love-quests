@@ -1,6 +1,6 @@
 import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js';
 import { initLighting } from './lighting.js';
-import { loadActor } from './rig.js';
+import { loadActor } from './rig.js?v=91';
 import { route } from './navigation.js';
 import { avatarUrls } from './avatar-access.js';
 import { makePersian } from './persian.js';

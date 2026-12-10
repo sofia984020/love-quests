@@ -50,7 +50,13 @@ export const outfits = [
 ];
 
 export function wardrobeFor(name) {
-  return outfits.filter((item) => !item.players || item.players.includes(name));
+  return outfits
+    .filter((item) => !item.players || item.players.includes(name))
+    .map((item) =>
+      name === "Sofia" && item.row === 0
+        ? { ...item, label: "Signature skirt and heels" }
+        : item,
+    );
 }
 
 export function outfitRow(name, outfit, room) {

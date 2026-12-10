@@ -6,7 +6,7 @@ import {
   outfitRow,
   catalogItem,
   worldStorage,
-} from "./save.js?v=furniture-2";
+} from "./save.js?v=signature-kitchen";
 
 const assets = "world/assets/";
 const extraFurniture = ["data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M35%2065V145M145%2065V145M12%2095V150M168%2095V150%22%20stroke%3D%22%23a78348%22%20stroke-width%3D%227%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2240%22%20width%3D%2230%22%20height%3D%2265%22%20rx%3D%2210%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22145%22%20y%3D%2240%22%20width%3D%2230%22%20height%3D%2265%22%20rx%3D%2210%22%20fill%3D%22%2370283e%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2265%22%20rx%3D%2268%22%20ry%3D%2225%22%20fill%3D%22url(%23m)%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%223%22%2F%3E%3Cellipse%20cx%3D%2265%22%20cy%3D%2265%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3Cellipse%20cx%3D%22115%22%20cy%3D%2265%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2230%22%20y%3D%2220%22%20width%3D%22120%22%20height%3D%22125%22%20rx%3D%2214%22%20fill%3D%22url(%23g)%22%2F%3E%3Crect%20x%3D%2245%22%20y%3D%2250%22%20width%3D%2290%22%20height%3D%2275%22%20rx%3D%225%22%20fill%3D%22%2329232a%22%2F%3E%3Crect%20x%3D%2265%22%20y%3D%2288%22%20width%3D%2245%22%20height%3D%2230%22%20rx%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2235%22%20r%3D%226%22%20fill%3D%22%23b99b61%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2225%22%20y%3D%2275%22%20width%3D%22130%22%20height%3D%2238%22%20rx%3D%225%22%20fill%3D%22url(%23m)%22%2F%3E%3Cpath%20d%3D%22M35%20110V155M145%20110V155%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%228%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2243%22%20rx%3D%2238%22%20ry%3D%2240%22%20fill%3D%22%23aabac5%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%227%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2225%22%20y%3D%225%22%20width%3D%22130%22%20height%3D%22150%22%20rx%3D%225%22%20fill%3D%22%2349302a%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%224%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%2220%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%2265%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%22110%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M15%20155L45%208H135L165%20155M55%208V95M125%208V95%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%226%22%20fill%3D%22none%22%2F%3E%3Crect%20x%3D%2242%22%20y%3D%2265%22%20width%3D%2296%22%20height%3D%2252%22%20rx%3D%2220%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2235%22%20y%3D%22105%22%20width%3D%22110%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23a54a61%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%22110%22%20rx%3D%2280%22%20ry%3D%2238%22%20fill%3D%22%2370283e%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2298%22%20rx%3D%2263%22%20ry%3D%2226%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Cpath%20d%3D%22M12%20110Q90%20150%20168%20110%22%20fill%3D%22none%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%224%22%2F%3E%3C%2Fsvg%3E"];
@@ -84,6 +84,7 @@ export function mountWorld(root, context) {
     busy = false;
   let tab = "Wardrobe";
   let lastIdentity = "";
+  let television;
   let visible = false;
 
   function button(parent, label, action, pressed) {
@@ -116,6 +117,48 @@ export function mountWorld(root, context) {
       busy = false;
       shell.removeAttribute("aria-busy");
     }
+  }
+
+  function watchTV() {
+    if (television?.open) return;
+    const channels = [
+      ["Agadir Coast", "room-beach.webp"],
+      ["Taghazout After Dark", "room-taghazout.webp"],
+      ["Balcony Nights", "room-hotel-balcony.webp"],
+    ];
+    television = document.createElement("dialog");
+    television.className = "world-tv";
+    television.setAttribute("aria-label", "Apartment television");
+    const screen = document.createElement("div");
+    screen.className = "tv-screen";
+    const caption = document.createElement("strong");
+    caption.setAttribute("aria-live", "polite");
+    screen.append(caption);
+    const controls = document.createElement("div");
+    controls.className = "tv-controls";
+    let channel = 0;
+    function tune() {
+      const [title, file] = channels[channel];
+      screen.style.backgroundImage = `url("${assets + file}")`;
+      caption.textContent = title;
+    }
+    button(controls, "Change channel", () => {
+      channel = (channel + 1) % channels.length;
+      tune();
+    });
+    button(controls, "Turn off TV", () => television.close());
+    television.append(screen, controls);
+    document.body.append(television);
+    television.addEventListener(
+      "close",
+      () => {
+        television.remove();
+        television = undefined;
+      },
+      { once: true },
+    );
+    tune();
+    television.showModal();
   }
 
   function renderInteractions() {
@@ -360,7 +403,10 @@ export function mountWorld(root, context) {
       const steam = scene.add.text(715, 245, "♨", { fontSize: "42px", color: "#ffffff" }).setOrigin(0.5).setDepth(600);
       scene.tweens.add({ targets: steam, y: 205, alpha: 0, duration: 1400, repeat: 2, onComplete: () => {
         steam.destroy();
-        if (state?.room === "Kitchen") status("Dinner is ready! ♥");
+        if (state?.room === "Kitchen") {
+          const meal={for:context.name()==="Sofia"?"Ismail":"Sofia",at:new Date().toISOString()};
+          change(save=>{save.lastDinner=meal;}, "Dinner is ready for "+meal.for+".");
+        }
       } });
     });
   }
@@ -395,14 +441,8 @@ export function mountWorld(root, context) {
       if (prop && extraActions[prop.item.name]) return useFurniture(prop);
       if (prop?.item.name === "PlayStation setup") {
         interactions.replaceChildren();
-        button(interactions, "Watch TV together", () => {
-          scene.walk(prop.item.x, prop.item.y + 30);
-          status("TV time together!");
-        });
-        button(interactions, "Play PS5 together", () => {
-          scene.walk(prop.item.x, prop.item.y + 30);
-          status("PS5 game night!");
-        });
+        button(interactions, "Watch TV together", watchTV);
+        button(interactions, "Play PS5 together", context.openArcade);
         button(interactions, "Penalty Showdown", context.openPenalties);
         button(interactions, "Cancel", renderInteractions);
         return;
@@ -461,6 +501,13 @@ export function mountWorld(root, context) {
         furniture.forEach((_, index) =>
           this.load.image("f" + index, furnitureArt(index)),
         );
+        for (const identity of ["Sofia", "Ismail"])
+          for (const { row } of wardrobeFor(identity))
+            for (let frame = 0; frame < 3; frame++) {
+              const key = `${identity.toLowerCase()}-pair-${row}-${frame}`;
+              const url = context.artURL(key + ".webp");
+              if (url) this.load.image(key, url);
+            }
         for (let i = 0; i < 12; i++)
           this.load.image(
             "pose" + i,
@@ -734,6 +781,16 @@ export function mountWorld(root, context) {
           this.companion.setRotation(dancing ? Math.sin(beat) * 0.045 : side * 0.09 * embrace);
           actor.setDepth(y + (side > 0 ? 2 : 1));
           this.companion.setDepth(y + (side > 0 ? 1 : 2));
+          const frame = dancing ? 2 : elapsed < 450 || elapsed > 2550 ? 0 : 1;
+          for (const [sprite, name] of [[actor, identity], [this.companion, identity === "sofia" ? "ismail" : "sofia"]]) {
+            const label = name === "sofia" ? "Sofia" : "Ismail";
+            const row = outfitRow(label, state.outfits[label], state.room);
+            const texture = `${name}-pair-${row}-${frame}`;
+            if (!this.textures.exists(texture)) continue;
+            const height = sprite.displayHeight;
+            sprite.setTexture(texture).setFlipX(false).setScale(height / sprite.height);
+          }
+
         }
         if (name === "hug" && time - action.started >= 3000) this.stopActivity();
       }
@@ -875,6 +932,7 @@ export function mountWorld(root, context) {
     close: () => {
       visible = false;
       open.token = undefined;
+      television?.close();
       game?.destroy(true);
       game = scene = state = accountKey = undefined;
       drawer.replaceChildren();

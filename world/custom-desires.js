@@ -5,7 +5,7 @@ export function mountCustomDesires({ db, user, partner, desires }) {
   const status = document.createElement("p");
   status.setAttribute("aria-live", "polite");
   const input = document.createElement("input");
-  input.placeholder = "Goul lia chno f balek…";
+  input.placeholder = "What’s on your mind?";
   input.setAttribute("aria-label", "Your custom desire");
   input.maxLength = 300;
   const list = document.createElement("div");

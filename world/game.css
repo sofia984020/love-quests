@@ -367,3 +367,46 @@
   background-size: 700% 200%;
   color: #f8d7e3;
 }
+
+.world-tv {
+  width: min(92vw, 650px);
+  padding: 12px;
+  border: 1px solid #8b607d;
+  border-radius: 15px;
+  color: #ffdae8;
+  background: #1a1121;
+}
+.world-tv::backdrop {
+  background: #100a17dc;
+}
+.tv-screen {
+  display: flex;
+  align-items: flex-end;
+  padding: 12px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: center / cover no-repeat;
+  animation: tv-pan 14s ease-in-out infinite alternate;
+}
+.tv-screen strong {
+  padding: 5px 10px;
+  border-radius: 5px;
+  background: #1a1121e8;
+}
+.tv-controls {
+  display: flex;
+  gap: 8px;
+}
+@keyframes tv-pan {
+  from {
+    background-position-x: 42%;
+  }
+  to {
+    background-position-x: 58%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-screen {
+    animation: none;
+  }
+}

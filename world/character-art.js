@@ -16,7 +16,24 @@ const packCells = {
   ),
   poses: Array.from({ length: 12 }, (_, i) => `pose-${i}.webp`),
 };
-const columns = { faces: 7, sofia: 4, ismail: 4, poses: 4 };
+const outfitCells = {
+  signature: Array.from({ length: 4 }, (_, i) => `sofia-0-${i}.webp`),
+  "sofia-pair": [0, 1, 2, 3, 4, 5].flatMap((row) =>
+    [0, 1, 2].map((frame) => `sofia-pair-${row}-${frame}.webp`),
+  ),
+  "ismail-pair": [0, 1, 2, 3, 5].flatMap((row) =>
+    [0, 1, 2].map((frame) => `ismail-pair-${row}-${frame}.webp`),
+  ),
+};
+const columns = {
+  faces: 7,
+  sofia: 4,
+  ismail: 4,
+  poses: 4,
+  signature: 4,
+  "sofia-pair": 3,
+  "ismail-pair": 3,
+};
 
 export function characterArt() {
   let urls = new Map();
@@ -35,22 +52,45 @@ export function characterArt() {
     clear();
     const current = generation;
     const { data: faces, error: faceError } = await db
-      .from("lq_character_art").select("pack,webp").eq("pack", "faces").single();
+      .from("lq_character_art")
+      .select("pack,webp")
+      .eq("pack", "faces")
+      .single();
     if (faceError) throw faceError;
     if (current !== generation) return;
-    const faceBytes = Uint8Array.from(atob(faces.webp), ch => ch.charCodeAt(0));
-    portraitSheet = URL.createObjectURL(new Blob([faceBytes], {type:"image/webp"}));
+    const faceBytes = Uint8Array.from(atob(faces.webp), (ch) =>
+      ch.charCodeAt(0),
+    );
+    portraitSheet = URL.createObjectURL(
+      new Blob([faceBytes], { type: "image/webp" }),
+    );
+    const optional = Promise.allSettled(
+      Object.keys(outfitCells).map((pack) =>
+        db
+          .from("lq_outfit_art")
+          .select("pack,webp")
+          .eq("pack", pack)
+          .maybeSingle(),
+      ),
+    );
     const { data, error } = await db
-      .from("lq_character_art").select("pack,webp").neq("pack", "faces");
+      .from("lq_character_art")
+      .select("pack,webp")
+      .neq("pack", "faces");
     if (error) throw error;
     if (data.length !== Object.keys(packCells).length - 1)
       throw new Error("Character art is incomplete.");
-    const packs = [faces, ...data];
+    const additional = (await optional).flatMap((result) =>
+      result.status === "fulfilled" && result.value?.data?.webp
+        ? [result.value.data]
+        : [],
+    );
+    const packs = [faces, ...data, ...additional];
     const next = new Map();
     try {
       for (const { pack, webp } of packs) {
         if (current !== generation) break;
-        const keys = packCells[pack];
+        const keys = packCells[pack] ?? outfitCells[pack];
         const bytes = Uint8Array.from(atob(webp), (ch) => ch.charCodeAt(0));
         const image = new Image();
         const atlasURL = URL.createObjectURL(
@@ -84,8 +124,11 @@ export function characterArt() {
               canvas.toBlob(resolve, "image/webp", 0.92),
             );
             if (!frame) throw new Error("Could not decode a character frame.");
+            if (next.has(keys[i])) URL.revokeObjectURL(next.get(keys[i]));
             next.set(keys[i], URL.createObjectURL(frame));
           }
+        } catch (error) {
+          if (!outfitCells[pack]) throw error;
         } finally {
           URL.revokeObjectURL(atlasURL);
         }
@@ -101,12 +144,14 @@ export function characterArt() {
   }
 
   return {
-    load, clear,
+    load,
+    clear,
     url: (key, fallback) => urls.get(key) ?? fallback,
-    portrait: (name, mood) => portraitSheet && ({
-      url: portraitSheet,
-      x: (mood+1)*100/6,
-      y: name === "Sofia" ? 0 : 100
-    })
+    portrait: (name, mood) =>
+      portraitSheet && {
+        url: portraitSheet,
+        x: ((mood + 1) * 100) / 6,
+        y: name === "Sofia" ? 0 : 100,
+      },
   };
 }

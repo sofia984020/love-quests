@@ -101,7 +101,7 @@ function actionGame(game, root, ctx, done) {
       name,
       Array.from({ length: 4 }, (_, frame) => {
         const image = new Image();
-        const file = `${fight && name === "sofia" ? "sofia-fight" : name + "-0"}-${frame}.webp`;
+        const file = `${name}-0-${frame}.webp`;
         image.src = ctx.artURL(file, "world/assets/" + file);
         return image;
       }),

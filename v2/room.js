@@ -7,10 +7,12 @@ import { makePersian } from './persian.js?v=cat94';
 import { buildRooms } from './rooms.js?v=original104';
 import { createTelevision } from './television.js';
 
-const canvas = document.querySelector('#world');
-const status = document.querySelector('#status');
+let root = document;
+let canvas = root.querySelector('#world');
+let status = root.querySelector('#status');
+let hostHandle = null;
 
-async function start() {
+async function start(host = {}) {
   const B = window.BABYLON;
   if (!B?.SceneLoader) throw new Error('The 3D engine could not start.');
   const basicGraphics = new URLSearchParams(location.search).get('graphics') === 'basic';
@@ -24,9 +26,9 @@ async function start() {
   } catch (cause) {
     if (!/webgl|context/i.test(cause?.message ?? '')) throw cause;
     status.textContent = 'This browser could not start the 3D renderer.';
-    document.querySelector('#graphics-help').hidden = false;
-    document.querySelector('#compatibility-link').hidden = basicGraphics;
-    document.querySelector('aside').hidden = true;
+    root.querySelector('#graphics-help').hidden = false;
+    root.querySelector('#compatibility-link').hidden = basicGraphics;
+    root.querySelector('aside').hidden = true;
     return;
   }
   const reducedGraphics = basicGraphics || engine.webGLVersion < 2;
@@ -84,7 +86,7 @@ async function start() {
   const marble = material('original black gold marble', '#FFFFFF', .24);
   finishSurfaces(B, scene, oak, bouclé, slate, marble);
   const updateLighting = initLighting({ B, scene, ambient, sun, sea,
-    selector: document.querySelector('#lighting'), clock: document.querySelector('#house-clock') });
+    selector: root.querySelector('#lighting'), clock: root.querySelector('#house-clock') });
   const box = (name, width, height, depth, x, y, z, mat) => {
     const mesh = B.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
     mesh.position.set(x, y, z);
@@ -272,8 +274,8 @@ async function start() {
   let activityId = 0;
   let cameraMove = null;
   let dance = null;
-  const television = createTelevision(B, scene, screen, document.querySelector('#arcade'),
-    document.querySelector('#arcade-score'));
+  const television = createTelevision(B, scene, screen, root.querySelector('#arcade'),
+    root.querySelector('#arcade-score'));
   const say = message => { status.textContent = message; };
   const setMedia = mode => {
     const wasWatching = media !== 'off';
@@ -406,17 +408,17 @@ async function start() {
       actor.root.position.set(i === 0 ? -2 : 2.65, 0, -1.64);
       actor.root.rotation.y = 0;
     });
-    document.querySelector('#room-title').textContent =
+    root.querySelector('#room-title').textContent =
       room === living ? 'Oceanview Living Room' : room.label;
-    for (const button of document.querySelectorAll('[data-room]')) {
+    for (const button of root.querySelectorAll('[data-room]')) {
       button.setAttribute('aria-pressed', String(button.dataset.room === key));
     }
-    for (const button of document.querySelectorAll('[data-station]')) {
+    for (const button of root.querySelectorAll('[data-station]')) {
       button.hidden = !room.stations[button.dataset.station];
     }
-    document.querySelector('#recipe').hidden = key !== 'kitchen';
+    root.querySelector('#recipe').hidden = key !== 'kitchen';
     for (const action of [...Object.keys(sofaActions), ...Object.keys(coupleActions)]) {
-      document.querySelector(`[data-action="${action}"]`).hidden = room !== living;
+      root.querySelector(`[data-action="${action}"]`).hidden = room !== living;
     }
     say(`${room.label}. Tap the floor or select a furniture action.`);
   }
@@ -432,7 +434,7 @@ async function start() {
       say('Your partner is using this spot.');
       return;
     }
-    const recipe = action === 'cook' ? document.querySelector('#recipe').value : null;
+    const recipe = action === 'cook' ? root.querySelector('#recipe').value : null;
     const [x, z] = station.approach;
     const activity = ++activityId;
     if (!walkTo(actor, { x, z }, () => {
@@ -463,7 +465,7 @@ async function start() {
       useStation(action);
     } else if (action === 'run') {
       running = !running;
-      document.querySelector('[data-action="run"]').setAttribute('aria-pressed', running);
+      root.querySelector('[data-action="run"]').setAttribute('aria-pressed', running);
     } else if (coupleActions[action]) {
       startDance(action);
     } else if (action === 'wave') {
@@ -642,7 +644,8 @@ async function start() {
     television.update(seconds);
     scene.render();
   });
-  window.addEventListener('resize', () => engine.resize());
+  const onResize = () => engine.resize();
+  window.addEventListener('resize', onResize);
 
   // Wayfair / Eric Chadwick, Sheen Chair, CC0 1.0.
   async function upgradeDiningChairs(){
@@ -667,7 +670,7 @@ async function start() {
       fallback.forEach(m=>m.dispose());
     }catch(error){loaded.forEach(a=>a.dispose());console.warn('Dining chair fallback retained',error);}
   }
-  document.querySelectorAll('[data-room]').forEach(button => {
+  root.querySelectorAll('[data-room]').forEach(button => {
     button.disabled=false;
     button.addEventListener('click',()=>changeRoom(button.dataset.room));
   });
@@ -690,21 +693,21 @@ async function start() {
     console.error('Avatar load failed', error.name);
     throw new Error('Avatar loading failed: '+(error?.message||'Unknown error')+'. Reload to retry.');
   }
-  document.querySelectorAll('[data-station]').forEach(button => {
+  root.querySelectorAll('[data-station]').forEach(button => {
     button.disabled = false;
     button.addEventListener('click', () => {
       useStation(button.dataset.station);
     });
   });
-  document.querySelectorAll('button[data-action]').forEach(button => {
+  root.querySelectorAll('button[data-action]').forEach(button => {
     button.disabled = false;
     button.addEventListener('click', () => selectAction(button.dataset.action));
   });
-  document.querySelectorAll('button[data-character]').forEach(button => {
+  root.querySelectorAll('button[data-character]').forEach(button => {
     button.disabled = false;
     button.addEventListener('click', () => {
       active = Number(button.dataset.character);
-      document.querySelectorAll('button[data-character]').forEach(option =>
+      root.querySelectorAll('button[data-character]').forEach(option =>
         option.setAttribute('aria-pressed', option === button));
       say(`Controlling ${actors[active].name} in this local preview.`);
     });
@@ -737,10 +740,33 @@ async function start() {
     }catch(error){asset?.dispose();console.warn('Balcony furniture fallback retained',error);}
   }
   // Retain the original-style balcony furniture.
+  return {
+    scene, camera, engine, actors,
+    changeRoom, selectAction, useStation,
+    get active() { return active; },
+    setActive(i) { active = i; },
+    walk(x, z) { if (actors[active] && walkTo(actors[active], { x, z })) { cancelDance(); activityId++; } },
+    roomKey: () => Object.keys(rooms).find(k => rooms[k] === room),
+    dispose() {
+      window.removeEventListener('resize', onResize);
+      engine.stopRenderLoop();
+      scene.dispose();
+      engine.dispose();
+    }
+  };
 }
 
-if (document.readyState !== 'loading') start().catch(showError);
-else document.addEventListener('DOMContentLoaded', () => start().catch(showError), { once: true });
+export async function mountHome(options) {
+  root = options.root ?? document;
+  canvas = options.canvas;
+  status = options.status;
+  return start(options);
+}
+
+if (canvas && !window.__LQ_EMBEDDED__) {
+  if (document.readyState !== 'loading') start().catch(showError);
+  else document.addEventListener('DOMContentLoaded', () => start().catch(showError), { once: true });
+}
 
 function showError(error) {
   status.textContent = error.message || 'The living room could not start.';

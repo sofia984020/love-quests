@@ -1,4 +1,4 @@
-import {mountOriginal3D} from './original-3d.js?v=animation107';
+import {mountOriginal3D} from './original-3d.js?v=embed1';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";

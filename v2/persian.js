@@ -6,7 +6,7 @@ export function makePersian(B, scene, material, shadows) {
   const eyes = material('amber eyes', '#c77a37', .25);
   const whiskers = material('cat whiskers', '#c2b6b1');
   function oval(name, scale, position, mat, parent = root) {
-    const mesh = B.MeshBuilder.CreateSphere(name, { diameter: 1, segments: 12 }, scene);
+    const mesh = B.MeshBuilder.CreateSphere(name, { diameter: 1, segments: 16 }, scene);
     mesh.parent = parent;
     mesh.scaling.set(...scale);
     mesh.position.set(...position);
@@ -42,7 +42,8 @@ export function makePersian(B, scene, material, shadows) {
     oval('inner ear', [.038, .043, .027], [x, .11, .012], ruff, head);
     const eye = oval('amber iris', [.064, .058, .043], [side * .077, .014, .109], eyes, head);
     const pupil = oval('pupil', [.027, .047, .024], [side * .077, .015, .128], dark, head);
-    lids.push([eye, .058], [pupil, .047]);
+    const glint=oval('eye catchlight',[.012,.012,.008],[side*.077-.012,.028,.141],whiskers,head);
+    lids.push([eye, .058], [pupil, .047], [glint,.012]);
     for (let i = 0; i < 3; i++) {
       const whisker = oval('whisker', [.145, .0025, .003], [side * .13, -.055 - i * .013, .148], whiskers, head);
       whisker.rotation.z = side * (.2 - i * .15);
@@ -55,7 +56,8 @@ export function makePersian(B, scene, material, shadows) {
   const plume = new B.TransformNode('tail pivot', scene);
   plume.parent = root;
   plume.position.set(0, .247, -.225);
-  const tail = oval('brush tail', [.19, .20, .40], [0, .056, -.145], fur, plume);
+  const tail = oval('brush tail', [.17, .19, .34], [0, .056, -.125], fur, plume);
+  const tip=oval('soft plume tip',[.145,.16,.22],[0,.13,-.27],fur,plume);tip.rotation.x=.65;
   tail.rotation.x = .42;
   let clock = 0;
   let reaction = 0;
@@ -68,7 +70,10 @@ export function makePersian(B, scene, material, shadows) {
       reaction = Math.max(0, reaction - seconds);
       body.scaling.y = .32 + Math.sin(clock * 2.5) * .006;
       plume.rotation.y = Math.sin(clock * (reaction ? 4 : 1.7)) * .3;
-      head.rotation.x = reaction ? -.18 + Math.sin(reaction * 10) * .08 : .02;
+      const petBlend=Math.min(1,reaction*3,(1.7-reaction)*5);
+      head.rotation.x = -.20*petBlend + Math.sin(clock*1.4)*.025;
+      head.position.y=.43+.025*petBlend;
+      plume.rotation.x=.12*Math.sin(clock*1.3)+.24*petBlend;
       head.rotation.y = Math.sin(clock * 1.1) * .11;
       const blink = Math.min(1, Math.abs(clock % 4.8 - 4.5) * 21 + .06);
       for (const [eye, height] of lids) eye.scaling.y = height * blink;

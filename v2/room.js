@@ -1,6 +1,6 @@
 import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js';
 import { initLighting } from './lighting.js';
-import { loadActor } from './rig.js?v=94';
+import { loadActor } from './rig.js?v=load96';
 import { route } from './navigation.js';
 import { avatarUrls, catUrl } from './avatar-access.js?v=95';
 import { makePersian } from './persian.js?v=cat94';
@@ -616,7 +616,7 @@ async function start() {
   say('Loading Sofia and Ismail…');
   try {
     const urls = await avatarUrls();
-    (async()=>{try{const url=await catUrl();const asset=await B.SceneLoader.LoadAssetContainerAsync('',url,scene,undefined,'.glb');const model=asset.createRootMesh();const bounds=model.getHierarchyBoundingVectors(true);const size=bounds.max.subtract(bounds.min);const scale=.55/size.y;if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid cat bounds');const old=cat.root.getChildMeshes();asset.addAllToScene();model.parent=cat.root;model.scaling.scaleInPlace(scale);model.position.set(-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,-(bounds.min.z+bounds.max.z)*scale/2);for(const mesh of asset.meshes){mesh.metadata={action:'cat'};if(mesh.getTotalVertices()>0)shadows.addShadowCaster(mesh);}for(const mesh of old)mesh.setEnabled(false);}catch(error){console.warn('Custom cat unavailable',error);}})();
+
     const loaded = await Promise.allSettled([
       loadActor(B, { scene, name: 'Sofia', url: urls[0], height: 1.59, spawn: V(-2, 0, -.8), shadows }),
       loadActor(B, { scene, name: 'Ismail', url: urls[1], height: 1.79, spawn: V(2, 0, -.8), shadows })
@@ -651,8 +651,10 @@ async function start() {
     });
   });
   say('Tap the floor to move. Select furniture to interact.');
+    (async()=>{try{const url=await catUrl();const asset=await B.SceneLoader.LoadAssetContainerAsync('',url,scene,undefined,'.glb');const model=asset.createRootMesh();const bounds=model.getHierarchyBoundingVectors(true);const size=bounds.max.subtract(bounds.min);const scale=.55/size.y;if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid cat bounds');const old=cat.root.getChildMeshes();asset.addAllToScene();model.parent=cat.root;model.scaling.scaleInPlace(scale);model.position.set(-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,-(bounds.min.z+bounds.max.z)*scale/2);for(const mesh of asset.meshes){mesh.metadata={action:'cat'};if(mesh.getTotalVertices()>0)shadows.addShadowCaster(mesh);}for(const mesh of old)mesh.setEnabled(false);}catch(error){console.warn('Custom cat unavailable',error);}})();
   void upgradeSofa();
-  void upgradeDiningChairs();
+  // Defer secondary room assets until the initial scene is responsive.
+  setTimeout(()=>void upgradeDiningChairs(),2500);
   // Reuse the Victorian sofa asset already proven to render in the living room.
   async function upgradeBalconyDaybed(){
     const balcony=rooms.balcony;
@@ -675,11 +677,11 @@ async function start() {
       fallback.forEach(m=>m.dispose());
     }catch(error){asset?.dispose();console.warn('Balcony furniture fallback retained',error);}
   }
-  void upgradeBalconyDaybed();
+  setTimeout(()=>void upgradeBalconyDaybed(),5000);
 }
 
-if (document.readyState === 'complete') start().catch(showError);
-else window.addEventListener('load', () => start().catch(showError), { once: true });
+if (document.readyState !== 'loading') start().catch(showError);
+else document.addEventListener('DOMContentLoaded', () => start().catch(showError), { once: true });
 
 function showError(error) {
   status.textContent = error.message || 'The living room could not start.';

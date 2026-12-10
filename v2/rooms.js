@@ -36,6 +36,11 @@ export function buildRooms({ scene, box, material, furniture }) {
     for (const x of [-1.52, -1.08]) {
       put('burner', .31, .017, .32, x, 1.005, 2.44, metal, 'cook');
     }
+    put('coffee machine body', .38, .42, .32, .52, 1.16, 2.64, dark, 'coffee');
+    put('coffee machine head', .36, .12, .18, .52, 1.27, 2.39, metal, 'coffee');
+    put('coffee machine tray', .38, .035, .23, .52, .978, 2.37, dark, 'coffee');
+    const cup = put('coffee cup', .105, .10, .1, .52, 1.045, 2.34, linen);
+    cup.isVisible = false;
     put('sink', .8, .018, .48, 1.54, .966, 2.48, metal);
     put('tap', .045, .34, .048, 1.54, 1.11, 2.72, metal);
     put('dining surface', 1.8, .09, 1.12, .85, .74, -.45, stone, 'eat');
@@ -52,11 +57,31 @@ export function buildRooms({ scene, box, material, furniture }) {
     stations.cook = { approach: [-1.3, 1.64], yaw: 0, clip: 'cook', seconds: 4, label: 'Cooking' };
     stations.eat = { approach: [.35, 1.13], at: [.35, .5], yaw: Math.PI,
       clip: 'eat', height: .48, seconds: 5, label: 'Eating' };
-    const dish = put('cooked meal', .29, .03, .28, .35, .82, -.12, plum, 'eat');
-    dish.isVisible = false;
-    stations.cook.complete = () => { dish.isVisible = true; };
-    stations.eat.check = () => dish.isVisible;
-    stations.eat.complete = () => { dish.isVisible = false; };
+    const plate = put('ceramic serving plate', .33, .022, .3, .35, .801, -.12, linen, 'eat');
+    const recipes = {
+      breakfast: { label: 'Strawberry toast', meal: put('toast', .21, .037, .15, .35, .831, -.12, plum, 'eat') },
+      lunch: { label: 'Garden salad', meal: put('salad', .23, .045, .17, .35, .835, -.12, plant, 'eat') },
+      dinner: { label: 'Tomato pasta', meal: put('pasta', .23, .045, .17, .35, .835, -.12, metal, 'eat') }
+    };
+    plate.isVisible = false;
+    for (const { meal } of Object.values(recipes)) meal.isVisible = false;
+    stations.cook.complete = key => {
+      const recipe = recipes[key] ?? recipes.breakfast;
+      for (const { meal } of Object.values(recipes)) meal.isVisible = meal === recipe.meal;
+      plate.isVisible = true;
+      return `${recipe.label} is served.`;
+    };
+    stations.eat.check = () => plate.isVisible;
+    stations.eat.complete = () => {
+      plate.isVisible = false;
+      for (const { meal } of Object.values(recipes)) meal.isVisible = false;
+      return 'Meal finished.';
+    };
+    stations.coffee = { approach: [.52, 1.55], yaw: 0, clip: 'cook', seconds: 2.5,
+      label: 'Brewing coffee', complete: () => {
+        cup.isVisible = true;
+        return 'Fresh coffee is ready on the counter.';
+      } };
   });
 
   room('bedroom', 'Bedroom', (put, block, stations) => {

@@ -16,6 +16,9 @@
     p { margin: 6px 0 0; color: #e4cfd6; }
     a { color: #ffc89d; }
     aside { bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); }
+    .lighting { margin-top: 6px; display: flex; gap: 8px; align-items: center; font-size: 13px; }
+    select { font: inherit; color: inherit; background: #332534; border: 1px solid #85636e; border-radius: 6px; padding: 5px; }
+    .lighting output { font-variant-numeric: tabular-nums; }
     .controls { display: flex; flex-wrap: wrap; gap: 6px; }
     button { min-height: 44px; border: 1px solid #85636e; background: #332534; color: inherit; border-radius: 9px; padding: 6px 12px; font: inherit; }
     button[aria-pressed="true"] { color: #241620; background: #ffc89d; }
@@ -36,6 +39,16 @@
       <button data-room="bathroom" disabled aria-pressed="false">Bathroom</button>
       <button data-room="balcony" disabled aria-pressed="false">Balcony</button>
     </nav>
+    <div class="lighting">
+      <label for="lighting">Lighting</label>
+      <select id="lighting">
+        <option value="auto">Day and night cycle</option>
+        <option value="day">Daylight</option>
+        <option value="sunset">Sunset</option>
+        <option value="night">Night</option>
+      </select>
+      <output id="house-clock" aria-label="In-game time"></output>
+    </div>
     <p id="status" role="status">Loading the living room…</p>
   </header>
   <aside aria-label="Living room controls">
@@ -46,6 +59,12 @@
       <button data-action="tv" disabled>Watch TV</button>
       <button data-action="play" disabled>Play console</button>
       <button data-station="cook" hidden>Cook</button>
+      <select id="recipe" aria-label="Recipe" hidden>
+        <option value="breakfast">Strawberry toast</option>
+        <option value="lunch">Garden salad</option>
+        <option value="dinner">Tomato pasta</option>
+      </select>
+      <button data-station="coffee" hidden>Brew coffee</button>
       <button data-station="eat" hidden>Eat</button>
       <button data-station="sleep" hidden>Sleep</button>
       <button data-station="unwind" hidden>Unwind</button>

@@ -1,3 +1,4 @@
+import { initLighting } from './lighting.js';
 import { loadActor } from './rig.js';
 import { route } from './navigation.js';
 import { avatarUrls } from './avatar-access.js';
@@ -53,7 +54,8 @@ async function start() {
   const bezel = material('TV bezel', '#171721', .42);
   const screen = material('TV screen', '#191725', .26);
   const sea = material('Atlantic', '#446D8B', .35);
-  sea.emissiveColor = new B.Color3(.10, .14, .23);
+  const updateLighting = initLighting({ B, scene, ambient, sun, sea,
+    selector: document.querySelector('#lighting'), clock: document.querySelector('#house-clock') });
   const box = (name, width, height, depth, x, y, z, mat) => {
     const mesh = B.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
     mesh.position.set(x, y, z);
@@ -260,6 +262,7 @@ async function start() {
     for (const button of document.querySelectorAll('[data-station]')) {
       button.hidden = !room.stations[button.dataset.station];
     }
+    document.querySelector('#recipe').hidden = key !== 'kitchen';
     for (const action of [...Object.keys(sofaActions), ...Object.keys(coupleActions)]) {
       document.querySelector(`[data-action="${action}"]`).hidden = room !== living;
     }
@@ -277,12 +280,13 @@ async function start() {
       say('Your partner is using this spot.');
       return;
     }
+    const recipe = action === 'cook' ? document.querySelector('#recipe').value : null;
     const [x, z] = station.approach;
     const activity = ++activityId;
     if (!walkTo(actor, { x, z }, () => {
       if (activity !== activityId) return;
       actor.station = { definition: station, approach: station.approach, elapsed: 0,
-        done: false, start: [x, z] };
+        done: false, recipe, start: [x, z] };
       actor.root.rotation.y = station.yaw;
       actor.state = station.clip;
       say(`${station.label} · ${actor.name}`);
@@ -403,10 +407,10 @@ async function start() {
         }
         if (!station.done && definition.seconds && station.elapsed >= definition.seconds) {
           station.done = true;
-          definition.complete?.();
+          const message = definition.complete?.(station.recipe);
           if (actor.state === 'eat') actor.state = 'sit';
           else stand(actor);
-          say(definition.clip === 'cook' ? 'Dinner is served.' : 'Meal finished.');
+          if (message) say(message);
         }
       }
       if (actor.seating) {
@@ -434,6 +438,7 @@ async function start() {
       camera.target = B.Vector3.Lerp(camera.target, cameraMove.target, delta);
       if (Math.abs(camera.radius - cameraMove.radius) < .01) cameraMove = null;
     }
+    updateLighting(seconds);
     cat.update(seconds);
     television.update(seconds);
     scene.render();

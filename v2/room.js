@@ -1,38 +1,300 @@
-import * as B from 'https://cdn.jsdelivr.net/npm/@babylonjs/core@7.54.3/+esm';
-import 'https://cdn.jsdelivr.net/npm/@babylonjs/loaders@7.54.3/glTF/+esm';
-const canvas=document.querySelector('#world'), status=document.querySelector('#status');
-const engine=new B.Engine(canvas,true,{adaptToDeviceRatio:false});engine.setHardwareScalingLevel(Math.max(1,devicePixelRatio/1.5));
-const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.14,.19,.25,1);
-const V=(x,y,z)=>new B.Vector3(x,y,z);
-const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.05,12,V(0,1,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=6;camera.upperRadiusLimit=16;camera.upperBetaLimit=1.45;
-new B.HemisphericLight('ambient',V(0,1,0),scene).intensity=.85;
-const sun=new B.DirectionalLight('sun',V(-1,-2,1),scene);sun.position=V(4,7,-4);sun.intensity=1.5;
-const shadows=new B.ShadowGenerator(512,sun);shadows.useBlurExponentialShadowMap=true;
-function mat(n,c){const m=new B.StandardMaterial(n,scene);m.diffuseColor=B.Color3.FromHexString(c);return m}
-const wood=mat('oak','#A57D59'), cream=mat('linen','#D8C9B5'), wall=mat('plaster','#EAE0D3'), dark=mat('walnut','#48362D'), rug=mat('rug','#87918D');
-function box(n,w,h,d,x,y,z,m,parent){const a=B.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);a.parent=parent||null;a.position=V(x,y,z);a.material=m;a.receiveShadows=true;return a}
-const floor=box('floor',9,.15,7,0,-.075,0,wood);box('back',9,3,.15,0,1.5,3.5,wall);box('side',.15,3,7,-4.5,1.5,0,wall);
-box('rug',4.8,.025,3.6,0,.02,.1,rug);
-const sofa=box('sofa seat',3.2,.35,1.05,0,.48,2.15,cream);box('sofa back',3.2,.85,.22,0,.9,2.65,cream);for(const x of [-1.48,1.48])box('arm',.25,.65,1.1,x,.65,2.15,cream);
-box('table',1.7,.12,.8,0,.48,.15,dark);for(const x of [-.7,.7])for(const z of [-.15,.45])box('leg',.09,.45,.09,x,.225,z,dark);
-box('media console',2.8,.5,.5,0,.25,-2.85,dark);box('TV',2.3,1.25,.09,0,1.3,-2.85,mat('screen','#202632'));
-const obstacles=[{x0:-1.75,x1:1.75,z0:1.5,z1:2.9},{x0:-1.05,x1:1.05,z0:-.45,z1:.75},{x0:-1.6,x1:1.6,z0:-3.3,z1:-2.4}];
-function clear(x,z){return Math.abs(x)<4.15&&Math.abs(z)<3.15&&!obstacles.some(o=>x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)}
-// Rigged character assets; no placeholder geometry.
-async function actor(name,x,z,height){
- const root=new B.TransformNode(name,scene);root.position=V(x,0,z);
- const result=await B.SceneLoader.ImportMeshAsync("", "./assets/", name.toLowerCase()+".glb",scene);
- const imported=result.meshes[0];imported.parent=root;
- for(const m of result.meshes){m.isPickable=false; if(m.getTotalVertices()>0)shadows.addShadowCaster(m);}
- const bounds=imported.getHierarchyBoundingVectors();const size=bounds.max.y-bounds.min.y;
- if(!Number.isFinite(size)||size<=0||!result.skeletons.length)throw Error(name+" has no valid rig");
- const scale=height/size;imported.scaling.scaleInPlace(scale);imported.position.y-=bounds.min.y*scale;
- return {root,skeleton:result.skeletons[0],animations:result.animationGroups};
+import { loadActor } from './rig.js';
+import { route } from './navigation.js';
+import { avatarUrls } from './avatar-access.js';
+import { createTelevision } from './television.js';
+
+const canvas = document.querySelector('#world');
+const status = document.querySelector('#status');
+
+async function start() {
+  const B = window.BABYLON;
+  if (!B?.SceneLoader) throw new Error('The 3D engine could not start.');
+  const engine = new B.Engine(canvas, true, { adaptToDeviceRatio: false });
+  engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 1.5));
+  const scene = new B.Scene(engine);
+  scene.useRightHandedSystem = true;
+  scene.clearColor = new B.Color4(.62, .45, .54, 1);
+  const V = (x, y, z) => new B.Vector3(x, y, z);
+  const camera = new B.ArcRotateCamera('camera', -1.11, 1.06, 12.2, V(0, .7, 0), scene);
+  camera.attachControl(canvas, true);
+  camera.lowerRadiusLimit = 5;
+  camera.upperRadiusLimit = 17;
+  camera.upperBetaLimit = 1.47;
+  camera.panningSensibility = 0;
+
+  const ambient = new B.HemisphericLight('interior fill', V(0, 1, 0), scene);
+  ambient.intensity = .95;
+  ambient.groundColor = new B.Color3(.36, .29, .36);
+  const sun = new B.DirectionalLight('sunset', V(-1, -1.7, -1), scene);
+  sun.position = V(4, 7, 6);
+  sun.diffuse = new B.Color3(1, .78, .63);
+  sun.intensity = 1.4;
+  const shadows = new B.ShadowGenerator(1024, sun);
+  shadows.useBlurExponentialShadowMap = true;
+  shadows.blurKernel = 20;
+  const material = (name, color, roughness = .8, metallic = 0) => {
+    const mat = new B.PBRMaterial(name, scene);
+    mat.albedoColor = B.Color3.FromHexString(color);
+    mat.metallic = metallic;
+    mat.roughness = roughness;
+    return mat;
+  };
+  const oak = material('smoked oak', '#694536');
+  const bouclé = material('champagne bouclé', '#DDC1A4', 1);
+  const plaster = material('warm plaster', '#B29383');
+  const bronze = material('brushed bronze', '#9C704D', .4, .65);
+  const walnut = material('walnut', '#48332C');
+  const slate = material('woven mauve rug', '#775867');
+  const pillow = material('terracotta linen', '#A75653');
+  const glass = material('warm glazing', '#DBCBD8', .18, .15);
+  glass.alpha = .14;
+  const bezel = material('TV bezel', '#171721', .42);
+  const screen = material('TV screen', '#191725', .26);
+  const sea = material('Atlantic', '#446D8B', .35);
+  sea.emissiveColor = new B.Color3(.10, .14, .23);
+  const box = (name, width, height, depth, x, y, z, mat) => {
+    const mesh = B.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
+    mesh.position.set(x, y, z);
+    mesh.material = mat;
+    mesh.receiveShadows = true;
+    mesh.isPickable = false;
+    return mesh;
+  };
+  const floor = box('floor', 9, .16, 7, 0, -.081, 0, oak);
+  floor.isPickable = true;
+  for (let i = 0; i < 22; i++) {
+    box('oak plank seam', 9, .002, .012, 0, .001, -3.4 + i * .315, walnut);
+  }
+  box('side wall', .13, 3, 7, -4.5, 1.5, 0, plaster);
+  box('window sill', 9, .17, .2, 0, .085, 3.5, bronze);
+  box('window header', 9, .15, .2, 0, 3, 3.5, bronze);
+  box('glazing', 9, 2.85, .02, 0, 1.52, 3.52, glass);
+  for (const x of [-4.45, -2.22, 0, 2.22, 4.45]) box('mullion', .06, 2.9, .12, x, 1.54, 3.5, bronze);
+  box('ocean', 500, .12, 500, 0, -4, 255, sea);
+  box('rug', 5.2, .023, 4, 0, .012, .25, slate).isPickable = true;
+  const furniture = (action, mesh) => {
+    mesh.metadata = { action };
+    mesh.isPickable = true;
+    shadows.addShadowCaster(mesh);
+    return mesh;
+  };
+  const seatTop = .46;
+  furniture('sit', box('sofa base', 3.24, .27, 1.04, 0, .24, 2.2, bouclé));
+  furniture('sit', box('sofa back', 3.24, .72, .24, 0, .62, 2.68, bouclé));
+  for (const x of [-.64, .64]) {
+    furniture('sit', box('sofa cushion', 1.25, .085, .94, x, seatTop - .0425, 2.15, bouclé));
+    const cushion = furniture('sit', box('throw cushion', .35, .33, .16, x * 1.75, .65, 2.47, pillow));
+    cushion.rotation.z = x < 0 ? -.22 : .22;
+  }
+  for (const x of [-1.48, 1.48]) {
+    furniture('sit', box('sofa arm', .23, .39, 1.08, x, .46, 2.2, bouclé));
+    for (const z of [1.83, 2.54]) box('sofa leg', .075, .11, .075, x, .055, z, bronze);
+  }
+  shadows.addShadowCaster(box('coffee table', 1.72, .09, .72, 0, .43, .06, walnut));
+  for (const x of [-.71, .71]) for (const z of [-.21, .33]) box('table leg', .06, .39, .06, x, .2, z, bronze);
+  furniture('tv', box('media console', 2.9, .48, .51, 0, .28, -2.82, walnut));
+  furniture('tv', box('TV frame', 2.28, 1.25, .08, 0, 1.19, -2.86, bezel));
+  furniture('tv', box('TV display', 2.19, 1.15, .015, 0, 1.2, -2.81, screen));
+  furniture('play', box('game console', .13, .38, .24, 1.3, .71, -2.72, bouclé));
+  box('game console centre', .058, .36, .249, 1.3, .71, -2.72, bezel);
+
+  const obstacles = [
+    { minX: -1.79, maxX: 1.79, minZ: 1.47, maxZ: 2.98 },
+    { minX: -1.05, maxX: 1.05, minZ: -.5, maxZ: .64 },
+    { minX: -1.65, maxX: 1.65, minZ: -3.1, maxZ: -2.38 }
+  ];
+  const actors = [];
+  let active = 0;
+  let running = false;
+  let media = 'off';
+  let activityId = 0;
+  let cameraMove = null;
+  const television = createTelevision(B, scene, screen, document.querySelector('#arcade'),
+    document.querySelector('#arcade-score'));
+  const say = message => { status.textContent = message; };
+  const setMedia = mode => {
+    const wasWatching = media !== 'off';
+    media = mode;
+    television.setMode(mode);
+    if (mode !== 'off' || wasWatching) {
+      cameraMove = mode === 'off'
+        ? { alpha: -1.11, beta: 1.06, radius: 12.2, target: V(0, .7, 0) }
+        : { alpha: 1.16, beta: 1.30, radius: 5.4, target: V(0, 1.05, -2.8) };
+    }
+  };
+
+  function stand(actor) {
+    actor.arrival = null;
+    actor.path = [];
+    actor.state = 'idle';
+    if (actor.seat) {
+      actor.root.position.set(actor.seat.x, 0, 1.35);
+      actor.seat = null;
+      actor.seating = null;
+    }
+  }
+
+  function walkTo(actor, point, arrival = null) {
+    const start = actor.seat ? { x: actor.seat.x, z: 1.35 } : actor.root.position;
+    const path = route(start, point, obstacles);
+    if (!path) return false;
+    stand(actor);
+    actor.path = path;
+    actor.arrival = arrival;
+    return true;
+  }
+
+  function finishSeating(mode, activity) {
+    if (activity !== activityId || !actors.every(person =>
+      person.seat?.activity === activity && !person.seating)) return;
+    setMedia(mode === 'sit' ? 'off' : mode);
+    say({ sit: 'Sitting together.', tv: 'Watching TV together.', play: 'Playing console together.' }[mode]);
+  }
+
+  function useSofa(mode) {
+    const activity = ++activityId;
+    if (actors.every(actor => actor.seat && !actor.seating)) {
+      for (const actor of actors) {
+        actor.seat.activity = activity;
+        actor.state = mode === 'play' ? 'play' : 'sit';
+      }
+      finishSeating(mode, activity);
+      return;
+    }
+    setMedia('off');
+    say('Heading to the sofa…');
+    actors.forEach((actor, index) => {
+      const x = index === 0 ? -.63 : .63;
+      walkTo(actor, { x, z: 1.35 }, () => {
+        if (activity !== activityId) return;
+        actor.seat = { x, activity };
+        actor.seating = { elapsed: 0, yaw: actor.root.rotation.y, mode, activity };
+      });
+    });
+  }
+
+  function selectAction(action) {
+    if (action === 'run') {
+      running = !running;
+      document.querySelector('[data-action="run"]').setAttribute('aria-pressed', running);
+    } else if (action === 'stand') {
+      activityId++;
+      actors.forEach(stand);
+      setMedia('off');
+      say('Tap the floor to move.');
+    } else {
+      useSofa(action);
+    }
+  }
+
+  scene.onPointerObservable.add(({ type, pickInfo }) => {
+    if (!actors.length || type !== B.PointerEventTypes.POINTERTAP || !pickInfo?.hit) return;
+    const action = pickInfo.pickedMesh.metadata?.action;
+    if (action) {
+      selectAction(action);
+    } else if (walkTo(actors[active], pickInfo.pickedPoint)) {
+      activityId++;
+      actors.forEach((actor, index) => { if (index !== active) actor.arrival = null; });
+      if (media !== 'off') setMedia('off');
+      say(`Moving ${actors[active].name}.`);
+    }
+  });
+
+  engine.runRenderLoop(() => {
+    const seconds = Math.min(.05, engine.getDeltaTime() / 1000);
+    actors.forEach(actor => {
+      const position = actor.root.position;
+      const next = actor.path[0];
+      if (next) {
+        const dx = next.x - position.x;
+        const dz = next.z - position.z;
+        const distance = Math.hypot(dx, dz);
+        const move = seconds * (running ? 2.65 : 1.35);
+        actor.state = running ? 'run' : 'walk';
+        if (distance > .001) {
+          const yaw = Math.atan2(dx, dz);
+          const turn = Math.atan2(Math.sin(yaw - actor.root.rotation.y), Math.cos(yaw - actor.root.rotation.y));
+          actor.root.rotation.y += turn * Math.min(1, seconds * 12);
+        }
+        if (distance <= move) {
+          position.set(next.x, 0, next.z);
+          actor.path.shift();
+          if (!actor.path.length) {
+            actor.state = 'idle';
+            const arrive = actor.arrival;
+            actor.arrival = null;
+            arrive?.();
+          }
+        } else {
+          position.x += dx * move / distance;
+          position.z += dz * move / distance;
+        }
+      }
+      let seatOffset = actor.seat ? actor.seatOffset(seatTop) : 0;
+      if (actor.seating) {
+        const transition = actor.seating;
+        transition.elapsed += seconds;
+        const turn = Math.min(1, transition.elapsed / .24);
+        const slide = Math.min(1, Math.max(0, (transition.elapsed - .17) / .34));
+        actor.root.rotation.y = transition.yaw + (Math.PI - transition.yaw) * turn;
+        actor.root.position.z = slide === 1 ? 1.99 : 1.35 + .64 * slide * slide * (3 - 2 * slide);
+        actor.state = slide > .2 ? (transition.mode === 'play' ? 'play' : 'sit') : 'idle';
+        if (slide <= .2) seatOffset = 0;
+        if (slide === 1) {
+          actor.seating = null;
+          finishSeating(transition.mode, transition.activity);
+        }
+      }
+      actor.rig.update(actor.state, seconds, seatOffset);
+    });
+    if (cameraMove) {
+      const delta = Math.min(1, seconds * 5);
+      camera.alpha += (cameraMove.alpha - camera.alpha) * delta;
+      camera.beta += (cameraMove.beta - camera.beta) * delta;
+      camera.radius += (cameraMove.radius - camera.radius) * delta;
+      camera.target = B.Vector3.Lerp(camera.target, cameraMove.target, delta);
+      if (Math.abs(camera.radius - cameraMove.radius) < .01) cameraMove = null;
+    }
+    television.update(seconds);
+    scene.render();
+  });
+  window.addEventListener('resize', () => engine.resize());
+
+  say('Loading Sofia and Ismail…');
+  const urls = await avatarUrls();
+  try {
+    const loaded = await Promise.allSettled([
+      loadActor(B, { scene, name: 'Sofia', url: urls[0], height: 1.59, spawn: V(-2, 0, -.8), shadows }),
+      loadActor(B, { scene, name: 'Ismail', url: urls[1], height: 1.79, spawn: V(2, 0, -.8), shadows })
+    ]);
+    if (loaded.some(result => result.status === 'rejected')) {
+      for (const result of loaded) if (result.status === 'fulfilled') result.value.root.dispose();
+      throw loaded.find(result => result.status === 'rejected').reason;
+    }
+    actors.push(...loaded.map(result => result.value));
+  } catch (error) {
+    console.error('Avatar load failed', error.name);
+    throw new Error('Could not load both rigged avatars. Check the model files and reload.');
+  }
+  document.querySelectorAll('button[data-action]').forEach(button => {
+    button.disabled = false;
+    button.addEventListener('click', () => selectAction(button.dataset.action));
+  });
+  document.querySelectorAll('button[data-character]').forEach(button => {
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      active = Number(button.dataset.character);
+      document.querySelectorAll('button[data-character]').forEach(option =>
+        option.setAttribute('aria-pressed', option === button));
+      say(`Controlling ${actors[active].name} in this local preview.`);
+    });
+  });
+  say('Tap the floor to move. Select the couch or use the controls to sit together.');
 }
-for(const id of ['sit','outfit','dance']){const b=document.querySelector('#'+id);if(b){b.disabled=true;b.title='Requires compatible animation or wardrobe assets';}}
-engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
-status.textContent='Loading rigged Sofia and Ismail…';
-try{
- const [player,partner]=await Promise.all([actor('Sofia',-2,-.8,1.65),actor('Ismail',2,-.8,1.8)]);
- status.textContent='Both rigged avatars loaded • orbit to inspect • animation library pending';
-}catch(e){console.error(e);status.textContent='Avatar loading failed: '+e.message;}
+
+if (document.readyState === 'complete') start().catch(showError);
+else window.addEventListener('load', () => start().catch(showError), { once: true });
+
+function showError(error) {
+  status.textContent = error.message || 'The living room could not start.';
+}

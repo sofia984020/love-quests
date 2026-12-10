@@ -136,5 +136,22 @@ export function buildRooms({ scene, box, material, furniture }) {
       clip: 'sit', height: .49, label: 'Relaxing on the balcony' };
   });
 
+  room('garden', 'Garden & pool', (put, block, stations) => {
+    const grass=material('garden lawn','#6b8559');
+    put('lawn',8.8,.025,6.8,0,.012,0,grass).isPickable=true;
+    put('pool coping',3.5,.12,3.1,1.9,.07,1.4,linen);
+    put('pool surface',3.2,.035,2.8,1.9,.145,1.4,water);
+    for(const x of [-2.9,-1.7]){
+      put('lounger base',.72,.30,1.7,x,.15,1.6,walnut,'sunbathe');
+      put('lounger cushion',.68,.12,1.65,x,.36,1.6,linen,'sunbathe');
+    }
+    put('barbecue cabinet',1.15,.88,.65,-3.25,.44,-2.3,dark,'grill');
+    put('grill lid',1.15,.22,.65,-3.25,.99,-2.3,metal,'grill');
+    block(.05,3.75,-.22,3.02);
+    block(-3.4,-1.2,.55,2.55);
+    block(-3.95,-2.55,-2.8,-1.8);
+    stations.sunbathe={approach:[-1.7,.35],at:[-1.7,1.6],yaw:0,clip:'sit',height:.42,label:'Relaxing by the pool'};
+    stations.grill={approach:[-3.25,-1.55],yaw:Math.PI,clip:'cook',seconds:5,label:'Grilling',complete:()=> 'Barbecue is ready.'};
+  });
   return rooms;
 }

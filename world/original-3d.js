@@ -12,7 +12,7 @@ export async function mountOriginal3D(stage,context,state,starters){
  const light=new B.DirectionalLight('window light',V(-.4,-1,.4),scene);light.position=V(4,6,-4);const shadows=new B.ShadowGenerator(1024,light);
  const mat=(name,color)=>{const m=new B.StandardMaterial(name,scene);m.diffuseColor=B.Color3.FromHexString(color);return m};
  const velvet=mat('burgundy velvet','#65152F'),gold=mat('gold','#C69748'),wood=mat('dark wood','#35202F'),cream=mat('cream','#E9D6BE');
- let meshes=[],actors=[],disposed=false;
+ let meshes=[],actors=[],disposed=false,mode='idle',elapsed=0,destination=null,seat=null;
  function box(name,w,h,d,x,y,z,m){const a=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);a.position.set(x,y,z);a.material=m;meshes.push(a);return a}
  function refresh(save){if(disposed)return;meshes.forEach(m=>m.dispose());meshes=[];
  const floor=box('floor',9,.12,7,0,-.06,0,wood);floor.receiveShadows=true;
@@ -25,7 +25,15 @@ export async function mountOriginal3D(stage,context,state,starters){
  else {box(item.name,w,.65,.65,x,.325,z,wood);box('gold trim',w,.04,.67,x,.66,z,gold);}
  }
  }
- refresh(state);engine.runRenderLoop(()=>scene.render());const resize=()=>engine.resize();window.addEventListener('resize',resize);
+ refresh(state);
+ function action(name,item){
+  mode=name||'idle';elapsed=0;destination=null;seat=null;
+  if(item){seat=V((item.x-450)/100,0,(450-item.y)/35);const a=actors.find(a=>a.name===context.name());if(a)a.root.position.copyFrom(seat);}
+  if(['hug','dance','holdHands','kiss'].includes(mode)&&actors.length===2){const center=actors[0].root.position.clone();actors[0].root.position.copyFrom(center.add(V(-.24,0,0)));actors[1].root.position.copyFrom(center.add(V(.24,0,0)));actors[0].root.rotation.y=Math.PI/2;actors[1].root.rotation.y=-Math.PI/2;}
+ }
+ function walk(x,y){mode='idle';seat=null;destination=V((x-450)/100,0,(450-y)/35);}
+ scene.onPointerObservable.add(p=>{if(p.type===B.PointerEventTypes.POINTERTAP&&p.pickInfo?.hit&&p.pickInfo.pickedMesh?.name==='floor'){const v=p.pickInfo.pickedPoint;destination=V(v.x,0,v.z);mode='idle';seat=null;}});
+ engine.runRenderLoop(()=>{const dt=Math.min(.05,engine.getDeltaTime()/1000);elapsed+=dt;for(const a of actors){let clip='idle',offset=0;const own=a.name===context.name();if(own&&destination){const delta=destination.subtract(a.root.position);delta.y=0;const distance=delta.length();if(distance>.05){a.root.rotation.y=Math.atan2(delta.x,delta.z);a.root.position.addInPlace(delta.scale(Math.min(distance,dt*1.35)/distance));clip='walk';}else destination=null;}else if(['hug','dance','holdHands','kiss'].includes(mode)){clip=mode==='dance'?'dancePartner':mode==='kiss'?'kiss':mode;}else if(own){clip=mode==='dine'?'eat':mode;if(seat&&mode==='sit')offset=a.seatOffset(.44);}a.rig.update(clip,dt,offset,elapsed);}scene.render();});const resize=()=>engine.resize();window.addEventListener('resize',resize);
  try{const {data,error}=await context.db.storage.from('lq-v2-avatars').createSignedUrls(['v2/assets/sofia.glb','v2/assets/ismail.glb'],120);if(error)throw error;actors=await Promise.all(data.map((d,i)=>loadActor(B,{scene,name:i?'Ismail':'Sofia',url:d.signedUrl,height:i?1.79:1.59,spawn:V(i?1:-1,0,-1),shadows})));}catch(e){console.warn('3D avatars unavailable',e)}
- return {refresh,dispose(){disposed=true;window.removeEventListener('resize',resize);engine.dispose();canvas.remove()}};
+ return {refresh,action,walk,dispose(){disposed=true;window.removeEventListener('resize',resize);engine.dispose();canvas.remove()}};
 }

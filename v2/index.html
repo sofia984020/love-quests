@@ -19,6 +19,8 @@
     .lighting { margin-top: 6px; display: flex; gap: 8px; align-items: center; font-size: 13px; }
     select { font: inherit; color: inherit; background: #332534; border: 1px solid #85636e; border-radius: 6px; padding: 5px; }
     .lighting output { font-variant-numeric: tabular-nums; }
+    #graphics-help { max-width: 360px; }
+    #graphics-help a { display: inline-block; margin: 7px 12px 0 0; }
     .controls { display: flex; flex-wrap: wrap; gap: 6px; }
     button { min-height: 44px; border: 1px solid #85636e; background: #332534; color: inherit; border-radius: 9px; padding: 6px 12px; font: inherit; }
     button[aria-pressed="true"] { color: #241620; background: #ffc89d; }
@@ -50,6 +52,11 @@
       <output id="house-clock" aria-label="In-game time"></output>
     </div>
     <p id="status" role="status">Loading the living room…</p>
+    <div id="graphics-help" hidden>
+      <p>Open this page directly in Safari or Chrome. If Chrome is already open on a computer, enable graphics acceleration in its settings and relaunch.</p>
+      <a id="compatibility-link" href="./?graphics=basic">Try basic graphics</a>
+      <a href="../">Return to the original game</a>
+    </div>
   </header>
   <aside aria-label="Living room controls">
     <div class="controls">

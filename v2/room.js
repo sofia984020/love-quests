@@ -190,22 +190,29 @@ async function start() {
     });
   }
 
-  function startDance() {
+  const coupleActions = {
+    dance: { label: 'Dancing together.', poses: ['dance', 'dancePartner'], gap: .7 },
+    slow: { label: 'Slow dancing.', poses: ['slow', 'slowPartner'], gap: .33 },
+    hug: { label: 'Sharing a hug.', poses: ['hug', 'hug'], gap: .32, duration: 3.15 },
+    forehead: { label: 'A forehead kiss.', poses: ['hug', 'forehead'], gap: .31, duration: 2.86 }
+  };
+
+  function startDance(mode) {
+    const interaction = coupleActions[mode];
     const activity = ++activityId;
     setMedia('off');
-    dance = { activity, elapsed: 0, ready: new Set() };
-    say('Finding space to dance…');
+    dance = { activity, elapsed: 0, ready: new Set(), ...interaction };
+    say('Making room for both characters…');
     actors.forEach((actor, index) => {
-      const x = index === 0 ? -.7 : .7;
+      const x = index === 0 ? -interaction.gap : interaction.gap;
       const direction = index === 0 ? 1 : -1;
       walkTo(actor, { x, z: 1.04 }, () => {
         if (dance?.activity !== activity) return;
         actor.root.rotation.y = direction * Math.PI / 2;
         dance.ready.add(actor);
         if (dance.ready.size === actors.length) {
-          actors[0].state = 'dance';
-          actors[1].state = 'dancePartner';
-          say('Dancing together.');
+          actors.forEach((person, i) => { person.state = interaction.poses[i]; });
+          say(interaction.label);
         }
       });
     });
@@ -213,9 +220,10 @@ async function start() {
 
   function cancelDance() {
     if (!dance) return;
+    const poses = dance.poses;
     dance = null;
     for (const actor of actors) {
-      if (actor.state === 'dance' || actor.state === 'dancePartner') actor.state = 'idle';
+      if (poses.includes(actor.state)) actor.state = 'idle';
       actor.arrival = null;
     }
   }
@@ -243,7 +251,7 @@ async function start() {
     for (const button of document.querySelectorAll('[data-station]')) {
       button.hidden = !room.stations[button.dataset.station];
     }
-    for (const action of ['sit', 'tv', 'play', 'dance']) {
+    for (const action of ['sit', 'tv', 'play', ...Object.keys(coupleActions)]) {
       document.querySelector(`[data-action="${action}"]`).hidden = room !== living;
     }
     say(`${room.label}. Tap the floor or select a furniture action.`);
@@ -291,8 +299,8 @@ async function start() {
     } else if (action === 'run') {
       running = !running;
       document.querySelector('[data-action="run"]').setAttribute('aria-pressed', running);
-    } else if (action === 'dance') {
-      startDance();
+    } else if (coupleActions[action]) {
+      startDance(action);
     } else if (action === 'wave') {
       cancelDance();
       activityId++;
@@ -329,7 +337,13 @@ async function start() {
 
   engine.runRenderLoop(() => {
     const seconds = Math.min(.05, engine.getDeltaTime() / 1000);
-    if (dance?.ready.size === actors.length) dance.elapsed += seconds;
+    if (dance?.ready.size === actors.length) {
+      dance.elapsed += seconds;
+      if (dance.duration && dance.elapsed >= dance.duration) {
+        cancelDance();
+        say('Tap the floor to move.');
+      }
+    }
     actors.forEach(actor => {
       if (actor.waveTime > 0) {
         actor.waveTime -= seconds;

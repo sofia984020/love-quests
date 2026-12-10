@@ -94,6 +94,30 @@ function sleep(phase) {
   }};
 }
 
+function embrace(phase, forehead) {
+  const weight = Math.sin(Math.PI * Math.min(1, phase * 1.14));
+  return { height: -.008 * weight, joints: {
+    ...armsDown, Spine: at(5 * weight), Spine2: at(6 * weight),
+    Head: at((forehead ? 13 : -3) * weight, (forehead ? -8 : -13) * weight),
+    LeftArm: at(-55 * weight, 15 * weight, -23 + 15 * weight),
+    RightArm: at(-53 * weight, -16 * weight, 23 - 15 * weight),
+    LeftForeArm: at(-7 - 45 * weight, 0, -25 * weight),
+    RightForeArm: at(-7 - 49 * weight, 0, 22 * weight)
+  }};
+}
+
+function slowDance(phase, other) {
+  const sway = Math.sin(phase * Math.PI * 2) * (other ? -1 : 1);
+  return { height: -.014, sway: sway * .018, joints: {
+    ...armsDown, Hips: at(0, 4 * sway, 2 * sway),
+    Spine: at(4, -3 * sway, -2 * sway), Head: at(-2, 5 * sway, 2 * sway),
+    LeftArm: at(-34, 8, -3 + 3 * sway), RightArm: at(-34, -8, 3 + 3 * sway),
+    LeftForeArm: at(-43, 0, -19), RightForeArm: at(-43, 0, 19),
+    LeftUpLeg: at(-4, 0, -3 * sway), RightUpLeg: at(-4, 0, -3 * sway),
+    LeftLeg: at(8 + 5 * Math.max(0, sway)), RightLeg: at(8 + 5 * Math.max(0, -sway))
+  }};
+}
+
 const clips = {
   idle: { duration: 3.8, pose: idle },
   walk: { duration: .9, pose: phase => locomotion(phase, false) },
@@ -105,7 +129,11 @@ const clips = {
   sleep: { duration: 4.5, pose: sleep },
   wave: { duration: 2, pose: wave },
   dance: { duration: 1.5, pose: phase => dance(phase, false) },
-  dancePartner: { duration: 1.5, pose: phase => dance(phase, true) }
+  dancePartner: { duration: 1.5, pose: phase => dance(phase, true) },
+  hug: { duration: 3.3, pose: phase => embrace(phase, false) },
+  forehead: { duration: 3, pose: phase => embrace(phase, true) },
+  slow: { duration: 2.6, pose: phase => slowDance(phase, false) },
+  slowPartner: { duration: 2.6, pose: phase => slowDance(phase, true) }
 };
 
 export function createRig(B, skeleton) {

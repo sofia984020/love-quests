@@ -1,4 +1,4 @@
-import { dishArt, recipes, mountCooking } from "./cooking.js";
+import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
 import {
@@ -49,7 +49,7 @@ const seatAnchors = {
 const starterFurniture = [
   { name: "Velvet sofa", room: "Living room", x: 260, y: 405 },
   { name: "Burgundy bed", room: "Bedroom", x: 425, y: 419 },
-  { name: "Marble dining table", room: "Kitchen", x: 355, y: 434 },
+  { name: "Marble dining table", room: "Kitchen", x: 295, y: 462 },
   { name: "Wicker lounge", room: "Balcony", x: 245, y: 402 },
 ];
 const poses = {
@@ -287,6 +287,17 @@ export function mountWorld(root, context) {
         },
         state.room === room,
       );
+    if (nav.dataset.room !== state.room) {
+      nav.dataset.room = state.room;
+      const active = nav.querySelector('[aria-pressed="true"]');
+      if (active) {
+        const bounds = nav.getBoundingClientRect();
+        const target = active.getBoundingClientRect();
+        if (target.left < bounds.left || target.right > bounds.right)
+          nav.scrollLeft +=
+            (target.left + target.right - bounds.left - bounds.right) / 2;
+      }
+    }
     tools.replaceChildren();
     for (const name of ["Wardrobe", "Furniture", "Cat"])
       button(
@@ -493,6 +504,7 @@ export function mountWorld(root, context) {
           scene.interact("dine", null, {
             item: prop.item,
             height: prop.image.displayHeight,
+            width: prop.image.displayWidth,
             meal,
           }),
         );
@@ -656,7 +668,7 @@ export function mountWorld(root, context) {
             this.load.image(`cook-${recipe}-${stage}`, dishArt(recipe, stage));
         for (const file of Object.values(rooms)) {
           if (file === "kitchen")
-            this.load.image(file, "room-kitchen.webp?v=2");
+            this.load.image(file, assets + "room-kitchen-refined.webp");
           else this.load.image(file, assets + "room-" + file + ".webp");
         }
         for (const identity of ["Sofia", "Ismail"])
@@ -705,6 +717,7 @@ export function mountWorld(root, context) {
         this.props = [];
         this.decor = [];
         this.dinnerPlates = [];
+        this.activityLayers = [];
         this.stoveArt = this.add
           .sprite(715, 289, "cook-tagine-0")
           .setDepth(600)
@@ -813,6 +826,13 @@ export function mountWorld(root, context) {
         });
         this.refreshDecor();
         this.footprints = furnitureFootprints(this.props);
+        if (this.room === "Kitchen")
+          this.footprints.push({
+            left: 455,
+            right: 850,
+            top: 300,
+            bottom: 365,
+          });
         const destination = this.motion.route.at(-1);
         if (destination)
           this.motion.route = planWalk(
@@ -833,12 +853,12 @@ export function mountWorld(root, context) {
         this.stoveArt.setVisible(Boolean(recipe));
         if (!recipe) return;
         this.stoveArt.setTexture(`cook-${recipe}-${stage}`);
-        this.stoveArt.setScale(78 / this.stoveArt.width);
+        this.stoveArt.setOrigin(0.5, 0.84).setScale(63 / this.stoveArt.width);
         this.tweens.killTweensOf(this.stoveArt);
-        this.stoveArt.setY(294).setAlpha(0.6);
+        this.stoveArt.setY(242).setAlpha(0.6);
         this.tweens.add({
           targets: this.stoveArt,
-          y: 287,
+          y: 237,
           alpha: 1,
           duration: 220,
           ease: "Sine.out",
@@ -874,12 +894,15 @@ export function mountWorld(root, context) {
             state.lastDinner?.servedAt &&
             !state.lastDinner.eatenAt
           ) {
-            const recipe = Object.hasOwn(recipes, state.lastDinner.recipe)
-              ? state.lastDinner.recipe
-              : "tagine";
-            texture = `cook-${recipe}-3`;
-            raised = 0.66;
-            size = 65;
+            this.decor.push(
+              ...this.plateSettings(
+                item,
+                image.displayWidth,
+                image.displayHeight,
+                state.lastDinner.recipe,
+              ),
+            );
+            continue;
           }
           if (!texture || !this.textures.exists(texture)) continue;
           const overlay = this.add
@@ -903,6 +926,80 @@ export function mountWorld(root, context) {
           this.decor.push(overlay);
         }
       }
+      plateSettings(item, width, height, recipe) {
+        const key = Object.hasOwn(recipes, recipe) ? recipe : "tagine";
+        return [-1, 1].map((side) => {
+          const plate = this.add.image(
+            item.x + side * width * 0.185,
+            item.y - height * 0.697,
+            `cook-${key}-3`,
+          );
+          return plate
+            .setDisplaySize(width * 0.153, width * 0.071)
+            .setDepth(item.y + 4);
+        });
+      }
+      foregroundSurface(item, width, height, depth, draw) {
+        const key =
+          "f" + furniture.findIndex((entry) => entry.name === item.name);
+        const texture = this.add
+          .image(item.x, item.y, key)
+          .setOrigin(0.5, 1)
+          .setDisplaySize(width, height)
+          .setDepth(depth);
+        const source = this.props.find(
+          (prop) => prop.item.name === item.name,
+        )?.image;
+        if (source?.isTinted) texture.setTint(source.tintTopLeft);
+        const geometry = this.make.graphics({ add: false });
+        geometry.fillStyle(0xffffff, 1);
+        draw(geometry);
+        const mask = geometry.createGeometryMask();
+        texture.setMask(mask);
+        this.activityLayers.push(texture, mask, geometry);
+      }
+      restOnBed(action, elapsed) {
+        const {
+          identity,
+          item,
+          furnitureWidth: width,
+          furnitureHeight: height,
+        } = action;
+        if (!this.activityLayers.length) {
+          const left = item.x - width * 0.5;
+          const top = item.y - height;
+          this.foregroundSurface(
+            item,
+            width,
+            height,
+            item.y + 3,
+            (geometry) => {
+              geometry.fillPoints(
+                [
+                  { x: left + width * 0.5, y: top + height * 0.37 },
+                  { x: left + width * 0.78, y: top + height * 0.31 },
+                  { x: left + width * 0.96, y: top + height * 0.46 },
+                  { x: left + width * 0.99, y: top + height * 0.69 },
+                  { x: left + width * 0.53, y: top + height * 0.79 },
+                ],
+                true,
+              );
+            },
+          );
+        }
+        const blend = Math.min(1, elapsed / 270);
+        this.sprite.setVisible(blend < 1).setAlpha(1 - blend);
+        this.pose
+          .setVisible(true)
+          .setOrigin(0.5, 1)
+          .setPosition(item.x - width * 0.02, item.y - height * 0.438)
+          .setRotation(-0.065)
+          .setFlipX(false)
+          .setDepth(item.y + 2)
+          .setAlpha(blend)
+          .play("activity-" + identity + "-sleep", true);
+        this.pose.setScale((width * 0.69) / this.pose.width);
+      }
       stopActivity(announce = true, easeOut = announce) {
         this.exitTween?.remove();
         this.exitTween = undefined;
@@ -910,6 +1007,10 @@ export function mountWorld(root, context) {
         this.activity = undefined;
         this.dinnerPlates.forEach((plate) => plate.destroy());
         this.dinnerPlates = [];
+        this.activityLayers.forEach((layer) => layer.destroy());
+        this.activityLayers = [];
+        if (current?.name === "sleep" && current.approach)
+          this.sprite.setPosition(current.approach.x, current.approach.y);
         if (current?.name === "sit" && current.approach) {
           const back = current.seatTexture;
           if (easeOut && back) {
@@ -1028,7 +1129,7 @@ export function mountWorld(root, context) {
       animateActivity(time, dt, moving) {
         const action = this.activity;
         if (!action) return;
-        const { name, identity, item, center, y, furnitureHeight } = action;
+        const { name, identity, item, center, y } = action;
         if (action.started === undefined) {
           if (!item) {
             const companion = this.companion;
@@ -1042,7 +1143,7 @@ export function mountWorld(root, context) {
             if (approaching || moving) return;
           } else if (moving) return;
           action.started = time;
-          if (name === "sit")
+          if (name === "sit" || name === "sleep")
             action.approach = { x: this.sprite.x, y: this.sprite.y };
           if (!item) {
             this.sprite.setFlipX(identity === "ismail");
@@ -1053,7 +1154,7 @@ export function mountWorld(root, context) {
             name === "sit"
               ? "Sitting. Tap the floor to stand."
               : name === "sleep"
-                ? "Resting. Tap the floor to wake up."
+                ? "Asleep in bed. Tap the floor to wake up."
                 : name === "hug"
                   ? "Sharing a hug."
                   : "Slow dancing. Tap the floor to stop.",
@@ -1068,12 +1169,8 @@ export function mountWorld(root, context) {
         actor.setVisible(true).setAlpha(1);
         if (name === "sit") {
           this.sitOnFurniture(action, time - action.started);
-        } else if (item) {
-          actor.setPosition(item.x, item.y - furnitureHeight * 0.14);
-          actor
-            .setScale(((155 + (item.y - 350) * 0.39) * 1.25) / actor.height)
-            .setDepth(item.y + 12)
-            .setRotation(Math.PI / 2);
+        } else if (name === "sleep") {
+          this.restOnBed(action, time - action.started);
         } else {
           const side = identity === "sofia" ? -1 : 1;
           const elapsed = time - action.started;
@@ -1132,23 +1229,29 @@ export function mountWorld(root, context) {
           this.stopActivity();
       }
       animateDinner(action, elapsed) {
-        const { meal, item, height } = action.dinner;
+        const { meal, item, height, width } = action.dinner;
         if (!this.dinnerPlates.length) {
           status("Dinner together.");
-          const recipe = Object.hasOwn(recipes, meal.recipe)
-            ? meal.recipe
-            : "tagine";
-          for (const side of [-1, 1]) {
-            const plate = this.add
-              .image(
-                action.center + side * 29,
-                item.y - height * 0.66,
-                `cook-${recipe}-3`,
-              )
-              .setDepth(item.y + 4);
-            plate.setScale(37 / plate.width);
-            this.dinnerPlates.push(plate);
-          }
+          this.dinnerPlates = this.plateSettings(
+            item,
+            width,
+            height,
+            meal.recipe,
+          );
+          this.foregroundSurface(
+            item,
+            width,
+            height,
+            item.y + 3,
+            (geometry) => {
+              geometry.fillEllipse(
+                item.x,
+                item.y - height * 0.684,
+                width * 0.765,
+                height * 0.28,
+              );
+            },
+          );
         }
         const pairs = [
           [this.sprite, action.identity],
@@ -1170,11 +1273,11 @@ export function mountWorld(root, context) {
             .setTexture(texture)
             .setVisible(true)
             .setAlpha(1)
-            .setPosition(action.center + side * 67, action.y - 16)
+            .setPosition(item.x + side * width * 0.366, item.y - height * 0.105)
             .setFlipX(false)
             .setRotation(tilt)
             .setDepth(item.y + 2);
-          sprite.setScale(182 / sprite.height);
+          sprite.setScale((width * 0.84) / sprite.height);
         }
         this.dinnerPlates.forEach((plate) =>
           plate.setAlpha(1 - Math.max(0, elapsed - 2300) / 2500),

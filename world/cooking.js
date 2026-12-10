@@ -145,6 +145,7 @@ export function mountCooking({ onStage, onPlate }) {
           show(2, true);
           status.textContent = `Stir ${stirs} of 3`;
           ready = false;
+          heat.dataset.ready = "false";
           clock = performance.now();
           if (stirs < 3) return;
           cancelAnimationFrame(frame);

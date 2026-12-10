@@ -585,11 +585,14 @@ async function start() {
       fallback.forEach(m=>m.dispose());
     }catch(error){loaded.forEach(a=>a.dispose());console.warn('Dining chair fallback retained',error);}
   }
-  void upgradeDiningChairs();
-  void upgradeSofa();
+  document.querySelectorAll('[data-room]').forEach(button => {
+    button.disabled=false;
+    button.addEventListener('click',()=>changeRoom(button.dataset.room));
+  });
+  // Load decorative assets only after the character downloads finish.
   say('Loading Sofia and Ismail…');
-  const urls = await avatarUrls();
   try {
+    const urls = await avatarUrls();
     const loaded = await Promise.allSettled([
       loadActor(B, { scene, name: 'Sofia', url: urls[0], height: 1.59, spawn: V(-2, 0, -.8), shadows }),
       loadActor(B, { scene, name: 'Ismail', url: urls[1], height: 1.79, spawn: V(2, 0, -.8), shadows })
@@ -604,11 +607,10 @@ async function start() {
     console.error('Avatar load failed', error.name);
     throw new Error('Could not load both rigged avatars. Check the model files and reload.');
   }
-  document.querySelectorAll('[data-room], [data-station]').forEach(button => {
+  document.querySelectorAll('[data-station]').forEach(button => {
     button.disabled = false;
     button.addEventListener('click', () => {
-      if (button.dataset.room) changeRoom(button.dataset.room);
-      else useStation(button.dataset.station);
+      useStation(button.dataset.station);
     });
   });
   document.querySelectorAll('button[data-action]').forEach(button => {
@@ -624,7 +626,9 @@ async function start() {
       say(`Controlling ${actors[active].name} in this local preview.`);
     });
   });
-  say('Tap the floor to move. Select the couch or use the controls to sit together.');
+  say('Tap the floor to move. Select furniture to interact.');
+  void upgradeSofa();
+  void upgradeDiningChairs();
 }
 
 if (document.readyState === 'complete') start().catch(showError);

@@ -1011,6 +1011,7 @@ export function mountWorld(root, context) {
         this.pose.setScale((width * 0.69) / this.pose.width);
       }
       stopActivity(announce = true, easeOut = announce) {
+        view3d?.action('idle');
         this.exitTween?.remove();
         this.exitTween = undefined;
         const current = this.activity;
@@ -1076,6 +1077,7 @@ export function mountWorld(root, context) {
         }
       }
       interact(name, prop, dinner) {
+        view3d?.action(arguments[0],arguments[1]?.item);
         this.stopActivity(false);
         const actor = this.sprite;
         const identity = context.name().toLowerCase();
@@ -1336,6 +1338,7 @@ export function mountWorld(root, context) {
         actor.setScale(height / actor.height);
       }
       walk(x, y) {
+        view3d?.walk(arguments[0],arguments[1]);
         if (this.activity) {
           this.stopActivity(false, true);
           renderInteractions();

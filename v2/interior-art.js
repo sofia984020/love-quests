@@ -181,12 +181,12 @@ export function addReferenceInterior(B, scene, { box, bronze, walnut }) {
   }, scene);
   view.position.set(0, 1.518, 3.54);
   view.isPickable = false;
-  view.material = artMaterial('Original Little World window art', '../world/assets/room-living-room.webp',
+  view.material = artMaterial('Original Little World window art', new URL('../world/assets/room-living-room.webp',import.meta.url).href,
     [[258, 50], [319, 98], [428, 99], [539, 104], [655, 101], [766, 34]], [1024, 512]);
   view.material.emissiveTexture.uScale = -1;
   view.material.emissiveTexture.uOffset = 1;
 
-  for (const [z, image, name] of [[.32, '../sofia.webp', 'Sofia'], [-.92, '../ismail.webp', 'Ismail']]) {
+  for (const [z, image, name] of [[.32, new URL('../sofia.webp',import.meta.url).href, 'Sofia'], [-.92, new URL('../ismail.webp',import.meta.url).href, 'Ismail']]) {
     box(name + ' portrait frame', .09, 1.26, .9, -4.37, 1.75, z, bronze);
     box(name + ' portrait mount', .035, 1.2, .84, -4.307, 1.75, z, walnut);
     const art = B.MeshBuilder.CreatePlane(name + ' portrait art', {

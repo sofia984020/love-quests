@@ -1,4 +1,5 @@
-import {mountOriginal3D} from './original-3d.js?v=couple4';
+import { canRotatePlacedFurniture } from '../v2/placed-furniture.js';
+import {mountOriginal3D} from './original-3d.js?v=controls5';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -147,7 +148,15 @@ export function mountWorld(root, context) {
     const previous = [...stage.querySelectorAll('canvas')];
     const token = open.token;
     try {
-      const view = await mountOriginal3D(stage, context, state, starterFurniture);
+      const view = await mountOriginal3D(stage, context, state, (x, z) => {
+        if (!selected) return false;
+        floor(450 - x * 83, 430 - z * 24);
+        return true;
+      }, action => {
+        if (action !== 'radio') return false;
+        showDecorActions({ item: { name: 'Vintage radio' } });
+        return true;
+      });
       if (!visible || open.token !== token) { view.dispose(); return; }
       view3d = view;
       view3d.refresh(state);
@@ -479,6 +488,7 @@ export function mountWorld(root, context) {
                 save.outfits[context.name()] = item.name;
               }, item.label + " equipped.");
             else {
+              if (view3d && !canRotatePlacedFurniture(item.name)) void toggle3d();
               scene?.stopActivity(false);
               selected = item.name;
               render();
@@ -511,6 +521,13 @@ export function mountWorld(root, context) {
         )
       ) {
         const itemName = selected;
+        if (view3d && canRotatePlacedFurniture(itemName)) {
+          button(drawer, "Rotate " + itemName.toLowerCase(), () =>
+            change(save => {
+              const entry = save.furniture.find(item => item.name === itemName && item.room === save.room);
+              if (entry) entry.turns = ((Number.isInteger(entry.turns) ? entry.turns : 0) + 1) % 4;
+            }, itemName + " rotated."));
+        }
         button(drawer, "Put away " + itemName.toLowerCase(), () =>
           change((save) => {
             save.furniture = save.furniture.filter(
@@ -706,8 +723,10 @@ export function mountWorld(root, context) {
     change(
       (save) => {
         purchase(save, catalogItem(name));
+        const previous = save.furniture.find(item => item.name === name);
         save.furniture = save.furniture.filter((item) => item.name !== name);
         save.furniture.push({
+          ...(Number.isInteger(previous?.turns) ? { turns: previous.turns } : {}),
           name,
           room: save.room,
           x: Math.max(90, Math.min(810, x)),
@@ -1190,9 +1209,7 @@ export function mountWorld(root, context) {
             "-" +
             outfitRow(otherName, state.outfits[otherName], state.room);
           this.activity = { name, identity, center, y, partnerKey, dinner };
-          status(
-            "Waiting for " + (other === "sofia" ? "Sofia" : "Ismail") + "…",
-          );
+          status("Moving both characters into position…");
         }
         renderInteractions();
       }

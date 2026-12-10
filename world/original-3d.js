@@ -8,7 +8,7 @@ const ROOM_KEYS = {
 const ACTION_MAP = {
   hug: 'hug', dance: 'dance', slow: 'slow', kiss: 'forehead', forehead: 'forehead',
   holdHands: 'hold', hold: 'hold', cuddle: 'cuddle', wave: 'wave', run: 'run', idle: 'stand', stand: 'stand',
-  sleep: 'sleep', dine: 'eat', eat: 'eat', cook: 'cook', coffee: 'coffee', sit: 'sit', tv: 'tv', play: 'play', cat: 'cat'
+  ottoman: 'ottoman', accentChair: 'accentChair', sleep: 'sleep', dine: 'eat', eat: 'eat', cook: 'cook', coffee: 'coffee', sit: 'sit', tv: 'tv', play: 'play', cat: 'cat'
 };
 
 function loadScript(src) {
@@ -42,7 +42,7 @@ const CONTROLS = `
   <option value="sunset">Sunset</option><option value="night">Night</option>
 </select>`;
 
-export async function mountOriginal3D(stage, context, state, starters) {
+export async function mountOriginal3D(stage, context, state, onFloor, onContext) {
   if (!window.BABYLON) await loadScript('https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js');
   const B = window.BABYLON;
   if (!B.SceneLoader.IsPluginForExtensionAvailable('.glb')) {
@@ -65,8 +65,8 @@ export async function mountOriginal3D(stage, context, state, starters) {
   let handle;
   const selectActor = () => handle.setActive(context.name() === 'Ismail' ? 1 : 0);
   try {
-    const { mountHome } = await import('../v2/room.js?v=couple4');
-    handle = await mountHome({ root: host, canvas, status, db: context.db });
+    const { mountHome } = await import('../v2/room.js?v=controls5');
+    handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onContext });
     if (!handle) throw new Error(status.textContent || 'This browser could not start 3D.');
     selectActor();
   } catch (error) {
@@ -79,15 +79,50 @@ export async function mountOriginal3D(stage, context, state, starters) {
     if (key && handle.roomKey() !== key) handle.changeRoom(key);
   };
   syncRoom(state);
+  handle.setWorldState?.(state);
+  const toolbar = document.createElement('div');
+  toolbar.style.cssText = 'position:absolute;top:8px;left:8px;display:flex;gap:5px;z-index:3';
+  const originalOverflow = document.body.style.overflow;
+  let expanded = false;
+  function addControl(label, glyph, select) {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.textContent = glyph;
+    control.setAttribute('aria-label', label);
+    control.style.cssText = 'min-width:38px;min-height:38px;padding:4px 8px;border:1px solid #825c78;border-radius:8px;background:#2b1d2f;color:#fff';
+    control.addEventListener('click', select);
+    toolbar.append(control);
+    return control;
+  }
+  addControl('Zoom in', '+', () => handle.zoom(.8));
+  addControl('Zoom out', '−', () => handle.zoom(1.25));
+  const expand = addControl('Expand 3D room', '⛶', () => setExpanded(!expanded));
+  function setExpanded(value) {
+    expanded = value;
+    host.style.cssText = value
+      ? 'position:fixed;inset:0;z-index:1000;background:#130e1b' : 'position:absolute;inset:0;z-index:2';
+    document.body.style.overflow = value ? 'hidden' : originalOverflow;
+    expand.setAttribute('aria-label', value ? 'Close expanded 3D room' : 'Expand 3D room');
+    expand.setAttribute('aria-pressed', String(value));
+    handle.resize();
+  }
+  const escape = event => { if (event.key === 'Escape' && expanded) setExpanded(false); };
+  document.addEventListener('keydown', escape);
+  host.append(toolbar);
 
   return {
-    refresh(save) { selectActor(); syncRoom(save); },
+    refresh(save) { selectActor(); syncRoom(save); handle.setWorldState?.(save); },
     action(name) {
       selectActor();
       const mapped = ACTION_MAP[name];
       if (mapped) { try { handle.selectAction(mapped); } catch (e) { console.warn('3D action unavailable here', name, e.message); } }
     },
     walk() { /* floor taps are handled directly by the 3D scene */ },
-    dispose() { handle.dispose(); host.remove(); }
+    dispose() {
+      document.removeEventListener('keydown', escape);
+      if (expanded) document.body.style.overflow = originalOverflow;
+      handle.dispose();
+      host.remove();
+    }
   };
 }

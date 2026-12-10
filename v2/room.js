@@ -1,3 +1,4 @@
+import { createPlacedFurniture } from './placed-furniture.js';
 import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js?v=switch2';
 import { initLighting } from './lighting.js';
 import { loadActor } from './rig.js?v=couple4';
@@ -40,8 +41,9 @@ async function start(host = {}) {
   const overview = { alpha: -2.15, beta: 1.10, radius: 11.8, target: V(0, .91, 0) };
   const camera = new B.ArcRotateCamera('camera', overview.alpha, overview.beta, overview.radius, overview.target.clone(), scene);
   camera.attachControl(canvas, true);
-  camera.lowerRadiusLimit = 3.5;
+  camera.lowerRadiusLimit = 2.5;
   camera.pinchPrecision = 65;
+  camera.pinchDeltaPercentage = .013;
   camera.wheelDeltaPercentage = .035;
   camera.inertia = .72;
   camera.lowerBetaLimit = .48;
@@ -272,6 +274,7 @@ async function start(host = {}) {
   cat.root.position.set(3.05, 0, .62);
   cat.root.rotation.y = -1.28;
   let room = living;
+  const purchasedFurniture = createPlacedFurniture(B, scene, shadows, () => room);
   const actors = [];
   let active = 0;
   let running = false;
@@ -442,6 +445,7 @@ async function start(host = {}) {
     setMedia('off');
     room.meshes.forEach(mesh => mesh.setEnabled(false));
     room = next;
+    purchasedFurniture.refresh();
     room.meshes.forEach(mesh => mesh.setEnabled(true));
     cat.root.position.set(3.05, 0, room.label === 'Bathroom' ? -.14 : .62);
     actors.forEach((actor, i) => {
@@ -502,6 +506,21 @@ async function start(host = {}) {
         say('Your Persian cat purrs.');
       })) say(`${actor.name} is going to see the cat…`);
       else say('The cat is out of reach.');
+    } else if (action === 'ottoman' || action === 'accentChair') {
+      const prop = purchasedFurniture.get(action === 'ottoman' ? 'Cream ottoman' : 'Velvet accent chair');
+      if (!prop?.isEnabled()) return;
+      const actor = actors[active];
+      const { x, z } = prop.position;
+      const heading = prop.rotation.y + Math.PI;
+      const approach = [x + Math.sin(heading) * .66, z + Math.cos(heading) * .66];
+      if (!walkTo(actor, { x: approach[0], z: approach[1] }, () => {
+        actor.root.rotation.y = heading;
+        actor.state = 'sit';
+        actor.station = { approach, start: approach, elapsed: 0, done: true,
+          definition: { at: [x, z], height: action === 'ottoman' ? .43 : .45,
+            prop, yaw: prop.rotation.y } };
+        say(`${actor.name} is sitting.`);
+      })) say('There is no clear path to this seat.');
     } else if (room.stations[action]) {
       useStation(action);
     } else if (action === 'run') {
@@ -531,9 +550,10 @@ async function start(host = {}) {
 
   scene.onPointerObservable.add(({ type, pickInfo }) => {
     if (!actors.length || type !== B.PointerEventTypes.POINTERTAP || !pickInfo?.hit) return;
+    if (pickInfo.pickedPoint && host.onFloor?.(pickInfo.pickedPoint.x, pickInfo.pickedPoint.z)) return;
     const action = pickInfo.pickedMesh.metadata?.action;
     if (action) {
-      selectAction(action);
+      if (!host.onContext?.(action)) selectAction(action);
     } else if (walkTo(actors[active], pickInfo.pickedPoint)) {
       cancelDance();
       activityId++;
@@ -684,6 +704,8 @@ async function start(host = {}) {
   });
   const onResize = () => engine.resize();
   window.addEventListener('resize', onResize);
+  const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(onResize) : null;
+  resizeObserver?.observe(canvas);
 
   // Wayfair / Eric Chadwick, Sheen Chair, CC0 1.0.
   async function upgradeDiningChairs(){
@@ -738,6 +760,7 @@ async function start(host = {}) {
     portraitFill.includedOnlyMeshes = actors.flatMap(actor => actor.root.getChildMeshes());
     portraitFill.setEnabled(true);
   } catch (error) {
+    resizeObserver?.disconnect();
     window.removeEventListener('resize', onResize);
     engine.dispose();
     throw new Error('Could not load the private avatars. Check your connection and try again.');
@@ -792,11 +815,20 @@ async function start(host = {}) {
   return {
     scene, camera, engine, actors,
     changeRoom, selectAction, useStation,
+    setWorldState(save) { purchasedFurniture.refresh(save); },
+    resize() { engine.resize(); },
+    zoom(factor) {
+      cameraMove = null;
+      camera.radius = Math.min(camera.upperRadiusLimit,
+        Math.max(camera.lowerRadiusLimit, camera.radius * factor));
+    },
     get active() { return active; },
     setActive(i) { active = i; },
     walk(x, z) { if (actors[active] && walkTo(actors[active], { x, z })) { cancelDance(); activityId++; } },
     roomKey: () => Object.keys(rooms).find(k => rooms[k] === room),
     dispose() {
+      purchasedFurniture.dispose();
+      resizeObserver?.disconnect();
       window.removeEventListener('resize', onResize);
       engine.stopRenderLoop();
       scene.dispose();

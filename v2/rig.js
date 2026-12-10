@@ -16,13 +16,13 @@ function idle(phase) {
 function locomotion(phase, running) {
   const angle = phase * Math.PI * 2;
   const swing = Math.sin(angle);
-  const stride = running ? 38 : 25;
-  const knee = running ? 58 : 34;
-  return { height: Math.abs(Math.cos(angle)) * (running ? .045 : .022), joints: {
+  const stride = running ? 38 : 23;
+  const knee = running ? 58 : 38;
+  return { height: Math.abs(Math.cos(angle)) * (running ? .035 : .012), joints: {
     ...armsDown, Spine: at(running ? 12 : 3, -swing * 5), Spine2: at(0, swing * 4),
     LeftUpLeg: at(swing * stride), RightUpLeg: at(-swing * stride),
     LeftLeg: at(Math.max(0, swing) * knee), RightLeg: at(Math.max(0, -swing) * knee),
-    LeftFoot: at(-swing * 9), RightFoot: at(swing * 9),
+    LeftFoot: at(-Math.max(0,swing)*knee*.45 - swing*5), RightFoot: at(-Math.max(0,-swing)*knee*.45 + swing*5),
     LeftArm: at(-swing * stride * .65, 0, -18), RightArm: at(swing * stride * .65, 0, 18),
     LeftForeArm: at(running ? -65 : -13), RightForeArm: at(running ? -65 : -13)
   }};
@@ -60,7 +60,7 @@ function cook(phase) {
 
 function eat(phase) {
   const pose = seated(phase, false);
-  const lift = (1 - Math.cos(phase * Math.PI * 2)) / 2;
+  const lift = Math.min(1,(1 - Math.cos(phase * Math.PI * 2)) * .75);
   pose.joints.RightForeArm = at(-43 - lift * 78, 0, 12);
   pose.joints.RightArm = at(-10 - lift * 30, lift * 9, 19);
   pose.joints.Head = at(5 + lift * 6);
@@ -75,7 +75,7 @@ function sleep(phase) {
 }
 
 function embrace(phase, forehead) {
-  const weight = Math.sin(Math.PI * Math.min(1, phase * 1.14));
+  const weight = Math.min(1, Math.sin(Math.PI * phase) * 3);
   return { height: -.008 * weight, joints: {
     ...armsDown, Spine: at(5 * weight), Spine2: at(6 * weight),
     Head: at((forehead ? 13 : -3) * weight, (forehead ? -8 : -13) * weight),
@@ -221,9 +221,9 @@ export function createRig(B, skeleton) {
         active = action;
         elapsed = blend = 0;
       }
-      const clip = clips[active];
+      const clip = clips[active] ?? clips.idle;
       elapsed += seconds;
-      blend = Math.min(1, blend + seconds / .26);
+      blend = Math.min(1, blend + seconds / (['sit','play','sleep','cuddleLeft','cuddleRight'].includes(active) ? .42 : .26));
       const eased = blend * blend * (3 - 2 * blend);
       const time = synchronizedTime ?? elapsed;
       const { height, sway = 0, joints: pose } = clip.pose((time / clip.duration) % 1);

@@ -62,6 +62,16 @@ export function buildRooms({ scene, box, material, furniture }) {
       put('upper brass pull',.14,.035,.04,x,2.1,2.55,gold);
     }
     put('crown molding',5.7,.10,.43,0,2.74,2.77,charcoal);
+    // Segmented circular pendant rings, using the existing mesh factory.
+    for(const [cx,cy,cz,radius] of [[.85,2.48,-.45,.58],[.85,2.24,-.45,.38]]){
+      for(let i=0;i<32;i++){
+        const a=i*Math.PI/16;
+        const segment=put('pendant ring',.12,.035,.045,cx+radius*Math.cos(a),cy,cz+radius*Math.sin(a),glow);
+        segment.rotation.y=-a-Math.PI/2;
+        segment.isPickable=false;
+      }
+      for(const dx of [-.25,.25])put('pendant suspension',.012,2.94-cy,.012,cx+dx,(2.94+cy)/2,cz,dark);
+    }
     put('under cabinet warm light',5.5,.035,.06,0,1.99,2.58,glow);
     put('toe kick warm light',5.5,.035,.045,0,.075,2.17,glow);
     put('extractor chimney',.48,.62,.32,-1.3,2.39,2.69,dark);
@@ -74,6 +84,12 @@ export function buildRooms({ scene, box, material, furniture }) {
     put('waterfall island left',.12,.72,1.12,.01,.36,-.45,marble);
     put('waterfall island right',.12,.72,1.12,1.69,.36,-.45,marble);
     put('island recessed panel',1.55,.56,.08,.85,.35,-.84,charcoal);
+    // Subtle diagonal stone inlays on the visible waterfall sides.
+    const vein=material('marble fine vein','#b9a7ae',.38);
+    for(const x of [-.052,1.752])for(let i=0;i<5;i++){
+      const strip=put('marble vein',.006,.012,.38,x,.15+i*.115,-.72+i*.095,vein);
+      strip.rotation.x=.55+(i%2)*.3;strip.isPickable=false;
+    }
     put('island warm light',1.55,.035,.04,.85,.63,-.78,glow);
     for (const x of [.35, 1.35]) {
       put('chair cushion', .5, .12, .54, x, .42, .47, plum, 'eat');

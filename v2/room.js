@@ -1,6 +1,6 @@
 import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js';
 import { initLighting } from './lighting.js';
-import { loadActor } from './rig.js?v=romance100';
+import { loadActor } from './rig.js?v=dance101';
 import { route } from './navigation.js';
 import { avatarUrls, catUrl } from './avatar-access.js?v=95';
 import { makePersian } from './persian.js?v=cat94';
@@ -596,6 +596,11 @@ async function start() {
       const side=man.root.position.x<woman.root.position.x?'Left':'Right';
       const shoulder=woman.rig.jointPosition(side+'Arm');
       if(shoulder)man.rig.reachHand(side,shoulder,.85);
+    }
+    if(actors.length===2 && dance?.ready.size===2 && actors[0].state==='dance' && actors[1].state==='dancePartner'){
+      const a=actors[0],b=actors[1];
+      const p=a.rig.handPosition('Left'),q=b.rig.handPosition('Right');
+      if(p&&q){const target=B.Vector3.Lerp(p,q,.5);a.rig.reachHand('Left',target,.8);b.rig.reachHand('Right',target,.8);}
     }
     if (cameraMove) {
       const delta = Math.min(1, seconds * 5);

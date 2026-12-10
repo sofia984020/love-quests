@@ -38,10 +38,15 @@ async function start() {
   const overview = { alpha: -1.30, beta: 1.17, radius: 11.8, target: V(0, .91, 0) };
   const camera = new B.ArcRotateCamera('camera', overview.alpha, overview.beta, overview.radius, overview.target.clone(), scene);
   camera.attachControl(canvas, true);
-  camera.lowerRadiusLimit = 5;
+  camera.lowerRadiusLimit = 3.5;
+  camera.pinchPrecision = 65;
+  camera.wheelDeltaPercentage = .035;
+  camera.inertia = .72;
+  camera.lowerBetaLimit = .48;
   camera.upperRadiusLimit = 17;
   camera.upperBetaLimit = 1.47;
   camera.panningSensibility = 0;
+  canvas.style.touchAction = 'none';
 
   const ambient = new B.HemisphericLight('interior fill', V(0, 1, 0), scene);
   ambient.intensity = .95;

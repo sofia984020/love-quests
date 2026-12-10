@@ -108,7 +108,21 @@
       <output id="arcade-score" aria-label="Paddle Rally score">0 – 0</output>
       <button data-direction="1" aria-label="Move paddle down">Down</button>
     </div>
+      <button id="journal-open" type="button">Couple journal</button>
   </aside>
+  <dialog id="journal" style="background:#f5ebdd;color:#53372d;border:1px solid #c6a46c;border-radius:16px;width:min(92vw,440px);max-height:80dvh;overflow:auto">
+    <form method="dialog"><button style="float:right" aria-label="Close journal">Close</button></form>
+    <h2>Our little moments</h2>
+    <p style="color:#53372d">Private to this browser. Not shared with your partner yet.</p>
+    <label for="moment-kind">Moment</label>
+    <select id="moment-kind" style="display:block;margin:8px 0"><option>Date night</option><option>Gift idea</option><option>Memory</option><option>Anniversary</option></select>
+    <textarea id="moment-text" maxlength="500" rows="3" placeholder="Write a little memory…" style="width:100%;font:inherit"></textarea>
+    <button id="moment-save" type="button">Save moment</button>
+    <h3>Today's couple challenge</h3><p id="daily-challenge" style="color:#53372d"></p>
+    <button id="challenge-done" type="button">Mark complete</button>
+    <h3>Saved moments</h3><div id="moments"></div>
+  </dialog>
+  <script type="module" src="./journal.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js"></script>
   <script type="module" src="./room.js"></script>

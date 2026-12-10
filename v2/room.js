@@ -1,6 +1,6 @@
 import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js';
 import { initLighting } from './lighting.js';
-import { loadActor } from './rig.js?v=load96';
+import { loadActor } from './rig.js?v=romance100';
 import { route } from './navigation.js';
 import { avatarUrls, catUrl } from './avatar-access.js?v=95';
 import { makePersian } from './persian.js?v=cat94';
@@ -290,7 +290,7 @@ async function start() {
     sit: { label: 'Sitting together.', media: 'off', gap: .63, poses: ['sit', 'sit'] },
     tv: { label: 'Watching TV together.', media: 'tv', gap: .63, poses: ['sit', 'sit'] },
     play: { label: 'Playing console together.', media: 'play', gap: .63, poses: ['play', 'play'] },
-    cuddle: { label: 'Cuddling together.', media: 'off', gap: .32, poses: ['cuddleRight', 'cuddleLeft'] }
+    cuddle: { label: 'Cuddling together.', media: 'off', gap: .23, poses: ['cuddleRight', 'cuddleLeft'] }
   };
 
   function finishSeating(mode, activity) {
@@ -329,7 +329,7 @@ async function start() {
     dance: { label: 'Dancing together.', poses: ['dance', 'dancePartner'], gap: .30 },
     slow: { label: 'Slow dancing.', poses: ['slow', 'slowPartner'], gap: .29 },
     hug: { label: 'Sharing a hug.', poses: ['hug', 'hug'], gap: .19, duration: 3.15 },
-    forehead: { label: 'A forehead kiss.', poses: ['hug', 'forehead'], gap: .31, duration: 2.86 }
+    forehead: { label: 'A forehead kiss.', poses: ['hug', 'forehead'], gap: .19, duration: 2.86 }
   };
 
   function startDance(mode) {
@@ -339,7 +339,7 @@ async function start() {
     dance = { activity, elapsed: 0, ready: new Set(), ...interaction };
     say('Making room for both characters…');
     actors.forEach((actor, index) => {
-      const approachGap=mode==='hug'?.32:interaction.gap;
+      const approachGap=['hug','forehead'].includes(mode)?.32:interaction.gap;
       const x = index === 0 ? -approachGap : approachGap;
       const direction = index === 0 ? 1 : -1;
       walkTo(actor, { x, z: 1.04 }, () => {
@@ -561,7 +561,7 @@ async function start() {
       if(p&&q){const target=B.Vector3.Lerp(p,q,.5);a.reachHand('Left',target);b.reachHand('Right',target);}
     }
     if(actors.length===2 && dance?.ready.size===2){
-      if(actors.every(a=>a.state==='hug')){
+      if(actors.every(a=>a.state==='hug'||a.state==='forehead')){
         const t=Math.max(0,Math.min(1,dance.elapsed/.65,(dance.duration-dance.elapsed)/.55));
         const ease=t*t*(3-2*t);
         actors.forEach((a,i)=>{a.root.position.x=(i===0?-1:1)*(.32-.13*ease);});
@@ -584,12 +584,18 @@ async function start() {
                 target.addInPlace(back.scale(.13));
                 target.y-=a.name==='Sofia'?.12:.22;
               }
-              if(kissing){target.y-=.15;}
+              if(kissing){target.y-=.20; const back=B.Vector3.TransformNormal(new B.Vector3(0,0,-1),b.root.getWorldMatrix()).normalize();target.addInPlace(back.scale(.10));}
               a.rig.reachHand(side,target,(hugging?.95:kissing?.4:.55)*envelope);
             }
           }
         }
       }
+    }
+    if(actors.length===2 && actors.every(a=>a.state.startsWith('cuddle'))){
+      const man=actors.find(a=>a.name==='Ismail'),woman=actors.find(a=>a.name==='Sofia');
+      const side=man.root.position.x<woman.root.position.x?'Left':'Right';
+      const shoulder=woman.rig.jointPosition(side+'Arm');
+      if(shoulder)man.rig.reachHand(side,shoulder,.85);
     }
     if (cameraMove) {
       const delta = Math.min(1, seconds * 5);

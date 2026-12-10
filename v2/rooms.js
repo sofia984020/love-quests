@@ -1,4 +1,4 @@
-export function buildRooms({ scene, box, material, furniture }) {
+export function buildRooms({ scene, box, soft, material, furniture }) {
   const stone = material('travertine', '#cbb3a0');
   const walnut = material('room walnut', '#674334');
   const linen = material('warm linen', '#e8d2ba');
@@ -18,7 +18,8 @@ export function buildRooms({ scene, box, material, furniture }) {
     const obstacles = [];
     const stations = {};
     const put = (name, width, height, depth, x, y, z, mat, action) => {
-      const mesh = box(name, width, height, depth, x, y, z, mat);
+      const upholstered = /cushion|pillow|quilt|headboard channel|upholstered back|chair back|linen shade|daybed arm/.test(name);
+      const mesh = upholstered ? soft(name,[width,height,depth],[x,y,z],mat,Math.min(width,height,depth)*.42) : box(name, width, height, depth, x, y, z, mat);
       return action ? furniture(action, mesh) : mesh;
     };
     const block = (minX, maxX, minZ, maxZ) => obstacles.push({ minX, maxX, minZ, maxZ });

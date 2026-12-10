@@ -213,6 +213,24 @@ export function createRig(B, skeleton) {
 
   return {
     hipHeight,
+    handPosition(side) { const n=joints.get(side+'Hand'); return n?.computeWorldMatrix(true) && n.getAbsolutePosition().clone(); },
+    reachHand(side,target,weight=.65) {
+      const hand=joints.get(side+'Hand');
+      if(!hand||!target)return;
+      // Damped CCD: rotate elbow and shoulder toward a shared world-space contact.
+      for(let pass=0;pass<4;pass++)for(const suffix of ['ForeArm','Arm']){
+        const n=joints.get(side+suffix);if(!n?.rotationQuaternion)continue;
+        n.computeWorldMatrix(true);hand.computeWorldMatrix(true);
+        const origin=n.getAbsolutePosition();const a=hand.getAbsolutePosition().subtract(origin);const b=target.subtract(origin);
+        if(a.lengthSquared()<1e-8||b.lengthSquared()<1e-8)continue;
+        a.normalize();b.normalize();const axis=B.Vector3.Cross(a,b);if(axis.lengthSquared()<1e-8)continue;
+        const angle=Math.min(.22,Math.acos(Math.max(-1,Math.min(1,B.Vector3.Dot(a,b)))))*weight;
+        const q=new B.Quaternion();n.getWorldMatrix().decompose(undefined,q);
+        const m=new B.Matrix();q.conjugate().toRotationMatrix(m);
+        const local=B.Vector3.TransformNormal(axis.normalize(),m).normalize();
+        n.rotationQuaternion.multiplyInPlace(B.Quaternion.RotationAxis(local,angle));
+      }
+    },
     update(action, seconds, positionOffset = 0, synchronizedTime = null) {
       if (action !== active) {
         previous = new Map([...bind].map(([name, { node }]) => [name, node.rotationQuaternion.clone()]));

@@ -55,8 +55,8 @@ function paint(B, scene, name, width, height, draw) {
 export function finishSurfaces(B, scene, oak, fabric, rug, marble) {
   oak.albedoTexture = paint(B, scene, 'oak grain', 512, 256, (ctx, random, w, h) => {
     for (let row = 0; row < 8; row++) {
-      const light = 128 + 42 * random();
-      ctx.fillStyle = `rgb(${light},${light * .76},${light * .53})`;
+      const light = 85 + 35 * random();
+      ctx.fillStyle = `rgb(${light},${light * .58},${light * .82})`;
       ctx.fillRect(0, row * 32, w, 32);
       ctx.fillStyle = '#32251e';
       ctx.fillRect(0, row * 32, w, 1);
@@ -71,9 +71,9 @@ export function finishSurfaces(B, scene, oak, fabric, rug, marble) {
   oak.albedoTexture.uScale = 2;
   oak.albedoTexture.vScale = 2;
   fabric.albedoTexture = paint(B, scene, 'boucle weave', 128, 128, (ctx, random, w, h) => {
-    ctx.fillStyle = '#e9dac1'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#d7a7b4'; ctx.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 3) {
-      ctx.fillStyle = random() < .5 ? '#fff3e1' : '#bca78e';
+      ctx.fillStyle = random() < .5 ? '#e4b8c4' : '#a77b8a';
       ctx.fillRect(x + y % 3, y, 2, 1.4);
     }
   });
@@ -90,10 +90,10 @@ export function finishSurfaces(B, scene, oak, fabric, rug, marble) {
     ctx.strokeRect(15, 15, w - 30, h - 30);
   });
   marble.albedoTexture = paint(B, scene, 'coffee table stone', 256, 256, (ctx, random, w, h) => {
-    ctx.fillStyle = '#eee2cf'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#171019'; ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 30; i++) {
       const x = random() * w;
-      ctx.strokeStyle = i % 3 ? '#aa795e25' : '#5344474c';
+      ctx.strokeStyle = i % 3 ? '#d6a45c88' : '#b27b3caa';
       ctx.lineWidth = .35 + random() * 1.4;
       ctx.beginPath(); ctx.moveTo(x, 0);
       ctx.bezierCurveTo(x - 60, h * .33, x + 115, h * .7, x + 70, h);

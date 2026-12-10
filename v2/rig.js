@@ -110,16 +110,18 @@ function holdHands(phase, side) {
 }
 
 function coupleStep(phase, other) {
-  const pose = slowDance(phase, other);
-  const beat = Math.sin(phase * Math.PI * 2) * (other ? -1 : 1);
-  pose.height += Math.abs(beat) * .025;
-  pose.sway = beat * .029;
-  pose.joints.Hips = at(0, beat * 7, beat * 4);
-  pose.joints.LeftLeg = at(9 + Math.max(0, beat) * 14);
-  pose.joints.RightLeg = at(9 + Math.max(0, -beat) * 14);
-  pose.joints.LeftFoot = at(-Math.max(0, beat) * 9);
-  pose.joints.RightFoot = at(-Math.max(0, -beat) * 9);
-  return pose;
+  const t=phase*Math.PI*2;
+  const sway=Math.sin(t)*(other?-1:1);
+  const left=Math.max(0,Math.sin(t)),right=Math.max(0,-Math.sin(t));
+  const l=other?right:left,r=other?left:right;
+  return {height:-.018+.012*Math.abs(sway),sway:.035*sway,joints:{
+    ...armsDown,Hips:at(0,5*sway,3*sway),Spine:at(2,-3*sway,-2*sway),Head:at(-2,3*sway),
+    LeftArm:at(-25,8,-30),RightArm:at(-25,-8,30),
+    LeftForeArm:at(-35,0,-12),RightForeArm:at(-35,0,12),
+    LeftUpLeg:at(-9*l,0,-5*sway),RightUpLeg:at(-9*r,0,-5*sway),
+    LeftLeg:at(5+19*l),RightLeg:at(5+19*r),
+    LeftFoot:at(-10*l),RightFoot:at(-10*r)
+  }};
 }
 
 function cuddle(phase, side) {
@@ -144,8 +146,8 @@ const clips = {
   eat: { duration: 2.4, pose: eat },
   sleep: { duration: 4.5, pose: sleep },
   wave: { duration: 2, pose: wave },
-  dance: { duration: 1.5, pose: phase => coupleStep(phase, false) },
-  dancePartner: { duration: 1.5, pose: phase => coupleStep(phase, true) },
+  dance: { duration: 2.4, pose: phase => coupleStep(phase, false) },
+  dancePartner: { duration: 2.4, pose: phase => coupleStep(phase, true) },
   hug: { duration: 3.3, pose: phase => embrace(phase, false) },
   forehead: { duration: 3, pose: phase => embrace(phase, true) },
   slow: { duration: 2.6, pose: phase => slowDance(phase, false) },

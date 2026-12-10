@@ -4,7 +4,7 @@ import { createWaterfront } from './waterfront.js';
 import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
 import { initLighting } from './lighting.js';
 import { loadActor } from './rig.js?v=couple4';
-import { route } from './navigation.js';
+import { route } from './navigation.js?v=controls5';
 import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
 import { buildRooms } from './rooms.js?v=waterfront2';

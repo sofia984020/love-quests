@@ -19,6 +19,22 @@ function visible(start, end, obstacles) {
 
 export function route(start, end, obstacles) {
   if (!isClear(end.x, end.z, obstacles)) return null;
+  // A newly placed object can cover a standing character. Permit one short
+  // exit from the intersecting footprint before applying normal navigation.
+  if (!isClear(start.x, start.z, obstacles)) {
+    const solids = obstacles.filter(obstacle =>
+      start.x < obstacle.minX || start.x > obstacle.maxX ||
+      start.z < obstacle.minZ || start.z > obstacle.maxZ);
+    for (let radius = step; radius <= 2; radius += step) {
+      for (const [x, z] of [[radius, 0], [-radius, 0], [0, radius], [0, -radius]]) {
+        const exit = { x: start.x + x, z: start.z + z };
+        if (!isClear(exit.x, exit.z, obstacles) || !visible(start, exit, solids)) continue;
+        const path = route(exit, end, obstacles);
+        if (path) return [exit, ...path];
+      }
+    }
+    return null;
+  }
   if (visible(start, end, obstacles)) return [end];
   const frontier = [{ ...start, previous: null }];
   const visited = new Set();

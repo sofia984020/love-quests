@@ -160,20 +160,28 @@ async function start() {
     return true;
   }
 
+  const sofaActions = {
+    sit: { label: 'Sitting together.', media: 'off', gap: .63, poses: ['sit', 'sit'] },
+    tv: { label: 'Watching TV together.', media: 'tv', gap: .63, poses: ['sit', 'sit'] },
+    play: { label: 'Playing console together.', media: 'play', gap: .63, poses: ['play', 'play'] },
+    cuddle: { label: 'Cuddling together.', media: 'off', gap: .32, poses: ['cuddleRight', 'cuddleLeft'] }
+  };
+
   function finishSeating(mode, activity) {
     if (activity !== activityId || !actors.every(person =>
       person.seat?.activity === activity && !person.seating)) return;
-    setMedia(mode === 'sit' ? 'off' : mode);
-    say({ sit: 'Sitting together.', tv: 'Watching TV together.', play: 'Playing console together.' }[mode]);
+    setMedia(sofaActions[mode].media);
+    say(sofaActions[mode].label);
   }
 
   function useSofa(mode) {
     dance = null;
     const activity = ++activityId;
-    if (actors.every(actor => actor.seat && !actor.seating)) {
-      for (const actor of actors) {
+    const { gap, poses } = sofaActions[mode];
+    if (actors.every(actor => actor.seat && !actor.seating && Math.abs(actor.seat.x) === gap)) {
+      for (const [index, actor] of actors.entries()) {
         actor.seat.activity = activity;
-        actor.state = mode === 'play' ? 'play' : 'sit';
+        actor.state = poses[index];
       }
       finishSeating(mode, activity);
       return;
@@ -181,16 +189,17 @@ async function start() {
     setMedia('off');
     say('Heading to the sofa…');
     actors.forEach((actor, index) => {
-      const x = index === 0 ? -.63 : .63;
+      const x = index === 0 ? -gap : gap;
       walkTo(actor, { x, z: 1.35 }, () => {
         if (activity !== activityId) return;
         actor.seat = { x, activity };
-        actor.seating = { elapsed: 0, yaw: actor.root.rotation.y, mode, activity };
+        actor.seating = { elapsed: 0, yaw: actor.root.rotation.y, mode, activity, clip: poses[index] };
       });
     });
   }
 
   const coupleActions = {
+    hold: { label: 'Holding hands.', poses: ['holdLeft', 'holdRight'], gap: .28, sideBySide: true },
     dance: { label: 'Dancing together.', poses: ['dance', 'dancePartner'], gap: .7 },
     slow: { label: 'Slow dancing.', poses: ['slow', 'slowPartner'], gap: .33 },
     hug: { label: 'Sharing a hug.', poses: ['hug', 'hug'], gap: .32, duration: 3.15 },
@@ -208,7 +217,7 @@ async function start() {
       const direction = index === 0 ? 1 : -1;
       walkTo(actor, { x, z: 1.04 }, () => {
         if (dance?.activity !== activity) return;
-        actor.root.rotation.y = direction * Math.PI / 2;
+        actor.root.rotation.y = interaction.sideBySide ? 0 : direction * Math.PI / 2;
         dance.ready.add(actor);
         if (dance.ready.size === actors.length) {
           actors.forEach((person, i) => { person.state = interaction.poses[i]; });
@@ -251,7 +260,7 @@ async function start() {
     for (const button of document.querySelectorAll('[data-station]')) {
       button.hidden = !room.stations[button.dataset.station];
     }
-    for (const action of ['sit', 'tv', 'play', ...Object.keys(coupleActions)]) {
+    for (const action of [...Object.keys(sofaActions), ...Object.keys(coupleActions)]) {
       document.querySelector(`[data-action="${action}"]`).hidden = room !== living;
     }
     say(`${room.label}. Tap the floor or select a furniture action.`);
@@ -407,7 +416,7 @@ async function start() {
         const slide = Math.min(1, Math.max(0, (transition.elapsed - .17) / .34));
         actor.root.rotation.y = transition.yaw + (Math.PI - transition.yaw) * turn;
         actor.root.position.z = slide === 1 ? 1.99 : 1.35 + .64 * slide * slide * (3 - 2 * slide);
-        actor.state = slide > .2 ? (transition.mode === 'play' ? 'play' : 'sit') : 'idle';
+        actor.state = slide > .2 ? transition.clip : 'idle';
         if (slide <= .2) seatOffset = 0;
         if (slide === 1) {
           actor.seating = null;

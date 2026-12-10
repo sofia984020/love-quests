@@ -118,6 +118,29 @@ function slowDance(phase, other) {
   }};
 }
 
+function holdHands(phase, side) {
+  const breath = Math.sin(phase * Math.PI * 2);
+  const inwardArm = side > 0 ? 'LeftArm' : 'RightArm';
+  const inwardElbow = side > 0 ? 'LeftForeArm' : 'RightForeArm';
+  return { height: .002 * breath, joints: {
+    ...armsDown, Head: at(-2, side * 10), Spine2: at(0, side * 3, -side * 3),
+    [inwardArm]: at(-15, side * 7, -side * 12),
+    [inwardElbow]: at(-19 + breath * 2, 0, side * 6)
+  }};
+}
+
+function cuddle(phase, side) {
+  const pose = seated(phase, false);
+  const inwardArm = side > 0 ? 'LeftArm' : 'RightArm';
+  const inwardElbow = side > 0 ? 'LeftForeArm' : 'RightForeArm';
+  pose.joints.Spine = at(4, side * 6, -side * 9);
+  pose.joints.Spine2 = at(0, 0, -side * 6);
+  pose.joints.Head = at(-2, side * 12, -side * 9);
+  pose.joints[inwardArm] = at(-14, side * 5, -side * 12);
+  pose.joints[inwardElbow] = at(-44, 0, side * 12);
+  return pose;
+}
+
 const clips = {
   idle: { duration: 3.8, pose: idle },
   walk: { duration: .9, pose: phase => locomotion(phase, false) },
@@ -133,7 +156,11 @@ const clips = {
   hug: { duration: 3.3, pose: phase => embrace(phase, false) },
   forehead: { duration: 3, pose: phase => embrace(phase, true) },
   slow: { duration: 2.6, pose: phase => slowDance(phase, false) },
-  slowPartner: { duration: 2.6, pose: phase => slowDance(phase, true) }
+  slowPartner: { duration: 2.6, pose: phase => slowDance(phase, true) },
+  holdLeft: { duration: 4, pose: phase => holdHands(phase, 1) },
+  holdRight: { duration: 4, pose: phase => holdHands(phase, -1) },
+  cuddleLeft: { duration: 4, pose: phase => cuddle(phase, 1) },
+  cuddleRight: { duration: 4, pose: phase => cuddle(phase, -1) }
 };
 
 export function createRig(B, skeleton) {

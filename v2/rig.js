@@ -213,6 +213,7 @@ export function createRig(B, skeleton) {
 
   return {
     hipHeight,
+    jointPosition(name) { const n=joints.get(name); if(!n)return null; n.computeWorldMatrix(true); return n.getAbsolutePosition().clone(); },
     handPosition(side) { const n=joints.get(side+'Hand'); return n?.computeWorldMatrix(true) && n.getAbsolutePosition().clone(); },
     reachHand(side,target,weight=.65) {
       const hand=joints.get(side+'Hand');

@@ -547,6 +547,11 @@ async function start() {
       const time = dance?.ready.size === actors.length ? dance.elapsed : null;
       actor.rig.update(actor.state, seconds, seatOffset, time);
     });
+    if (actors.length===2 && dance?.ready.size===2 && actors[0].state==='holdLeft' && actors[1].state==='holdRight') {
+      const a=actors[0].rig,b=actors[1].rig;
+      const p=a.handPosition('Left'),q=b.handPosition('Right');
+      if(p&&q){const target=B.Vector3.Lerp(p,q,.5);a.reachHand('Left',target);b.reachHand('Right',target);}
+    }
     if (cameraMove) {
       const delta = Math.min(1, seconds * 5);
       camera.alpha += (cameraMove.alpha - camera.alpha) * delta;

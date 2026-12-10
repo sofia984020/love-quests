@@ -113,7 +113,7 @@ async function start() {
   };
   const soft = (name, dims, position, surface, radius) =>
     roundedFurniture(B, scene, name, dims, position, surface, radius);
-  const seatTop = .46;
+  let seatTop = .46;
   const sofaFallbackStart = scene.meshes.length;
   furniture('sit', soft('sofa base', [3.24, .27, 1.04], [0, .24, 2.2], bouclé, .11));
   furniture('sit', soft('sofa back', [3.24, .72, .24], [0, .62, 2.68], bouclé, .11));
@@ -138,6 +138,8 @@ async function start() {
       const size = bounds.max.subtract(bounds.min);
       if (!(size.x > 0 && size.y > 0 && size.z > 0)) throw Error('Invalid sofa bounds');
       const scale = 3.24 / size.x;
+      // Imported sofa cushion is substantially higher than the fallback.
+      seatTop = .94;
       root.scaling.setAll(scale);
       root.rotation.y = Math.PI;
       root.position.set((bounds.min.x+bounds.max.x)*scale/2, -bounds.min.y*scale, 2.2+(bounds.min.z+bounds.max.z)*scale/2);

@@ -1,4 +1,4 @@
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=waterfront2';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=switch2';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -117,11 +117,20 @@ export function mountWorld(root, context) {
   let visible = false;
   let view3d;
   let pending3d = false;
+  function updateSwitch() {
+    const toggle = tools.querySelector('[data-renderer-switch]');
+    if (!toggle) return;
+    toggle.disabled = pending3d;
+    toggle.textContent = pending3d ? 'Loading 3D…' : view3d ? 'Switch to 2D' : 'Switch to 3D';
+    toggle.setAttribute('aria-pressed', String(Boolean(view3d)));
+  }
+
   function returnTo2D() {
     view3d?.dispose();
     view3d = null;
     stage.querySelectorAll('canvas').forEach(canvas => { canvas.style.display = ''; });
     game?.loop.wake();
+    updateSwitch();
   }
 
   async function toggle3d() {
@@ -132,6 +141,9 @@ export function mountWorld(root, context) {
       return;
     }
     pending3d = true;
+    updateSwitch();
+    status('Loading the 3D room and both avatars…');
+    const token = open.token;
     const previous = [...stage.querySelectorAll('canvas')];
     try {
       const view = await mountOriginal3D(stage, context, state, (x, z) => {
@@ -139,7 +151,7 @@ export function mountWorld(root, context) {
         floor(450 - x * 83, 430 - z * 24);
         return true;
       }, show3DActions);
-      if (!visible || !supports3DRoom(state?.room)) { view.dispose(); return; }
+      if (!visible || open.token !== token || !supports3DRoom(state?.room)) { view.dispose(); return; }
       view3d = view;
       previous.forEach(canvas => { canvas.style.display = 'none'; });
       game?.loop.sleep();
@@ -149,6 +161,7 @@ export function mountWorld(root, context) {
       status('3D unavailable: ' + error.message);
     } finally {
       pending3d = false;
+      updateSwitch();
     }
   }
 
@@ -359,7 +372,8 @@ export function mountWorld(root, context) {
       }
     }
     tools.replaceChildren();
-    button(tools,'Switch 2D / 3D',toggle3d);
+    button(tools, 'Switch to 3D', toggle3d).dataset.rendererSwitch = '';
+    updateSwitch();
     if (view3d && !supports3DRoom(state.room)) returnTo2D();
     view3d?.refresh(state);
     for (const name of ["Wardrobe", "Furniture", "Cat"])

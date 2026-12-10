@@ -25,12 +25,25 @@ const outfitCells = {
     [0, 1, 2].map((frame) => `ismail-pair-${row}-${frame}.webp`),
   ),
 };
+for (const [name, rows] of [
+  ["sofia", [0, 1, 2, 3, 4, 5]],
+  ["ismail", [0, 1, 2, 3, 5]],
+]) {
+  outfitCells[name + "-motion"] = rows.flatMap((row) =>
+    Array.from(
+      { length: 4 },
+      (_, frame) => `${name}-motion-${row}-${frame}.webp`,
+    ),
+  );
+}
 const columns = {
   faces: 7,
   sofia: 4,
   ismail: 4,
   poses: 4,
   signature: 4,
+  "sofia-motion": 4,
+  "ismail-motion": 4,
   "sofia-pair": 3,
   "ismail-pair": 3,
 };

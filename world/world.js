@@ -9,8 +9,16 @@ import {
 } from "./save.js?v=signature-kitchen";
 
 const assets = "world/assets/";
-const extraFurniture = ["data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M35%2065V145M145%2065V145M12%2095V150M168%2095V150%22%20stroke%3D%22%23a78348%22%20stroke-width%3D%227%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2240%22%20width%3D%2230%22%20height%3D%2265%22%20rx%3D%2210%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22145%22%20y%3D%2240%22%20width%3D%2230%22%20height%3D%2265%22%20rx%3D%2210%22%20fill%3D%22%2370283e%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2265%22%20rx%3D%2268%22%20ry%3D%2225%22%20fill%3D%22url(%23m)%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%223%22%2F%3E%3Cellipse%20cx%3D%2265%22%20cy%3D%2265%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3Cellipse%20cx%3D%22115%22%20cy%3D%2265%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2230%22%20y%3D%2220%22%20width%3D%22120%22%20height%3D%22125%22%20rx%3D%2214%22%20fill%3D%22url(%23g)%22%2F%3E%3Crect%20x%3D%2245%22%20y%3D%2250%22%20width%3D%2290%22%20height%3D%2275%22%20rx%3D%225%22%20fill%3D%22%2329232a%22%2F%3E%3Crect%20x%3D%2265%22%20y%3D%2288%22%20width%3D%2245%22%20height%3D%2230%22%20rx%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2235%22%20r%3D%226%22%20fill%3D%22%23b99b61%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2225%22%20y%3D%2275%22%20width%3D%22130%22%20height%3D%2238%22%20rx%3D%225%22%20fill%3D%22url(%23m)%22%2F%3E%3Cpath%20d%3D%22M35%20110V155M145%20110V155%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%228%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2243%22%20rx%3D%2238%22%20ry%3D%2240%22%20fill%3D%22%23aabac5%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%227%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2225%22%20y%3D%225%22%20width%3D%22130%22%20height%3D%22150%22%20rx%3D%225%22%20fill%3D%22%2349302a%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%224%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%2220%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%2265%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%22110%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M15%20155L45%208H135L165%20155M55%208V95M125%208V95%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%226%22%20fill%3D%22none%22%2F%3E%3Crect%20x%3D%2242%22%20y%3D%2265%22%20width%3D%2296%22%20height%3D%2252%22%20rx%3D%2220%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2235%22%20y%3D%22105%22%20width%3D%22110%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23a54a61%22%2F%3E%3C%2Fsvg%3E","data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%22110%22%20rx%3D%2280%22%20ry%3D%2238%22%20fill%3D%22%2370283e%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2298%22%20rx%3D%2263%22%20ry%3D%2226%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Cpath%20d%3D%22M12%20110Q90%20150%20168%20110%22%20fill%3D%22none%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%224%22%2F%3E%3C%2Fsvg%3E"];
-const furnitureArt = index => extraFurniture[index - 11] || assets + "furniture-" + index + ".webp";
+const extraFurniture = [
+  "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M35%2065V145M145%2065V145M12%2095V150M168%2095V150%22%20stroke%3D%22%23a78348%22%20stroke-width%3D%227%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2240%22%20width%3D%2230%22%20height%3D%2265%22%20rx%3D%2210%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22145%22%20y%3D%2240%22%20width%3D%2230%22%20height%3D%2265%22%20rx%3D%2210%22%20fill%3D%22%2370283e%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2265%22%20rx%3D%2268%22%20ry%3D%2225%22%20fill%3D%22url(%23m)%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%223%22%2F%3E%3Cellipse%20cx%3D%2265%22%20cy%3D%2265%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3Cellipse%20cx%3D%22115%22%20cy%3D%2265%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E",
+  "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2230%22%20y%3D%2220%22%20width%3D%22120%22%20height%3D%22125%22%20rx%3D%2214%22%20fill%3D%22url(%23g)%22%2F%3E%3Crect%20x%3D%2245%22%20y%3D%2250%22%20width%3D%2290%22%20height%3D%2275%22%20rx%3D%225%22%20fill%3D%22%2329232a%22%2F%3E%3Crect%20x%3D%2265%22%20y%3D%2288%22%20width%3D%2245%22%20height%3D%2230%22%20rx%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2235%22%20r%3D%226%22%20fill%3D%22%23b99b61%22%2F%3E%3C%2Fsvg%3E",
+  "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2225%22%20y%3D%2275%22%20width%3D%22130%22%20height%3D%2238%22%20rx%3D%225%22%20fill%3D%22url(%23m)%22%2F%3E%3Cpath%20d%3D%22M35%20110V155M145%20110V155%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%228%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2243%22%20rx%3D%2238%22%20ry%3D%2240%22%20fill%3D%22%23aabac5%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%227%22%2F%3E%3C%2Fsvg%3E",
+  "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2225%22%20y%3D%225%22%20width%3D%22130%22%20height%3D%22150%22%20rx%3D%225%22%20fill%3D%22%2349302a%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%224%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%2220%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%2224%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%2265%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%2269%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%22110%22%20width%3D%22112%22%20height%3D%2235%22%20fill%3D%22%23241b20%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%2272%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Crect%20x%3D%2289%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23b99b61%22%2F%3E%3Crect%20x%3D%22123%22%20y%3D%22114%22%20width%3D%2212%22%20height%3D%2229%22%20rx%3D%222%22%20fill%3D%22%23d8c5aa%22%2F%3E%3C%2Fsvg%3E",
+  "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M15%20155L45%208H135L165%20155M55%208V95M125%208V95%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%226%22%20fill%3D%22none%22%2F%3E%3Crect%20x%3D%2242%22%20y%3D%2265%22%20width%3D%2296%22%20height%3D%2252%22%20rx%3D%2220%22%20fill%3D%22%2370283e%22%2F%3E%3Crect%20x%3D%2235%22%20y%3D%22105%22%20width%3D%22110%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23a54a61%22%2F%3E%3C%2Fsvg%3E",
+  "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22160%22%20viewBox%3D%220%200%20180%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%3E%3Cstop%20stop-color%3D%22%23fff7eb%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23c6b9ae%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%2340383c%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b4a69a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23342b30%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%22110%22%20rx%3D%2280%22%20ry%3D%2238%22%20fill%3D%22%2370283e%22%2F%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%2298%22%20rx%3D%2263%22%20ry%3D%2226%22%20fill%3D%22%23d8c5aa%22%2F%3E%3Cpath%20d%3D%22M12%20110Q90%20150%20168%20110%22%20fill%3D%22none%22%20stroke%3D%22%23b99b61%22%20stroke-width%3D%224%22%2F%3E%3C%2Fsvg%3E",
+];
+const furnitureArt = (index) =>
+  extraFurniture[index - 11] || assets + "furniture-" + index + ".webp";
 const width = 900;
 const height = 540;
 const seats = new Set([
@@ -19,6 +27,12 @@ const seats = new Set([
   "Wicker lounge",
   "Velvet accent chair",
 ]);
+const seatAnchors = {
+  "Velvet sofa": { x: -0.06, y: 0.38 },
+  "Cream ottoman": { x: 0, y: 0.8 },
+  "Wicker lounge": { x: 0.1, y: 0.43 },
+  "Velvet accent chair": { x: 0.02, y: 0.48 },
+};
 const starterFurniture = [
   { name: "Velvet sofa", room: "Living room", x: 260, y: 405 },
   { name: "Burgundy bed", room: "Bedroom", x: 425, y: 419 },
@@ -188,7 +202,12 @@ export function mountWorld(root, context) {
       return;
     }
     if (state.room === "Kitchen") {
-      button(interactions, "Cook dinner for my " + (context.name() === "Sofia" ? "husband" : "wife"), cookDinner);
+      button(
+        interactions,
+        "Cook dinner for my " +
+          (context.name() === "Sofia" ? "husband" : "wife"),
+        cookDinner,
+      );
     }
     const seat = scene.props.find(({ item }) => seats.has(item.name));
     const bed = scene.props.find(({ item }) => item.name === "Burgundy bed");
@@ -350,7 +369,9 @@ export function mountWorld(root, context) {
           (clothes
             ? context.name().toLowerCase() + "-" + item.row + "-0"
             : "furniture-" + index) + ".webp";
-        img.src = clothes ? context.artURL(file, assets + file) : furnitureArt(index);
+        img.src = clothes
+          ? context.artURL(file, assets + file)
+          : furnitureArt(index);
         const label = document.createElement("strong");
         label.textContent = item.label || item.name;
         action.prepend(img, label);
@@ -399,19 +420,48 @@ export function mountWorld(root, context) {
     const currentScene = scene;
     scene.time.delayedCall(1800, () => {
       if (scene !== currentScene || state?.room !== "Kitchen") return;
-      status("Cooking dinner for " + (context.name() === "Sofia" ? "Ismail" : "Sofia") + " ♥");
-      const steam = scene.add.text(715, 245, "♨", { fontSize: "42px", color: "#ffffff" }).setOrigin(0.5).setDepth(600);
-      scene.tweens.add({ targets: steam, y: 205, alpha: 0, duration: 1400, repeat: 2, onComplete: () => {
-        steam.destroy();
-        if (state?.room === "Kitchen") {
-          const meal={for:context.name()==="Sofia"?"Ismail":"Sofia",at:new Date().toISOString()};
-          change(save=>{save.lastDinner=meal;}, "Dinner is ready for "+meal.for+".");
-        }
-      } });
+      status(
+        "Cooking dinner for " +
+          (context.name() === "Sofia" ? "Ismail" : "Sofia") +
+          " ♥",
+      );
+      const steam = scene.add
+        .text(715, 245, "♨", { fontSize: "42px", color: "#ffffff" })
+        .setOrigin(0.5)
+        .setDepth(600);
+      scene.tweens.add({
+        targets: steam,
+        y: 205,
+        alpha: 0,
+        duration: 1400,
+        repeat: 2,
+        onComplete: () => {
+          steam.destroy();
+          if (state?.room === "Kitchen") {
+            const meal = {
+              for: context.name() === "Sofia" ? "Ismail" : "Sofia",
+              at: new Date().toISOString(),
+            };
+            change(
+              (save) => {
+                save.lastDinner = meal;
+              },
+              "Dinner is ready for " + meal.for + ".",
+            );
+          }
+        },
+      });
     });
   }
 
-  const extraActions = {"Marble dining table":"Eat dinner together","Coffee machine":"Make coffee","Luxury vanity":"Get ready","Bookshelf":"Read a book","Balcony swing":"Relax together","Persian cat bed":"Pet the cat"};
+  const extraActions = {
+    "Marble dining table": "Eat dinner together",
+    "Coffee machine": "Make coffee",
+    "Luxury vanity": "Get ready",
+    Bookshelf: "Read a book",
+    "Balcony swing": "Relax together",
+    "Persian cat bed": "Pet the cat",
+  };
   function useFurniture(prop) {
     const label = extraActions[prop.item.name];
     scene.walk(prop.item.x, prop.item.y + 30);
@@ -419,23 +469,48 @@ export function mountWorld(root, context) {
     const current = scene;
     scene.time.delayedCall(1600, () => {
       if (scene !== current || state.room !== prop.item.room) return;
-      const heart = scene.add.text(prop.item.x, prop.item.y - 90, "♥", {fontSize:"30px",color:"#e6a1b8"}).setDepth(700);
-      scene.tweens.add({targets:heart,y:heart.y-40,alpha:0,duration:1800,onComplete:()=>heart.destroy()});
+      const heart = scene.add
+        .text(prop.item.x, prop.item.y - 90, "♥", {
+          fontSize: "30px",
+          color: "#e6a1b8",
+        })
+        .setDepth(700);
+      scene.tweens.add({
+        targets: heart,
+        y: heart.y - 40,
+        alpha: 0,
+        duration: 1800,
+        onComplete: () => heart.destroy(),
+      });
     });
   }
   function floor(x, y) {
     if (!state) return;
     if (!selected) {
-      if (state.room === "Kitchen" && x >= 650 && x <= 785 && y >= 235 && y <= 380) {
+      if (
+        state.room === "Kitchen" &&
+        x >= 650 &&
+        x <= 785 &&
+        y >= 235 &&
+        y <= 380
+      ) {
         interactions.replaceChildren();
-        button(interactions, "Cook dinner for my " + (context.name() === "Sofia" ? "husband" : "wife"), cookDinner);
+        button(
+          interactions,
+          "Cook dinner for my " +
+            (context.name() === "Sofia" ? "husband" : "wife"),
+          cookDinner,
+        );
         button(interactions, "Cancel", renderInteractions);
         status("Stove · Choose an activity.");
         return;
       }
       const prop = scene.props.findLast(
         ({ image, item }) =>
-          (extraActions[item.name] || seats.has(item.name) || item.name === "Burgundy bed" || item.name === "PlayStation setup") &&
+          (extraActions[item.name] ||
+            seats.has(item.name) ||
+            item.name === "Burgundy bed" ||
+            item.name === "PlayStation setup") &&
           window.Phaser.Geom.Rectangle.Contains(image.getBounds(), x, y),
       );
       if (prop && extraActions[prop.item.name]) return useFurniture(prop);
@@ -484,7 +559,8 @@ export function mountWorld(root, context) {
     class Apartment extends Phaser.Scene {
       preload() {
         for (const file of Object.values(rooms)) {
-          if (file === "kitchen") this.load.image(file, "room-kitchen.webp?v=2");
+          if (file === "kitchen")
+            this.load.image(file, "room-kitchen.webp?v=2");
           else this.load.image(file, assets + "room-" + file + ".webp");
         }
         for (const identity of ["Sofia", "Ismail"])
@@ -505,6 +581,13 @@ export function mountWorld(root, context) {
           for (const { row } of wardrobeFor(identity))
             for (let frame = 0; frame < 3; frame++) {
               const key = `${identity.toLowerCase()}-pair-${row}-${frame}`;
+              const url = context.artURL(key + ".webp");
+              if (url) this.load.image(key, url);
+            }
+        for (const identity of ["Sofia", "Ismail"])
+          for (const { row } of wardrobeFor(identity))
+            for (let frame = 0; frame < 4; frame++) {
+              const key = `${identity.toLowerCase()}-motion-${row}-${frame}`;
               const url = context.artURL(key + ".webp");
               if (url) this.load.image(key, url);
             }
@@ -639,6 +722,20 @@ export function mountWorld(root, context) {
         this.exitTween = undefined;
         const current = this.activity;
         this.activity = undefined;
+        if (current?.name === "sit" && current.approach) {
+          const back = current.seatTexture;
+          if (easeOut && back) {
+            this.pose
+              .setTexture(back)
+              .setPosition(this.sprite.x, this.sprite.y)
+              .setFlipX(this.sprite.flipX)
+              .setScale(this.sprite.displayHeight / this.pose.height)
+              .setDepth(this.sprite.depth)
+              .setAlpha(1)
+              .setVisible(true);
+          }
+          this.sprite.setPosition(current.approach.x, current.approach.y);
+        }
         const rise =
           current &&
           easeOut &&
@@ -646,11 +743,14 @@ export function mountWorld(root, context) {
           this.pose.alpha > 0.5 &&
           ["sit", "sleep", "dance"].includes(current.name);
         this.companion.stop().setRotation(0).setVisible(false);
-        this.sprite.setRotation(0).setVisible(true).setAlpha(rise ? 0 : 1);
+        this.sprite
+          .setRotation(0)
+          .setVisible(true)
+          .setAlpha(rise ? 0 : 1);
         this.pose.stop().setRotation(0).setVisible(Boolean(rise));
         if (!current) return;
         if (rise) {
-          if (current.name === "sit")
+          if (current.name === "sit" && !current.seatTexture)
             this.pose.setTexture(
               current.identity === "sofia" ? "pose0" : "pose2",
             );
@@ -701,6 +801,7 @@ export function mountWorld(root, context) {
             identity,
             item: prop.item,
             furnitureHeight: prop.image.displayHeight,
+            furnitureWidth: prop.image.displayWidth,
           };
           status(
             name === "sit" ? "Walking to the seat…" : "Walking to the bed…",
@@ -752,47 +853,122 @@ export function mountWorld(root, context) {
             if (approaching || moving) return;
           } else if (moving) return;
           action.started = time;
+          if (name === "sit")
+            action.approach = { x: this.sprite.x, y: this.sprite.y };
           if (!item) {
             this.sprite.setFlipX(identity === "ismail");
             this.companion.setFlipX(identity === "sofia");
           }
           this.pose.setVisible(false);
-          status(name === "sit" ? "Sitting. Tap the floor to stand." : name === "sleep" ? "Resting. Tap the floor to wake up." : name === "hug" ? "Sharing a hug." : "Slow dancing. Tap the floor to stop.");
+          status(
+            name === "sit"
+              ? "Sitting. Tap the floor to stand."
+              : name === "sleep"
+                ? "Resting. Tap the floor to wake up."
+                : name === "hug"
+                  ? "Sharing a hug."
+                  : "Slow dancing. Tap the floor to stop.",
+          );
         }
         const actor = this.sprite;
         const beat = (time - action.started) / 540;
         actor.setVisible(true).setAlpha(1);
-        if (item) {
-          actor.setPosition(item.x, item.y - furnitureHeight * (name === "sit" ? 0.24 : 0.14));
-          actor.setScale(((155 + (item.y - 350) * 0.39) * (["Living room", "Kitchen", "Bedroom", "Bathroom", "Balcony"].includes(state.room) ? 1.25 : 1)) / actor.height).setDepth(item.y + 12);
-          actor.setRotation(name === "sleep" ? Math.PI / 2 : 0);
+        if (name === "sit") {
+          this.sitOnFurniture(action, time - action.started);
+        } else if (item) {
+          actor.setPosition(item.x, item.y - furnitureHeight * 0.14);
+          actor
+            .setScale(((155 + (item.y - 350) * 0.39) * 1.25) / actor.height)
+            .setDepth(item.y + 12)
+            .setRotation(Math.PI / 2);
         } else {
           const side = identity === "sofia" ? -1 : 1;
           const elapsed = time - action.started;
           const dancing = name === "dance";
-          const embrace = Math.min(1, elapsed / 450, Math.max(0, (3000 - elapsed) / 450));
-          const sway = dancing ? Math.sin(beat) * 13 : Math.sin(beat) * 2 * embrace;
+          const embrace = Math.min(
+            1,
+            elapsed / 450,
+            Math.max(0, (3000 - elapsed) / 450),
+          );
+          const sway = dancing
+            ? Math.sin(beat) * 13
+            : Math.sin(beat) * 2 * embrace;
           const spacing = dancing ? 32 + Math.cos(beat) * 5 : 40 - 22 * embrace;
-          const lift = dancing ? Math.sin(beat * 2) * 2 : 0;
+          const lift = dancing ? Math.sin(beat * 2) * 4 : 0;
           actor.setPosition(center + side * spacing + sway, y + lift);
-          actor.setFlipX(side > 0).setRotation(dancing ? Math.sin(beat) * 0.045 : -side * 0.09 * embrace);
-          this.companion.setPosition(center - side * spacing + sway, y - lift).setVisible(true).setAlpha(1).setFlipX(side < 0);
+          actor
+            .setFlipX(side > 0)
+            .setRotation(
+              dancing ? Math.sin(beat) * 0.045 : -side * 0.09 * embrace,
+            );
+          this.companion
+            .setPosition(center - side * spacing + sway, y - lift)
+            .setVisible(true)
+            .setAlpha(1)
+            .setFlipX(side < 0);
           this.animateWalker(this.companion, action.partnerKey, false, 0);
-          this.companion.setRotation(dancing ? Math.sin(beat) * 0.045 : side * 0.09 * embrace);
+          this.companion.setRotation(
+            dancing ? Math.sin(beat) * 0.045 : side * 0.09 * embrace,
+          );
           actor.setDepth(y + (side > 0 ? 2 : 1));
           this.companion.setDepth(y + (side > 0 ? 1 : 2));
+          const alternate = dancing
+            ? Math.floor(elapsed / 360) % 2 === 1
+            : elapsed >= 850 && elapsed < 2200;
           const frame = dancing ? 2 : elapsed < 450 || elapsed > 2550 ? 0 : 1;
-          for (const [sprite, name] of [[actor, identity], [this.companion, identity === "sofia" ? "ismail" : "sofia"]]) {
+          for (const [sprite, name] of [
+            [actor, identity],
+            [this.companion, identity === "sofia" ? "ismail" : "sofia"],
+          ]) {
             const label = name === "sofia" ? "Sofia" : "Ismail";
             const row = outfitRow(label, state.outfits[label], state.room);
-            const texture = `${name}-pair-${row}-${frame}`;
+            const extra = `${name}-motion-${row}-${dancing ? 2 : 3}`;
+            const texture =
+              alternate && this.textures.exists(extra)
+                ? extra
+                : `${name}-pair-${row}-${frame}`;
             if (!this.textures.exists(texture)) continue;
             const height = sprite.displayHeight;
-            sprite.setTexture(texture).setFlipX(false).setScale(height / sprite.height);
+            sprite
+              .setTexture(texture)
+              .setFlipX(false)
+              .setScale(height / sprite.height);
           }
-
         }
-        if (name === "hug" && time - action.started >= 3000) this.stopActivity();
+        if (name === "hug" && time - action.started >= 3000)
+          this.stopActivity();
+      }
+      sitOnFurniture(action, elapsed) {
+        const { item, identity, approach, furnitureHeight, furnitureWidth } =
+          action;
+        const name = identity === "sofia" ? "Sofia" : "Ismail";
+        const row = outfitRow(name, state.outfits[name], state.room);
+        const lowering = `${identity}-motion-${row}-0`;
+        const seated = `${identity}-motion-${row}-1`;
+        const texture = elapsed < 310 ? lowering : seated;
+        const actor = this.sprite;
+        const anchor = seatAnchors[item.name] ?? { x: 0, y: 0.4 };
+        const progress = Math.min(1, elapsed / 460);
+        const ease = progress * progress * (3 - 2 * progress);
+        const height = (155 + (item.y - 350) * 0.39) * 1.25;
+        const goalX = item.x + anchor.x * furnitureWidth;
+        const goalY = item.y - anchor.y * furnitureHeight + height * 0.29;
+        if (this.textures.exists(texture)) {
+          action.seatTexture = lowering;
+          actor.setTexture(texture);
+        } else {
+          const base = identity === "sofia" ? 0 : 2;
+          actor.setTexture("pose" + (base + (elapsed < 310 ? 0 : 1)));
+        }
+        actor
+          .setPosition(
+            approach.x + (goalX - approach.x) * ease,
+            approach.y + (goalY - approach.y) * ease,
+          )
+          .setRotation(0)
+          .setFlipX(false)
+          .setDepth(item.y + 12);
+        actor.setScale(height / actor.height);
       }
       walk(x, y) {
         if (this.activity) {
@@ -807,7 +983,17 @@ export function mountWorld(root, context) {
           actor.play(key, true);
           actor.anims.timeScale = Math.max(0.5, speed / 160);
         } else actor.stop().setTexture(key + "-0");
-        const height = (155 + (actor.y - 350) * 0.39) * (["Living room", "Kitchen", "Bedroom", "Bathroom", "Balcony"].includes(state?.room) ? 1.25 : 1);
+        const height =
+          (155 + (actor.y - 350) * 0.39) *
+          ([
+            "Living room",
+            "Kitchen",
+            "Bedroom",
+            "Bathroom",
+            "Balcony",
+          ].includes(state?.room)
+            ? 1.25
+            : 1);
         actor.setScale(height / actor.height).setDepth(actor.y);
       }
       update(time, delta) {
@@ -889,7 +1075,15 @@ export function mountWorld(root, context) {
     if (key && key === accountKey && game) {
       game?.loop.wake();
       game?.scale.refresh();
-      if (lastIdentity !== context.name()) render();
+      try {
+        const latest = await transact();
+        if (accountKey !== key) return;
+        state = latest;
+        if (visible) render();
+      } catch (error) {
+        if (visible) status(error.message);
+        if (lastIdentity !== context.name()) render();
+      }
       lastIdentity = context.name();
       return;
     }

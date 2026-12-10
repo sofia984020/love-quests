@@ -90,6 +90,7 @@ export function mountArcade(root, { name, saveScore, artURL }) {
   const hub = element("section", "", root);
   hub.className = "arcade-hub";
   element("h2", "The Doll & The Don Arcade", hub);
+  element("p", "Finish a round to earn 10 Love Coins, up to 100 a day.", hub);
   const menu = element("div", "", hub);
   menu.className = "arcade-menu";
   const dialog = element("dialog", "", document.body);
@@ -153,6 +154,7 @@ export function mountArcade(root, { name, saveScore, artURL }) {
       const grid = element("div", "", arena);
       grid.className = "arcade-board";
       let finished = false;
+      const roundId = crypto.randomUUID();
 
       function finish(score, summary) {
         if (finished) return;
@@ -161,17 +163,26 @@ export function mountArcade(root, { name, saveScore, artURL }) {
         grid.replaceChildren();
         grid.className = "arcade-result";
         info.textContent = summary;
-        const save = button(grid, "Save score", async () => {
-          save.disabled = true;
+        const reward = element("p", "Saving your round…", grid);
+        reward.setAttribute("role", "status");
+        async function collect() {
+          retry.hidden = true;
+          replay.disabled = true;
           try {
-            await saveScore(game, score);
-            save.textContent = "Score saved";
+            const coins = await saveScore(game, score, roundId);
+            reward.textContent = coins
+              ? "+" + coins + " Love Coins"
+              : "Score saved. Daily coin limit reached.";
           } catch (error) {
-            save.disabled = false;
-            info.textContent = error.message;
+            reward.textContent = error.message || "Could not save your round.";
+            retry.hidden = false;
+          } finally {
+            replay.disabled = false;
           }
-        });
-        button(grid, "Play again", play).focus();
+        }
+        const retry = button(grid, "Retry reward", collect);
+        const replay = button(grid, "Play again", play);
+        collect();
       }
 
       if (

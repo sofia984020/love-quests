@@ -52,9 +52,9 @@ function cook(phase) {
   const stir = Math.sin(phase * Math.PI * 2);
   return { height: 0, joints: {
     ...armsDown, Spine: at(8, stir * 4), Head: at(15),
-    LeftArm: at(-22, 3, -16), RightArm: at(-31, stir * 13, 14),
+    LeftArm: at(-28, 3, -16), RightArm: at(-36, stir * 9, 14),
     LeftForeArm: at(-47, 0, -12), RightForeArm: at(-49 + stir * 12, 0, 12),
-    RightHand: at(stir * 12, 0, stir * 15)
+    RightHand: at(stir * 8, stir * 12, stir * 9)
   }};
 }
 
@@ -70,7 +70,7 @@ function eat(phase) {
 function sleep(phase) {
   return { height: 0, joints: {
     ...armsDown, Hips: at(89), Spine2: at(Math.sin(phase * Math.PI * 2) * .9),
-    LeftForeArm: at(-13), RightForeArm: at(-15), Head: at(-3)
+    LeftUpLeg: at(-5,0,-4), RightUpLeg: at(-8,0,4), LeftLeg: at(9), RightLeg: at(13), LeftForeArm: at(-22,0,-8), RightForeArm: at(-28,0,8), Head: at(-3,8)
   }};
 }
 

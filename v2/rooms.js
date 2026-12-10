@@ -1,0 +1,115 @@
+export function buildRooms({ scene, box, material, furniture }) {
+  const stone = material('travertine', '#cbb3a0');
+  const walnut = material('room walnut', '#674334');
+  const linen = material('warm linen', '#e8d2ba');
+  const tile = material('ceramic', '#92ada6', .4);
+  const metal = material('brass', '#936341', .36, .4);
+  const plum = material('mulberry fabric', '#793e55');
+  const dark = material('cast iron', '#33313a');
+  const water = material('bath water', '#7bb7b7', .24);
+  const plant = material('foliage', '#49684a');
+  const rooms = {};
+
+  function room(id, label, create) {
+    const before = new Set(scene.meshes);
+    const obstacles = [];
+    const stations = {};
+    const put = (name, width, height, depth, x, y, z, mat, action) => {
+      const mesh = box(name, width, height, depth, x, y, z, mat);
+      return action ? furniture(action, mesh) : mesh;
+    };
+    const block = (minX, maxX, minZ, maxZ) => obstacles.push({ minX, maxX, minZ, maxZ });
+    const ground = put(label + ' floor', 9, .16, 7, 0, -.081, 0, id === 'bedroom' ? walnut : stone);
+    ground.isPickable = true;
+    put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, stone);
+    create(put, block, stations);
+    const meshes = scene.meshes.filter(mesh => !before.has(mesh));
+    meshes.forEach(mesh => mesh.setEnabled(false));
+    rooms[id] = { label, obstacles, stations, meshes };
+  }
+
+  room('kitchen', 'Kitchen', (put, block, stations) => {
+    put('cabinet fronts', 5.6, .87, .67, 0, .44, 2.55, walnut, 'cook');
+    put('backsplash', 5.6, .95, .1, 0, 1.45, 2.92, tile);
+    put('worktop', 5.65, .09, .76, 0, .91, 2.53, stone, 'cook');
+    put('cooktop', .9, .04, .57, -1.3, .98, 2.45, dark, 'cook');
+    for (const x of [-1.52, -1.08]) {
+      put('burner', .31, .017, .32, x, 1.005, 2.44, metal, 'cook');
+    }
+    put('sink', .8, .018, .48, 1.54, .966, 2.48, metal);
+    put('tap', .045, .34, .048, 1.54, 1.11, 2.72, metal);
+    put('dining surface', 1.8, .09, 1.12, .85, .74, -.45, stone, 'eat');
+    for (const x of [.12, 1.58]) for (const z of [-.87, -.03]) {
+      put('dining leg', .09, .7, .09, x, .35, z, walnut);
+    }
+    for (const x of [.35, 1.35]) {
+      put('chair cushion', .5, .12, .54, x, .42, .47, plum, 'eat');
+      put('chair back', .5, .54, .08, x, .63, .74, walnut, 'eat');
+    }
+    block(-3, 3, 1.9, 3.1);
+    block(-.28, 1.98, -1.26, .11);
+    block(-.02, 1.72, .16, .93);
+    stations.cook = { approach: [-1.3, 1.64], yaw: 0, clip: 'cook', seconds: 4, label: 'Cooking' };
+    stations.eat = { approach: [.35, 1.13], at: [.35, .5], yaw: Math.PI,
+      clip: 'eat', height: .48, seconds: 5, label: 'Eating' };
+    const dish = put('cooked meal', .29, .03, .28, .35, .82, -.12, plum, 'eat');
+    dish.isVisible = false;
+    stations.cook.complete = () => { dish.isVisible = true; };
+    stations.eat.check = () => dish.isVisible;
+    stations.eat.complete = () => { dish.isVisible = false; };
+  });
+
+  room('bedroom', 'Bedroom', (put, block, stations) => {
+    put('headboard', 2.9, 1.33, .16, 0, .74, 2.76, plum, 'sleep');
+    put('bed frame', 2.75, .36, 2.46, 0, .23, 1.43, walnut, 'sleep');
+    put('mattress', 2.68, .24, 2.37, 0, .51, 1.44, linen, 'sleep');
+    put('quilt', 2.66, .055, 1.21, 0, .65, .91, plum, 'sleep');
+    for (const x of [-.65, .65]) put('pillow', .8, .11, .45, x, .68, 2.38, linen, 'sleep');
+    for (const x of [-2.13, 2.13]) {
+      put('bedside table', .63, .58, .63, x, .29, 2.34, walnut);
+      put('lamp stem', .045, .33, .045, x, .74, 2.34, metal);
+      put('linen shade', .31, .24, .28, x, .96, 2.34, linen);
+    }
+    block(-1.68, 1.68, .04, 3.1);
+    block(-2.68, -1.67, 1.8, 2.9);
+    block(1.67, 2.68, 1.8, 2.9);
+    stations.sleep = { approach: [-1.88, .95], at: [-.65, 1.56], yaw: 0, clip: 'sleep',
+      height: .72, label: 'Resting' };
+  });
+
+  room('bathroom', 'Bathroom', (put, block, stations) => {
+    put('tile feature wall', 8.6, 2.85, .14, 0, 1.43, 3.45, tile);
+    put('vanity', 2.3, .88, .56, -2.65, .44, 2.77, walnut);
+    put('vanity top', 2.37, .09, .62, -2.65, .91, 2.77, linen);
+    put('mirror', 1.95, .9, .05, -2.65, 1.61, 3.33, metal);
+    put('tub base', 2.45, .35, 1.28, 1.72, .19, 2.08, linen, 'unwind');
+    for (const z of [1.43, 2.73]) put('tub rim', 2.45, .32, .13, 1.72, .47, z, linen, 'unwind');
+    for (const x of [.55, 2.89]) put('tub end', .12, .32, 1.27, x, .47, 2.08, linen, 'unwind');
+    put('water', 2.2, .025, 1.12, 1.72, .49, 2.08, water, 'unwind');
+    put('bath bench', 1.44, .46, .54, 1.7, .23, -.53, walnut, 'unwind');
+    block(.25, 3.18, 1.13, 3);
+    block(-4.05, -1.23, 2.21, 3.15);
+    block(.73, 2.67, -1.04, -.05);
+    stations.unwind = { approach: [1.7, .23], at: [1.7, -.55], yaw: 0, clip: 'sit',
+      height: .46, label: 'Taking a moment to relax' };
+  });
+
+  room('balcony', 'Balcony', (put, block, stations) => {
+    for (const x of [-4.3, -2.2, 0, 2.2, 4.3]) put('railing post', .07, 1.17, .07, x, .59, 3.39, metal);
+    put('handrail', 8.8, .075, .085, 0, 1.16, 3.39, metal);
+    put('lower rail', 8.8, .055, .065, 0, .22, 3.39, metal);
+    put('daybed cushion', 2.45, .16, .85, 0, .41, 2.12, linen, 'view');
+    put('daybed base', 2.48, .34, .89, 0, .17, 2.12, walnut, 'view');
+    for (const x of [-3.65, 3.65]) {
+      put('planter', .57, .44, .56, x, .22, 2.52, stone);
+      put('plant', .41, .62, .43, x, .64, 2.52, plant);
+    }
+    block(-1.49, 1.49, 1.44, 2.89);
+    block(-4, -3.05, 1.95, 3);
+    block(3.05, 4, 1.95, 3);
+    stations.view = { approach: [0, 1.25], at: [0, 2.05], yaw: Math.PI,
+      clip: 'sit', height: .49, label: 'Relaxing on the balcony' };
+  });
+
+  return rooms;
+}

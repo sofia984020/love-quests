@@ -68,12 +68,41 @@ function dance(phase, mirrored) {
   }};
 }
 
+function cook(phase) {
+  const stir = Math.sin(phase * Math.PI * 2);
+  return { height: 0, joints: {
+    ...armsDown, Spine: at(8, stir * 4), Head: at(15),
+    LeftArm: at(-22, 3, -16), RightArm: at(-31, stir * 13, 14),
+    LeftForeArm: at(-47, 0, -12), RightForeArm: at(-49 + stir * 12, 0, 12),
+    RightHand: at(stir * 12, 0, stir * 15)
+  }};
+}
+
+function eat(phase) {
+  const pose = seated(phase, false);
+  const lift = (1 - Math.cos(phase * Math.PI * 2)) / 2;
+  pose.joints.RightForeArm = at(-43 - lift * 78, 0, 12);
+  pose.joints.RightArm = at(-10 - lift * 30, lift * 9, 19);
+  pose.joints.Head = at(5 + lift * 6);
+  return pose;
+}
+
+function sleep(phase) {
+  return { height: 0, joints: {
+    ...armsDown, Hips: at(89), Spine2: at(Math.sin(phase * Math.PI * 2) * .9),
+    LeftForeArm: at(-13), RightForeArm: at(-15), Head: at(-3)
+  }};
+}
+
 const clips = {
   idle: { duration: 3.8, pose: idle },
   walk: { duration: .9, pose: phase => locomotion(phase, false) },
   run: { duration: .65, pose: phase => locomotion(phase, true) },
   sit: { duration: 4, pose: phase => seated(phase, false) },
   play: { duration: 1.2, pose: phase => seated(phase, true) },
+  cook: { duration: 1.3, pose: cook },
+  eat: { duration: 2.4, pose: eat },
+  sleep: { duration: 4.5, pose: sleep },
   wave: { duration: 2, pose: wave },
   dance: { duration: 1.5, pose: phase => dance(phase, false) },
   dancePartner: { duration: 1.5, pose: phase => dance(phase, true) }

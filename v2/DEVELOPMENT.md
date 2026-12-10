@@ -16,9 +16,12 @@ The development branch is `lovequests-2.0`. GitHub Pages production is outside t
 
 ## Remaining game systems
 
-- [ ] Add original or legally reusable motion for sleeping, hugging, kissing, cooking and eating. Test deformation and paired animation timing on both rigs.
-- [ ] Complete the kitchen, bedroom, bathroom and balcony, with navigable connections and corresponding cooking, eating, sleep and relaxation interactions.
-- [ ] Add an animated dark brown Persian cat with amber eyes, pathfinding and care interactions.
+- [x] Add original skeletal cooking, eating and bed rest to the local room build.
+- [ ] Add hugging and kissing. Calibrate hand placement, feet and bed transitions on both rigs.
+- [x] Add switchable kitchen, bedroom, bathroom and balcony scenes with selectable furniture, navigation, meal preparation, sleep and seating.
+- [ ] Replace block furniture with polished, textured models and add physical door transitions.
+- [x] Add a procedural dark brown Persian cat with amber eyes, blinking, tail motion and a response to petting.
+- [ ] Add articulated player petting, cat locomotion and persistent care.
 - [ ] Build independently skinned clothing layers, mobile variants and securely earned wardrobe unlocks. The current GLBs have baked outfits.
 - [ ] Add a roster binding one existing account to each character, private Realtime channels, authoritative partner interaction state, reconnect handling and persistent room and outfit state. The living room currently has local character selection.
 - [ ] Integrate with the existing missions, messages, rewards, arcade and private features. Verify compatibility with both existing accounts on staging and do a pre-release backup before changing production.

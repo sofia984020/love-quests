@@ -1,6 +1,8 @@
 import { loadActor } from './rig.js';
 import { route } from './navigation.js';
 import { avatarUrls } from './avatar-access.js';
+import { makePersian } from './persian.js';
+import { buildRooms } from './rooms.js';
 import { createTelevision } from './television.js';
 
 const canvas = document.querySelector('#world');
@@ -70,7 +72,7 @@ async function start() {
   box('window header', 9, .15, .2, 0, 3, 3.5, bronze);
   box('glazing', 9, 2.85, .02, 0, 1.52, 3.52, glass);
   for (const x of [-4.45, -2.22, 0, 2.22, 4.45]) box('mullion', .06, 2.9, .12, x, 1.54, 3.5, bronze);
-  box('ocean', 500, .12, 500, 0, -4, 255, sea);
+  const ocean = box('ocean', 500, .12, 500, 0, -4, 255, sea);
   box('rug', 5.2, .023, 4, 0, .012, .25, slate).isPickable = true;
   const furniture = (action, mesh) => {
     mesh.metadata = { action };
@@ -98,11 +100,18 @@ async function start() {
   furniture('play', box('game console', .13, .38, .24, 1.3, .71, -2.72, bouclé));
   box('game console centre', .058, .36, .249, 1.3, .71, -2.72, bezel);
 
-  const obstacles = [
+  const livingObstacles = [
     { minX: -1.79, maxX: 1.79, minZ: 1.47, maxZ: 2.98 },
     { minX: -1.05, maxX: 1.05, minZ: -.5, maxZ: .64 },
     { minX: -1.65, maxX: 1.65, minZ: -3.1, maxZ: -2.38 }
   ];
+  const living = { label: 'Living room', obstacles: livingObstacles, stations: {},
+    meshes: scene.meshes.filter(mesh => mesh !== ocean) };
+  const rooms = { living, ...buildRooms({ scene, box, material, furniture }) };
+  const cat = makePersian(B, scene, material, shadows);
+  cat.root.position.set(3.05, 0, .62);
+  cat.root.rotation.y = -1.28;
+  let room = living;
   const actors = [];
   let active = 0;
   let running = false;
@@ -129,6 +138,10 @@ async function start() {
     actor.path = [];
     actor.waveTime = 0;
     actor.state = 'idle';
+    if (actor.station) {
+      actor.root.position.set(actor.station.approach[0], 0, actor.station.approach[1]);
+      actor.station = null;
+    }
     if (actor.seat) {
       actor.root.position.set(actor.seat.x, 0, 1.35);
       actor.seat = null;
@@ -137,8 +150,9 @@ async function start() {
   }
 
   function walkTo(actor, point, arrival = null) {
-    const start = actor.seat ? { x: actor.seat.x, z: 1.35 } : actor.root.position;
-    const path = route(start, point, obstacles);
+    const [x, z] = actor.station?.approach ?? [actor.root.position.x, actor.root.position.z];
+    const start = actor.seat ? { x: actor.seat.x, z: 1.35 } : { x, z };
+    const path = route(start, point, room.obstacles);
     if (!path) return false;
     stand(actor);
     actor.path = path;
@@ -206,8 +220,75 @@ async function start() {
     }
   }
 
+  function changeRoom(key) {
+    const next = rooms[key];
+    if (!next || room === next) return;
+    activityId++;
+    cancelDance();
+    setMedia('off');
+    room.meshes.forEach(mesh => mesh.setEnabled(false));
+    room = next;
+    room.meshes.forEach(mesh => mesh.setEnabled(true));
+    cat.root.position.set(3.05, 0, room.label === 'Bathroom' ? -.14 : .62);
+    actors.forEach((actor, i) => {
+      stand(actor);
+      actor.root.position.set(i === 0 ? -2 : 2.65, 0, -1.64);
+      actor.root.rotation.y = 0;
+    });
+    document.querySelector('#room-title').textContent =
+      room === living ? 'Oceanview Living Room' : room.label;
+    for (const button of document.querySelectorAll('[data-room]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.room === key));
+    }
+    for (const button of document.querySelectorAll('[data-station]')) {
+      button.hidden = !room.stations[button.dataset.station];
+    }
+    for (const action of ['sit', 'tv', 'play', 'dance']) {
+      document.querySelector(`[data-action="${action}"]`).hidden = room !== living;
+    }
+    say(`${room.label}. Tap the floor or select a furniture action.`);
+  }
+
+  function useStation(action) {
+    const station = room.stations[action];
+    if (station.check && !station.check()) {
+      say('Cook a meal first.');
+      return;
+    }
+    const actor = actors[active];
+    if (actors.some(person => person !== actor && person.station?.definition === station)) {
+      say('Your partner is using this spot.');
+      return;
+    }
+    const [x, z] = station.approach;
+    const activity = ++activityId;
+    if (!walkTo(actor, { x, z }, () => {
+      if (activity !== activityId) return;
+      actor.station = { definition: station, approach: station.approach, elapsed: 0,
+        done: false, start: [x, z] };
+      actor.root.rotation.y = station.yaw;
+      actor.state = station.clip;
+      say(`${station.label} · ${actor.name}`);
+    })) say('That spot is blocked.');
+    else say(`${actor.name} is heading over…`);
+  }
+
   function selectAction(action) {
-    if (action === 'run') {
+    if (action === 'cat') {
+      const actor = actors[active];
+      const { x, z } = cat.root.position;
+      cancelDance();
+      activityId++;
+      setMedia('off');
+      if (walkTo(actor, { x, z: z - .55 }, () => {
+        actor.root.rotation.y = 0;
+        cat.pet();
+        say('Your Persian cat purrs.');
+      })) say(`${actor.name} is going to see the cat…`);
+      else say('The cat is out of reach.');
+    } else if (room.stations[action]) {
+      useStation(action);
+    } else if (action === 'run') {
       running = !running;
       document.querySelector('[data-action="run"]').setAttribute('aria-pressed', running);
     } else if (action === 'dance') {
@@ -285,6 +366,26 @@ async function start() {
         }
       }
       let seatOffset = actor.seat ? actor.seatOffset(seatTop) : 0;
+      if (actor.station) {
+        const station = actor.station;
+        const definition = station.definition;
+        station.elapsed += seconds;
+        if (definition.at) {
+          const fraction = Math.min(1, station.elapsed / .34);
+          const ease = fraction * fraction * (3 - 2 * fraction);
+          const [fromX, fromZ] = station.start;
+          const [toX, toZ] = definition.at;
+          actor.root.position.set(fromX + (toX - fromX) * ease, 0, fromZ + (toZ - fromZ) * ease);
+          seatOffset = actor.seatOffset(definition.height);
+        }
+        if (!station.done && definition.seconds && station.elapsed >= definition.seconds) {
+          station.done = true;
+          definition.complete?.();
+          if (actor.state === 'eat') actor.state = 'sit';
+          else stand(actor);
+          say(definition.clip === 'cook' ? 'Dinner is served.' : 'Meal finished.');
+        }
+      }
       if (actor.seating) {
         const transition = actor.seating;
         transition.elapsed += seconds;
@@ -310,6 +411,7 @@ async function start() {
       camera.target = B.Vector3.Lerp(camera.target, cameraMove.target, delta);
       if (Math.abs(camera.radius - cameraMove.radius) < .01) cameraMove = null;
     }
+    cat.update(seconds);
     television.update(seconds);
     scene.render();
   });
@@ -331,6 +433,13 @@ async function start() {
     console.error('Avatar load failed', error.name);
     throw new Error('Could not load both rigged avatars. Check the model files and reload.');
   }
+  document.querySelectorAll('[data-room], [data-station]').forEach(button => {
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      if (button.dataset.room) changeRoom(button.dataset.room);
+      else useStation(button.dataset.station);
+    });
+  });
   document.querySelectorAll('button[data-action]').forEach(button => {
     button.disabled = false;
     button.addEventListener('click', () => selectAction(button.dataset.action));

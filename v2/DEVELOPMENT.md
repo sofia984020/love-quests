@@ -64,3 +64,9 @@ For a local preview, place both originals in the Git-ignored `v2/assets/` and se
 - [ ] Finish Agadir Beach and Taghazout as full 3D environments. These rooms use the original 2D renderer in staging.
 - [ ] Finish rigged wardrobe, vanity, cat animation and care, animation contact and foot placement, and validate real iPhone Safari.
 - [ ] Make 3D the default and retire the separate home link after acceptance. Then implement real-time sync and run two-account regression testing.
+
+## Purchased 3D furnishings
+
+- The Cream ottoman, Velvet accent chair, Bookshelf and Vintage radio load detailed textured meshes when an existing saved placement is present. Placement, rotation and putting them away use the same revision-checked inventory save. The room updates walkable footprints when furniture moves.
+- The two seats have a walk-up and sit interaction. The radio opens the original station controls. The bookshelf is decoration at this stage.
+- Other catalog models still need their asset and interaction pass.

@@ -16,17 +16,17 @@ async function loadManifest(file) {
   return response.text();
 }
 
-export async function furnishLivingRoom(B, scene, shadows, living) {
+export async function furnishLivingRoom(B, scene, shadows, living, specs = catalog, prefix = "living prop ") {
   const containers = new Map();
-  for (const { file } of Object.values(catalog)) {
+  for (const { file } of Object.values(specs)) {
     if (!containers.has(file)) {
       containers.set(file, loadManifest(file).then(doc =>
         B.SceneLoader.LoadAssetContainerAsync('', 'data:' + doc, scene, undefined, '.gltf')));
     }
   }
-  const results = await Promise.allSettled(Object.entries(catalog).map(async ([key, spec]) => {
+  const results = await Promise.allSettled(Object.entries(specs).map(async ([key, spec]) => {
     const container = await containers.get(spec.file);
-    const root = new B.TransformNode('living prop ' + key, scene);
+    const root = new B.TransformNode(prefix + key, scene);
     const instance = container.instantiateModelsToScene(name => key + ': ' + name, true);
     const content = new B.TransformNode(key + ' model', scene);
     content.parent = root;

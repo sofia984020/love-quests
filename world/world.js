@@ -1,4 +1,5 @@
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=switch2';
+import { canRotatePlacedFurniture } from '../v2/placed-furniture.js';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=furnishing3';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -166,7 +167,13 @@ export function mountWorld(root, context) {
   }
 
   function show3DActions(action) {
+    if (action === 'radio') {
+      showDecorActions({ item: { name: 'Vintage radio' } });
+      return true;
+    }
     const stageActions = {
+      ottoman: [['Sit on the ottoman', () => view3d?.action('ottoman')]],
+      accentChair: [['Sit in the accent chair', () => view3d?.action('accentChair')]],
       sit: [['Sit together', () => view3d?.action('sit')], ['Cuddle', () => view3d?.action('cuddle')]],
       tv: [['Watch TV together', () => view3d?.action('tv')]],
       play: [['Play together', context.openArcade], ['Penalty Showdown', context.openPenalties]],
@@ -520,6 +527,13 @@ export function mountWorld(root, context) {
         )
       ) {
         const itemName = selected;
+        if (view3d && canRotatePlacedFurniture(itemName)) {
+          button(drawer, "Rotate " + itemName.toLowerCase(), () =>
+            change(save => {
+              const entry = save.furniture.find(item => item.name === itemName && item.room === save.room);
+              if (entry) entry.turns = ((Number.isInteger(entry.turns) ? entry.turns : 0) + 1) % 4;
+            }, itemName + " rotated."));
+        }
         button(drawer, "Put away " + itemName.toLowerCase(), () =>
           change((save) => {
             save.furniture = save.furniture.filter(
@@ -715,8 +729,10 @@ export function mountWorld(root, context) {
     change(
       (save) => {
         purchase(save, catalogItem(name));
+        const previous = save.furniture.find(item => item.name === name);
         save.furniture = save.furniture.filter((item) => item.name !== name);
         save.furniture.push({
+          ...(Number.isInteger(previous?.turns) ? { turns: previous.turns } : {}),
           name,
           room: save.room,
           x: Math.max(90, Math.min(810, x)),

@@ -8,7 +8,7 @@ const ROOM_KEYS = {
 const ACTION_MAP = {
   hug: 'hug', dance: 'dance', slow: 'slow', kiss: 'forehead', forehead: 'forehead',
   holdHands: 'hold', hold: 'hold', cuddle: 'cuddle', wave: 'wave', run: 'run', idle: 'stand', stand: 'stand',
-  sleep: 'sleep', dine: 'eat', eat: 'eat', cook: 'cook', coffee: 'coffee', sit: 'sit', tv: 'tv', play: 'play', cat: 'cat'
+  ottoman: 'ottoman', accentChair: 'accentChair', sleep: 'sleep', dine: 'eat', eat: 'eat', cook: 'cook', coffee: 'coffee', sit: 'sit', tv: 'tv', play: 'play', cat: 'cat'
 };
 
 function loadScript(src) {
@@ -68,7 +68,7 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext)
 
   let handle;
   try {
-    const { mountHome } = await import('../v2/room.js?v=switch2');
+    const { mountHome } = await import('../v2/room.js?v=furnishing3');
     handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onContext });
   } catch (error) {
     host.remove();

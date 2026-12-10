@@ -1,3 +1,4 @@
+import { createPlacedFurniture } from './placed-furniture.js';
 import { furnishLivingRoom } from './furniture.js';
 import { createWaterfront } from './waterfront.js';
 import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
@@ -252,6 +253,7 @@ async function start(host = {}) {
   let catAdopted = !host.db;
   let disposed = false;
   let room = living;
+  const placedFurniture = createPlacedFurniture(B, scene, shadows, () => room);
   const actors = [];
   let active = 0;
   let running = false;
@@ -387,6 +389,7 @@ async function start(host = {}) {
     setMedia('off');
     room.meshes.forEach(mesh => mesh.setEnabled(false));
     room = next;
+    placedFurniture.refresh();
     room.meshes.forEach(mesh => mesh.setEnabled(true));
     cat.root.position.set(3.05, 0, room.label === 'Bathroom' ? -.14 : .62);
     actors.forEach((actor, i) => {
@@ -448,6 +451,21 @@ async function start(host = {}) {
         say('Your Persian cat purrs.');
       })) say(`${actor.name} is going to see the cat…`);
       else say('The cat is out of reach.');
+    } else if (action === 'ottoman' || action === 'accentChair') {
+      const prop = placedFurniture.get(action === 'ottoman' ? 'Cream ottoman' : 'Velvet accent chair');
+      if (!prop?.isEnabled()) return;
+      const actor = actors[active];
+      const { x, z } = prop.position;
+      const heading = prop.rotation.y + Math.PI;
+      const approach = [x + Math.sin(heading) * .66, z + Math.cos(heading) * .66];
+      if (!walkTo(actor, { x: approach[0], z: approach[1] }, () => {
+        actor.root.rotation.y = heading;
+        actor.state = 'sit';
+        actor.station = { approach, start: approach, elapsed: 0, done: true,
+          definition: { at: [x, z], height: action === 'ottoman' ? .43 : .45,
+            prop, yaw: prop.rotation.y } };
+        say(`${actor.name} is sitting.`);
+      })) say('There is no clear path to this seat.');
     } else if (room.stations[action]) {
       useStation(action);
     } else if (action === 'run') {
@@ -790,6 +808,14 @@ async function start(host = {}) {
   // Retain the original-style balcony furniture.
   function setWorldState(save) {
     if (!save) return;
+    placedFurniture.refresh(save);
+    for (const actor of actors) {
+      const station = actor.station?.definition;
+      const prop = station?.prop;
+      if (!prop) continue;
+      if (!prop.isEnabled() || prop.position.x !== station.at[0] ||
+        prop.position.z !== station.at[1] || prop.rotation.y !== station.yaw) stand(actor);
+    }
     catAdopted = Boolean(save.pet);
     cat.root.setEnabled(catLoaded && catAdopted);
     for (const [name, item] of layout) {
@@ -822,6 +848,7 @@ async function start(host = {}) {
     roomKey: () => Object.keys(rooms).find(k => rooms[k] === room),
     dispose() {
       disposed = true;
+      placedFurniture.dispose();
       clearTimeout(chairTimer);
       window.removeEventListener('resize', onResize);
       engine.stopRenderLoop();

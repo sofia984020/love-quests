@@ -271,7 +271,10 @@ export function createRig(B, skeleton) {
 
 export async function loadActor(B, { scene, name, url, height, spawn, shadows }) {
   const root = new B.TransformNode(name, scene);
-  const result = await B.SceneLoader.ImportMeshAsync('', '', url, scene, undefined, '.glb');
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),60000);
+  let blobUrl;let result;
+  try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw Error('Model download failed: '+response.status);blobUrl=URL.createObjectURL(await response.blob());result=await B.SceneLoader.ImportMeshAsync('', '', blobUrl, scene, undefined, '.glb');}
+  finally{clearTimeout(timer);if(blobUrl)URL.revokeObjectURL(blobUrl);}
   const asset = result.meshes[0];
   asset.parent = root;
   const bounds = asset.getHierarchyBoundingVectors();

@@ -1,5 +1,5 @@
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=couple4';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=controls5';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -1234,9 +1234,7 @@ export function mountWorld(root, context) {
             "-" +
             outfitRow(otherName, state.outfits[otherName], state.room);
           this.activity = { name, identity, center, y, partnerKey, dinner };
-          status(
-            "Waiting for " + (other === "sofia" ? "Sofia" : "Ismail") + "…",
-          );
+          status("Moving both characters into position…");
         }
         renderInteractions();
       }

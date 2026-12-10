@@ -70,3 +70,10 @@ For a local preview, place both originals in the Git-ignored `v2/assets/` and se
 - The Cream ottoman, Velvet accent chair, Bookshelf and Vintage radio load detailed textured meshes when an existing saved placement is present. Placement, rotation and putting them away use the same revision-checked inventory save. The room updates walkable footprints when furniture moves.
 - The two seats have a walk-up and sit interaction. The radio opens the original station controls. The bookshelf is decoration at this stage.
 - Other catalog models still need their asset and interaction pass.
+
+## Local play, camera controls and arcade rewards
+
+- Paired activities use both local avatars. No partner connection is required.
+- The embedded room has explicit zoom buttons and an expanded view that also works without native fullscreen.
+- Purchasable furniture with supported models uses the original inventory transaction. Four additional items can be bought, placed, moved, rotated and stored in the production 3D view.
+- The arcade rewards migration pays 100 Love Coins per completed round across all eight games. Existing awards are retained and round retries are idempotent.

@@ -41,8 +41,9 @@ async function start(host = {}) {
   const overview = { alpha: -.72, beta: 1.43, radius: 9.1, target: V(0, 1.12, .75) };
   const camera = new B.ArcRotateCamera('camera', overview.alpha, overview.beta, overview.radius, overview.target.clone(), scene);
   camera.attachControl(canvas, true);
-  camera.lowerRadiusLimit = 3.5;
+  camera.lowerRadiusLimit = 2.5;
   camera.pinchPrecision = 65;
+  camera.pinchDeltaPercentage = .013;
   camera.wheelDeltaPercentage = .035;
   camera.inertia = .72;
   camera.lowerBetaLimit = .48;
@@ -692,6 +693,8 @@ async function start(host = {}) {
   });
   const onResize = () => engine.resize();
   window.addEventListener('resize', onResize);
+  const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(onResize) : null;
+  resizeObserver?.observe(canvas);
 
   // Wayfair / Eric Chadwick, Sheen Chair, CC0 1.0.
   async function upgradeDiningChairs(){
@@ -766,6 +769,7 @@ async function start(host = {}) {
     addLayoutItem('Marble table', 'table', tableDecor, [0, .06], [1.05, .59], 3);
   } catch (error) {
     console.error('Avatar load failed', error.name);
+    resizeObserver?.disconnect();
     window.removeEventListener('resize', onResize);
     engine.dispose();
     throw new Error((error?.message || 'Could not load the 3D room.') + ' The 2D world is still available.');
@@ -882,6 +886,12 @@ async function start(host = {}) {
   return {
     scene, camera, engine, actors,
     changeRoom, selectAction, useStation, setWorldState,
+    resize() { engine.resize(); },
+    zoom(factor) {
+      cameraMove = null;
+      camera.radius = Math.min(camera.upperRadiusLimit,
+        Math.max(camera.lowerRadiusLimit, camera.radius * factor));
+    },
     get active() { return active; },
     setActive(i) { active = i; },
     walk(x, z) { if (actors[active] && walkTo(actors[active], { x, z })) { cancelDance(); activityId++; } },
@@ -890,7 +900,8 @@ async function start(host = {}) {
       disposed = true;
       placedFurniture.dispose();
       clearTimeout(chairTimer);
-      window.removeEventListener('resize', onResize);
+      resizeObserver?.disconnect();
+    window.removeEventListener('resize', onResize);
       engine.stopRenderLoop();
       scene.dispose();
       engine.dispose();

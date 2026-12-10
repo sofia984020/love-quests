@@ -90,7 +90,7 @@ export function mountArcade(root, { name, saveScore, artURL }) {
   const hub = element("section", "", root);
   hub.className = "arcade-hub";
   element("h2", "The Doll & The Don Arcade", hub);
-  element("p", "Finish a round to earn 10 Love Coins, up to 100 a day.", hub);
+  element("p", "Earn 100 Love Coins for each completed round.", hub);
   const menu = element("div", "", hub);
   menu.className = "arcade-menu";
   const dialog = element("dialog", "", document.body);
@@ -172,7 +172,7 @@ export function mountArcade(root, { name, saveScore, artURL }) {
             const coins = await saveScore(game, score, roundId);
             reward.textContent = coins
               ? "+" + coins + " Love Coins"
-              : "Score saved. Daily coin limit reached.";
+              : "Score saved.";
           } catch (error) {
             reward.textContent = error.message || "Could not save your round.";
             retry.hidden = false;

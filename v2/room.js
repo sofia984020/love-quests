@@ -69,13 +69,13 @@ async function start() {
     mat.roughness = roughness;
     return mat;
   };
-  const oak = material('glazed espresso parquet', '#694737', .42);
-  const bouclé = material('aubergine upholstery', '#5C314B', .83);
-  const plaster = material('mulberry wall', '#E9D4C9');
-  const bronze = material('brushed bronze', '#9C704D', .4, .65);
-  const walnut = material('walnut', '#48332C');
+  const oak = material('glazed espresso parquet', '#563047', .24);
+  const bouclé = material('aubergine upholstery', '#68162F', .65);
+  const plaster = material('mulberry wall', '#30202D');
+  const bronze = material('brushed bronze', '#C69748', .32, .75);
+  const walnut = material('walnut', '#38202B');
   const slate = material('woven berry rug', '#C58CA5');
-  const pillow = material('rose velvet cushions', '#A45073');
+  const pillow = material('rose velvet cushions', '#9B284D');
   const glass = material('warm glazing', '#DBCBD8', .18, .15);
   glass.alpha = .14;
   const bezel = material('TV bezel', '#171721', .42);
@@ -103,13 +103,18 @@ async function start() {
   box('window header', 9, .15, .2, 0, 3, 3.5, bronze);
   box('glazing', 9, 2.85, .02, 0, 1.52, 3.52, glass);
   for (const x of [-4.45, -2.22, 0, 2.22, 4.45]) box('mullion', .06, 2.9, .12, x, 1.54, 3.5, bronze);
+  const curtain=material('original burgundy drapery','#591B43',.85);
+  for(const edge of [-1,1])for(let i=0;i<8;i++){
+    const fold=B.MeshBuilder.CreateCylinder('velvet curtain fold',{height:2.85,diameter:.14,tessellation:12},scene);
+    fold.position.set(edge*(4.42-i*.105),1.5,3.34);fold.material=curtain;fold.isPickable=false;
+  }
   const ocean = addOceanView(B, scene);
   addReferenceInterior(B, scene, { box, bronze, walnut });
   const amber = material('amber ceiling trim', '#EB844F', .5);
   amber.emissiveColor = B.Color3.FromHexString('#943725');
   box('warm ceiling light', 8.95, .026, .068, 0, 2.955, 3.37, amber);
   box('warm wall light', .065, .022, 6.93, -4.39, 2.955, 0, amber);
-  box('rug', 5.2, .023, 4, 0, .012, .25, slate).isPickable = true;
+  // Original living room has exposed glossy parquet, not a pink rug.
   const furniture = (action, mesh) => {
     mesh.metadata = { action };
     mesh.isPickable = true;
@@ -119,7 +124,7 @@ async function start() {
   const soft = (name, dims, position, surface, radius) =>
     roundedFurniture(B, scene, name, dims, position, surface, radius);
   let seatTop = .46;
-  let seatDepth = 2.15;
+  let seatDepth = 1.94;
   const sofaFallbackStart = scene.meshes.length;
   furniture('sit', soft('sofa base', [3.24, .27, 1.04], [0, .24, 2.2], bouclé, .11));
   furniture('sit', soft('sofa back', [3.24, .72, .24], [0, .62, 2.68], bouclé, .11));
@@ -132,6 +137,15 @@ async function start() {
     furniture('sit', soft('sofa arm', [.23, .39, 1.08], [x, .46, 2.2], bouclé, .105));
     for (const z of [1.83, 2.54]) box('sofa leg', .075, .11, .075, x, .055, z, bronze);
   }
+  for(let i=0;i<9;i++){
+    const x=-1.28+i*.32;
+    furniture('sit',soft('velvet channel tuft',[.32,.73,.25],[x,.72,2.62],bouclé,.12));
+  }
+  for(const x of [-1.48,1.48]){
+    furniture('sit',soft('rounded velvet arm',[.29,.43,1.03],[x,.52,2.2],bouclé,.13));
+    box('gold sofa base rail',.055,.065,1.04,x,.14,2.2,bronze);
+  }
+  box('gold sofa front rail',3.15,.065,.065,0,.14,1.69,bronze);
   const sofaFallback = scene.meshes.slice(sofaFallbackStart);
   // CC0 Victorian Sofa by Kirill Sannikov / Poly Haven, GLB hosted by Mint.
   async function upgradeSofa() {
@@ -192,7 +206,7 @@ async function start() {
   box('game console centre', .058, .36, .249, 1.3, .71, -2.72, bezel);
 
   // Decorative Victorian details, kept within the existing room footprint.
-  const ivory = material('ivory painted wood', '#F4E5D5', .64);
+  const ivory = material('dark lacquer trim', '#44283A', .64);
   const antiqueGold = material('antique gold trim', '#C6A46C', .35, .55);
   const rose = material('dusty rose petals', '#C77A95', .76);
   for (const z of [-2.25,-.55]) {
@@ -684,7 +698,7 @@ async function start() {
   });
   say('Tap the floor to move. Select furniture to interact.');
     (async()=>{try{const url=await catUrl();const asset=await B.SceneLoader.LoadAssetContainerAsync('',url,scene,undefined,'.glb');const model=asset.createRootMesh();const bounds=model.getHierarchyBoundingVectors(true);const size=bounds.max.subtract(bounds.min);const scale=.55/size.y;if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid cat bounds');const old=cat.root.getChildMeshes();asset.addAllToScene();model.parent=cat.root;model.scaling.scaleInPlace(scale);model.position.set(-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,-(bounds.min.z+bounds.max.z)*scale/2);for(const mesh of asset.meshes){mesh.metadata={action:'cat'};if(mesh.getTotalVertices()>0)shadows.addShadowCaster(mesh);}for(const mesh of old)mesh.setEnabled(false);}catch(error){console.warn('Custom cat unavailable',error);}})();
-  void upgradeSofa();
+  // Original Little World burgundy velvet sofa, not the unrelated Victorian import.
   // Defer secondary room assets until the initial scene is responsive.
   setTimeout(()=>void upgradeDiningChairs(),2500);
   // Reuse the Victorian sofa asset already proven to render in the living room.
@@ -709,7 +723,7 @@ async function start() {
       fallback.forEach(m=>m.dispose());
     }catch(error){asset?.dispose();console.warn('Balcony furniture fallback retained',error);}
   }
-  setTimeout(()=>void upgradeBalconyDaybed(),5000);
+  // Retain the original-style balcony furniture.
 }
 
 if (document.readyState !== 'loading') start().catch(showError);

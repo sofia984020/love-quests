@@ -226,7 +226,7 @@ async function start() {
   ];
   const living = { label: 'Living room', obstacles: livingObstacles, stations: {},
     meshes: scene.meshes.filter(mesh => mesh !== ocean) };
-  const rooms = { living, ...buildRooms({ scene, box, material, furniture }) };
+  const rooms = { living, ...buildRooms({ scene, box, soft, material, furniture }) };
   const cat = makePersian(B, scene, material, shadows);
   cat.root.position.set(3.05, 0, .62);
   cat.root.rotation.y = -1.28;

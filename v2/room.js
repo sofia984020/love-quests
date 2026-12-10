@@ -326,7 +326,7 @@ async function start() {
     hold: { label: 'Holding hands.', poses: ['holdLeft', 'holdRight'], gap: .28, sideBySide: true },
     dance: { label: 'Dancing together.', poses: ['dance', 'dancePartner'], gap: .30 },
     slow: { label: 'Slow dancing.', poses: ['slow', 'slowPartner'], gap: .29 },
-    hug: { label: 'Sharing a hug.', poses: ['hug', 'hug'], gap: .32, duration: 3.15 },
+    hug: { label: 'Sharing a hug.', poses: ['hug', 'hug'], gap: .19, duration: 3.15 },
     forehead: { label: 'A forehead kiss.', poses: ['hug', 'forehead'], gap: .31, duration: 2.86 }
   };
 
@@ -337,7 +337,8 @@ async function start() {
     dance = { activity, elapsed: 0, ready: new Set(), ...interaction };
     say('Making room for both characters…');
     actors.forEach((actor, index) => {
-      const x = index === 0 ? -interaction.gap : interaction.gap;
+      const approachGap=mode==='hug'?.32:interaction.gap;
+      const x = index === 0 ? -approachGap : approachGap;
       const direction = index === 0 ? 1 : -1;
       walkTo(actor, { x, z: 1.04 }, () => {
         if (dance?.activity !== activity) return;
@@ -558,6 +559,11 @@ async function start() {
       if(p&&q){const target=B.Vector3.Lerp(p,q,.5);a.reachHand('Left',target);b.reachHand('Right',target);}
     }
     if(actors.length===2 && dance?.ready.size===2){
+      if(actors.every(a=>a.state==='hug')){
+        const t=Math.max(0,Math.min(1,dance.elapsed/.65,(dance.duration-dance.elapsed)/.55));
+        const ease=t*t*(3-2*t);
+        actors.forEach((a,i)=>{a.root.position.x=(i===0?-1:1)*(.32-.13*ease);});
+      }
       const romantic=['hug','forehead','slow','slowPartner','dance','dancePartner'];
       if(actors.every(a=>romantic.includes(a.state))){
         const envelope=dance.duration?Math.min(1,dance.elapsed/.5,Math.max(0,(dance.duration-dance.elapsed)/.5)):1;
@@ -568,8 +574,14 @@ async function start() {
             const shoulder=b.rig.jointPosition(opposite+'Arm');
             const torso=b.rig.jointPosition('Spine2');
             if(shoulder&&torso){
-              const target=B.Vector3.Lerp(shoulder,torso,.38);
-              a.rig.reachHand(side,target,.55*envelope);
+              const hugging=a.state==='hug'&&b.state==='hug';
+              const target=B.Vector3.Lerp(shoulder,torso,hugging?.62:.38);
+              if(hugging){
+                const back=B.Vector3.TransformNormal(new B.Vector3(0,0,-1),b.root.getWorldMatrix()).normalize();
+                target.addInPlace(back.scale(.13));
+                target.y-=a.name==='Sofia'?.12:.22;
+              }
+              a.rig.reachHand(side,target,(hugging?.95:.55)*envelope);
             }
           }
         }

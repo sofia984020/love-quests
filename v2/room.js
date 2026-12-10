@@ -109,6 +109,7 @@ async function start() {
   let media = 'off';
   let activityId = 0;
   let cameraMove = null;
+  let dance = null;
   const television = createTelevision(B, scene, screen, document.querySelector('#arcade'),
     document.querySelector('#arcade-score'));
   const say = message => { status.textContent = message; };
@@ -126,6 +127,7 @@ async function start() {
   function stand(actor) {
     actor.arrival = null;
     actor.path = [];
+    actor.waveTime = 0;
     actor.state = 'idle';
     if (actor.seat) {
       actor.root.position.set(actor.seat.x, 0, 1.35);
@@ -152,6 +154,7 @@ async function start() {
   }
 
   function useSofa(mode) {
+    dance = null;
     const activity = ++activityId;
     if (actors.every(actor => actor.seat && !actor.seating)) {
       for (const actor of actors) {
@@ -173,11 +176,53 @@ async function start() {
     });
   }
 
+  function startDance() {
+    const activity = ++activityId;
+    setMedia('off');
+    dance = { activity, elapsed: 0, ready: new Set() };
+    say('Finding space to dance…');
+    actors.forEach((actor, index) => {
+      const x = index === 0 ? -.7 : .7;
+      const direction = index === 0 ? 1 : -1;
+      walkTo(actor, { x, z: 1.04 }, () => {
+        if (dance?.activity !== activity) return;
+        actor.root.rotation.y = direction * Math.PI / 2;
+        dance.ready.add(actor);
+        if (dance.ready.size === actors.length) {
+          actors[0].state = 'dance';
+          actors[1].state = 'dancePartner';
+          say('Dancing together.');
+        }
+      });
+    });
+  }
+
+  function cancelDance() {
+    if (!dance) return;
+    dance = null;
+    for (const actor of actors) {
+      if (actor.state === 'dance' || actor.state === 'dancePartner') actor.state = 'idle';
+      actor.arrival = null;
+    }
+  }
+
   function selectAction(action) {
     if (action === 'run') {
       running = !running;
       document.querySelector('[data-action="run"]').setAttribute('aria-pressed', running);
+    } else if (action === 'dance') {
+      startDance();
+    } else if (action === 'wave') {
+      cancelDance();
+      activityId++;
+      const actor = actors[active];
+      stand(actor);
+      setMedia('off');
+      actor.state = 'wave';
+      actor.waveTime = 2;
+      say(`${actor.name} is waving.`);
     } else if (action === 'stand') {
+      cancelDance();
       activityId++;
       actors.forEach(stand);
       setMedia('off');
@@ -193,6 +238,7 @@ async function start() {
     if (action) {
       selectAction(action);
     } else if (walkTo(actors[active], pickInfo.pickedPoint)) {
+      cancelDance();
       activityId++;
       actors.forEach((actor, index) => { if (index !== active) actor.arrival = null; });
       if (media !== 'off') setMedia('off');
@@ -202,7 +248,15 @@ async function start() {
 
   engine.runRenderLoop(() => {
     const seconds = Math.min(.05, engine.getDeltaTime() / 1000);
+    if (dance?.ready.size === actors.length) dance.elapsed += seconds;
     actors.forEach(actor => {
+      if (actor.waveTime > 0) {
+        actor.waveTime -= seconds;
+        if (actor.waveTime <= 0) {
+          actor.state = 'idle';
+          say('Tap the floor to move.');
+        }
+      }
       const position = actor.root.position;
       const next = actor.path[0];
       if (next) {
@@ -245,7 +299,8 @@ async function start() {
           finishSeating(transition.mode, transition.activity);
         }
       }
-      actor.rig.update(actor.state, seconds, seatOffset);
+      const time = dance?.ready.size === actors.length ? dance.elapsed : null;
+      actor.rig.update(actor.state, seconds, seatOffset, time);
     });
     if (cameraMove) {
       const delta = Math.min(1, seconds * 5);

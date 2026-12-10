@@ -6,7 +6,7 @@ The development branch is `lovequests-2.0`. GitHub Pages production is outside t
 
 - [x] Verify the two original GLBs. Both have one Mixamo-named 65-joint skin, 52 weighted joints, three embedded PBR textures, and normalized weights on every vertex. Neither ships with motion clips.
 - [x] Load the real textured characters with their original proportions and separate Babylon.js rigs. Fail visibly if either asset is missing or lacks a valid skin.
-- [x] Add original skeletal idle, walk, run, seated, and game-playing poses with blended transitions.
+- [x] Add original skeletal idle, walk, run, seated, game-playing, waving, and synchronized two-character dance poses with blended transitions.
 - [x] Add floor navigation around furniture, two separate sofa positions, clickable media furniture, an animated Atlantic TV channel and a playable on-screen paddle game.
 - [x] Add a private asset loading path and a staged Supabase Storage policy backed by the existing two-player allowlist.
 - [ ] Onboard the original GLBs to the selected storage and verify both authenticated downloads and three denied cases (signed out, unrelated account and an account removed from the allowlist).
@@ -16,7 +16,7 @@ The development branch is `lovequests-2.0`. GitHub Pages production is outside t
 
 ## Remaining game systems
 
-- [ ] Add original or legally reusable motion for waving, sleeping, dancing, hugging, kissing, cooking and eating. Test deformation and paired animation timing on both rigs.
+- [ ] Add original or legally reusable motion for sleeping, hugging, kissing, cooking and eating. Test deformation and paired animation timing on both rigs.
 - [ ] Complete the kitchen, bedroom, bathroom and balcony, with navigable connections and corresponding cooking, eating, sleep and relaxation interactions.
 - [ ] Add an animated dark brown Persian cat with amber eyes, pathfinding and care interactions.
 - [ ] Build independently skinned clothing layers, mobile variants and securely earned wardrobe unlocks. The current GLBs have baked outfits.
@@ -30,6 +30,6 @@ The development branch is `lovequests-2.0`. GitHub Pages production is outside t
 | Structural verification and image decoding | Sofia: 20,402 vertices, 9,750 triangles, 4K/2K/2K maps. Ismail: 21,924 vertices, 10,152 triangles, three 4K maps. All indexed vertices and joint weights passed. |
 | Babylon.js 7.54.3 headless import | Both GLBs loaded as skinned meshes. Walking changed the knee quaternion and the seated hip heights matched the sofa target to within 2 cm. Texture pixels were verified separately. |
 | Navigation | Direct route, furniture detour, blocked destination, room boundary and disconnected route passed. |
-| Browser QA | Local Chromium at desktop and iPhone 13 emulated viewports loaded both textured assets and passed sit, TV, console input and stand-up checks. Physical iOS Safari and hosted private asset delivery remain pending. |
+| Browser QA | Local Chromium at desktop and iPhone 13 emulated viewports loaded both textured assets and passed sit, TV, console input, stand-up, wave and paired-dance checks. Physical iOS Safari and hosted private asset delivery remain pending. |
 
 For a local preview, place both originals in the Git-ignored `v2/assets/` and serve the repository over HTTP on localhost. Use `python v2/verify-glb.py v2/assets/sofia.glb v2/assets/ismail.glb` with Pillow installed to repeat the asset check. The remote preview uses the existing Supabase session and the private `lq-v2-avatars` bucket. The bucket expects object keys `v2/assets/sofia.glb` and `v2/assets/ismail.glb`. Use an administrator session to upload the originals after applying the migration in the intended environment.

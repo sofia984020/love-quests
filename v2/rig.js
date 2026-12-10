@@ -39,12 +39,44 @@ function seated(phase, playing) {
   }};
 }
 
+function wave(phase) {
+  const swing = Math.sin(phase * Math.PI * 8);
+  return { height: 0, joints: {
+    ...armsDown, Head: at(-3, 8), Spine2: at(-3, 7),
+    RightArm: at(-18, 0, -61), RightForeArm: at(-66, -12, -16),
+    RightHand: at(swing * 18, swing * 8)
+  }};
+}
+
+function dance(phase, mirrored) {
+  const beat = phase * Math.PI * 2;
+  const sway = Math.sin(beat) * (mirrored ? -1 : 1);
+  const bounce = (Math.cos(beat * 2) + 1) / 2;
+  return { height: -.012 + bounce * .025, sway: sway * .034, joints: {
+    ...armsDown, Hips: at(0, sway * 6, sway * 4),
+    Spine: at(5 - bounce * 4, sway * -8, sway * -6),
+    Spine2: at(-3, sway * -5), Head: at(bounce * 5 - 2, sway * 5, sway * 3),
+    LeftUpLeg: at(sway * 10 - bounce * 9, 0, sway * -4),
+    RightUpLeg: at(-sway * 10 - bounce * 9, 0, sway * -4),
+    LeftLeg: at(5 + bounce * 12 + Math.max(0, sway) * 8),
+    RightLeg: at(5 + bounce * 12 + Math.max(0, -sway) * 8),
+    LeftFoot: at(-bounce * 9), RightFoot: at(-bounce * 9),
+    LeftArm: at(-19 - sway * 25, sway * -11, -8 + sway * 9),
+    RightArm: at(-19 + sway * 25, sway * -11, 8 + sway * 9),
+    LeftForeArm: at(-48 + sway * 22, 0, -12),
+    RightForeArm: at(-48 - sway * 22, 0, 12)
+  }};
+}
+
 const clips = {
   idle: { duration: 3.8, pose: idle },
   walk: { duration: .9, pose: phase => locomotion(phase, false) },
   run: { duration: .65, pose: phase => locomotion(phase, true) },
   sit: { duration: 4, pose: phase => seated(phase, false) },
-  play: { duration: 1.2, pose: phase => seated(phase, true) }
+  play: { duration: 1.2, pose: phase => seated(phase, true) },
+  wave: { duration: 2, pose: wave },
+  dance: { duration: 1.5, pose: phase => dance(phase, false) },
+  dancePartner: { duration: 1.5, pose: phase => dance(phase, true) }
 };
 
 export function createRig(B, skeleton) {
@@ -65,6 +97,9 @@ export function createRig(B, skeleton) {
   const parentInverse = hips.parent.computeWorldMatrix(true).clone().invert();
   const hipHeight = hips.getAbsolutePosition().y;
   const heightVector = B.Vector3.TransformNormal(B.Axis.Y, parentInverse);
+  const swayVector = B.Vector3.TransformNormal(B.Axis.X, parentInverse);
+  let currentSway = 0;
+  let previousSway = 0;
   let active = 'idle';
   let elapsed = 0;
   let blend = 1;
@@ -74,10 +109,11 @@ export function createRig(B, skeleton) {
 
   return {
     hipHeight,
-    update(action, seconds, positionOffset = 0) {
+    update(action, seconds, positionOffset = 0, synchronizedTime = null) {
       if (action !== active) {
         previous = new Map([...bind].map(([name, { node }]) => [name, node.rotationQuaternion.clone()]));
         previousHeight = currentHeight;
+        previousSway = currentSway;
         active = action;
         elapsed = blend = 0;
       }
@@ -85,7 +121,8 @@ export function createRig(B, skeleton) {
       elapsed += seconds;
       blend = Math.min(1, blend + seconds / .26);
       const eased = blend * blend * (3 - 2 * blend);
-      const { height, joints: pose } = clip.pose((elapsed / clip.duration) % 1);
+      const time = synchronizedTime ?? elapsed;
+      const { height, sway = 0, joints: pose } = clip.pose((time / clip.duration) % 1);
       for (const name of jointNames) {
         const { node, rest, world, inverseWorld } = bind.get(name);
         const degrees = pose[name] ?? at();
@@ -96,7 +133,9 @@ export function createRig(B, skeleton) {
           ? B.Quaternion.Slerp(previous.get(name), rotation, eased) : rotation);
       }
       currentHeight = previousHeight + (height + positionOffset - previousHeight) * eased;
-      hips.position.copyFrom(restHips).addInPlace(heightVector.scale(currentHeight));
+      currentSway = previousSway + (sway - previousSway) * eased;
+      hips.position.copyFrom(restHips).addInPlace(heightVector.scale(currentHeight))
+        .addInPlace(swayVector.scale(currentSway));
     }
   };
 }

@@ -629,6 +629,29 @@ async function start() {
   say('Tap the floor to move. Select furniture to interact.');
   void upgradeSofa();
   void upgradeDiningChairs();
+  // Reuse the Victorian sofa asset already proven to render in the living room.
+  async function upgradeBalconyDaybed(){
+    const balcony=rooms.balcony;
+    const fallback=balcony.meshes.filter(m=>/^(daybed |accent pillow)/.test(m.name));
+    let asset;
+    try{
+      asset=await B.SceneLoader.LoadAssetContainerAsync('https://mint.gg/examples/library-imports/','victorian-sofa.glb',scene);
+      const root=asset.createRootMesh();
+      const bounds=root.getHierarchyBoundingVectors(true);
+      const size=bounds.max.subtract(bounds.min);
+      const scale=2.48/size.x;
+      if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid balcony sofa bounds');
+      root.scaling.setAll(scale);
+      root.rotation.y=Math.PI;
+      root.position.set((bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,2.12+(bounds.min.z+bounds.max.z)*scale/2);
+      asset.addAllToScene();
+      for(const mesh of asset.meshes){if(mesh.getTotalVertices()>0)furniture('view',mesh);mesh.setEnabled(room===balcony);}
+      balcony.stations.view.height=.72;
+      balcony.meshes=balcony.meshes.filter(m=>!fallback.includes(m)).concat(asset.meshes);
+      fallback.forEach(m=>m.dispose());
+    }catch(error){asset?.dispose();console.warn('Balcony furniture fallback retained',error);}
+  }
+  void upgradeBalconyDaybed();
 }
 
 if (document.readyState === 'complete') start().catch(showError);

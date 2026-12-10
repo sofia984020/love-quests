@@ -77,8 +77,8 @@ function sleep(phase) {
 function embrace(phase, forehead) {
   const weight = Math.min(1, Math.sin(Math.PI * phase) * 3);
   return { height: -.008 * weight, joints: {
-    ...armsDown, Spine: at(5 * weight), Spine2: at(6 * weight),
-    Head: at((forehead ? 13 : -3) * weight, (forehead ? -8 : -13) * weight),
+    ...armsDown, Spine: at((forehead?12:5) * weight), Spine2: at((forehead?15:6) * weight),
+    Head: at((forehead ? 30 : -3) * weight, (forehead ? -8 : -13) * weight),
     LeftArm: at(-55 * weight, 15 * weight, -23 + 15 * weight),
     RightArm: at(-53 * weight, -16 * weight, 23 - 15 * weight),
     LeftForeArm: at(-7 - 45 * weight, 0, -25 * weight),

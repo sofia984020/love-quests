@@ -4,7 +4,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   const linen = material('warm linen', '#e8d2ba');
   const tile = material('ceramic', '#92ada6', .4);
   const metal = material('brass', '#936341', .36, .4);
-  const plum = material('mulberry fabric', '#793e55');
+  const plum = material('original burgundy velvet', '#65152F',.68);
   const dark = material('cast iron', '#33313a');
   const water = material('bath water', '#7bb7b7', .24);
   const plant = material('foliage', '#49684a');
@@ -157,9 +157,9 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     }
     put('headboard crown',2.95,.09,.21,0,1.43,2.76,gold);
     put('bed frame', 2.75, .36, 2.46, 0, .23, 1.43, walnut, 'sleep');
-    put('mattress', 2.68, .24, 2.37, 0, .51, 1.44, linen, 'sleep');
+    put('mattress', 2.68, .24, 2.37, 0, .51, 1.44, plum, 'sleep');
     put('quilt', 2.66, .055, 1.21, 0, .65, .91, plum, 'sleep');
-    for (const x of [-.65, .65]) put('pillow', .8, .11, .45, x, .68, 2.38, linen, 'sleep');
+    for (const x of [-.65, .65]) put('pillow', .8, .11, .45, x, .68, 2.38, plum, 'sleep');
     for (const x of [-2.13, 2.13]) {
       put('bedside table', .63, .58, .63, x, .29, 2.34, walnut);
       put('lamp stem', .045, .33, .045, x, .74, 2.34, metal);
@@ -171,7 +171,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
         put('drawer pull',.13,.035,.045,x,y,1.97,gold);
       }
     }
-    put('bed runner',2.65,.045,.65,0,.70,.52,plum,'sleep');
+    for(let i=0;i<12;i++){const x=-.85+i*.12;put('velvet throw fold',.13,.065,1.65,x,.71,.77,plum,'sleep');put('hanging throw fold',.13,.48,.065,x,.38,.0,plum,'sleep');}
     // Original bedroom has exposed flooring.
     block(-1.68, 1.68, .04, 3.1);
     block(-2.68, -1.67, 1.8, 2.9);
@@ -207,8 +207,9 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
       put('slender balcony baluster',.035,.89,.035,x,.69,3.39,metal);
     }
     put('daybed cushion', 2.45, .16, .85, 0, .41, 2.12, linen, 'view');
-    put('daybed base', 2.48, .34, .89, 0, .17, 2.12, walnut, 'view');
-    put('daybed upholstered back',2.45,.52,.13,0,.65,2.58,blush,'view');
+    put('daybed base', 2.48, .34, .89, 0, .17, 2.12, gold, 'view');
+    put('daybed upholstered back',2.45,.52,.13,0,.65,2.58,linen,'view');
+    for(let i=0;i<30;i++)put('wicker back weave',.045,.48,.055,-1.16+i*.08,.65,2.50,gold,'view');
     for(const x of [-1.18,1.18]){
       put('daybed arm',.12,.35,.87,x,.56,2.12,ivory,'view');
       put('accent pillow',.35,.32,.16,x*.72,.65,2.46,plum,'view');

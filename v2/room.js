@@ -562,6 +562,30 @@ async function start() {
   });
   window.addEventListener('resize', () => engine.resize());
 
+  // Wayfair / Eric Chadwick, Sheen Chair, CC0 1.0.
+  async function upgradeDiningChairs(){
+    const kitchen=rooms.kitchen;
+    const fallback=kitchen.meshes.filter(m=>/^(chair cushion|chair back|slim brass chair leg)/.test(m.name));
+    const loaded=[];
+    try{
+      for(const x of [.35,1.35]){
+        const asset=await B.SceneLoader.LoadAssetContainerAsync('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/glTF-Binary/','SheenChair.glb',scene);
+        loaded.push(asset);
+        const root=asset.createRootMesh();
+        const bounds=root.getHierarchyBoundingVectors(true);
+        const size=bounds.max.subtract(bounds.min);
+        const scale=Math.min(.57/size.x,.65/size.z,.92/size.y);
+        if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid chair bounds');
+        root.scaling.setAll(scale);
+        root.position.set(x-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,.47-(bounds.min.z+bounds.max.z)*scale/2);
+        asset.addAllToScene();
+        for(const mesh of asset.meshes){if(mesh.getTotalVertices()>0)furniture('eat',mesh);mesh.setEnabled(room===kitchen);}
+      }
+      kitchen.meshes=kitchen.meshes.filter(m=>!fallback.includes(m)).concat(loaded.flatMap(a=>a.meshes));
+      fallback.forEach(m=>m.dispose());
+    }catch(error){loaded.forEach(a=>a.dispose());console.warn('Dining chair fallback retained',error);}
+  }
+  void upgradeDiningChairs();
   void upgradeSofa();
   say('Loading Sofia and Ismail…');
   const urls = await avatarUrls();

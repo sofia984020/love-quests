@@ -1,4 +1,4 @@
-import { roundedFurniture, finishSurfaces, addOceanView } from './interior-art.js';
+import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js';
 import { initLighting } from './lighting.js';
 import { loadActor } from './rig.js';
 import { route } from './navigation.js';
@@ -64,19 +64,19 @@ async function start() {
     mat.roughness = roughness;
     return mat;
   };
-  const oak = material('smoked oak', '#694536');
-  const bouclé = material('champagne bouclé', '#DDC1A4', 1);
-  const plaster = material('warm plaster', '#B29383');
+  const oak = material('glazed espresso parquet', '#794554', .42);
+  const bouclé = material('aubergine upholstery', '#5C314B', .83);
+  const plaster = material('mulberry wall', '#554050');
   const bronze = material('brushed bronze', '#9C704D', .4, .65);
   const walnut = material('walnut', '#48332C');
-  const slate = material('woven mauve rug', '#775867');
-  const pillow = material('terracotta linen', '#A75653');
+  const slate = material('woven berry rug', '#9C5571');
+  const pillow = material('rose velvet cushions', '#A45073');
   const glass = material('warm glazing', '#DBCBD8', .18, .15);
   glass.alpha = .14;
   const bezel = material('TV bezel', '#171721', .42);
   const screen = material('TV screen', '#191725', .26);
   const sea = material('Atlantic', '#446D8B', 1);
-  const marble = material('warm polished stone', '#DDC6A9', .54);
+  const marble = material('smoked marble', '#65434B', .36);
   finishSurfaces(B, scene, oak, bouclé, slate, marble);
   const updateLighting = initLighting({ B, scene, ambient, sun, sea,
     selector: document.querySelector('#lighting'), clock: document.querySelector('#house-clock') });
@@ -93,15 +93,17 @@ async function start() {
   box('side wall', .13, 3, 7, -4.5, 1.5, 0, plaster);
   box('walnut wall panel', .045, 2.95, 2.7, -4.414, 1.49, 1.76, walnut);
   for (let i = 0; i < 11; i++) box('wall slat', .055, 2.88, .052, -4.378, 1.49, .54 + i * .24, oak);
-  box('gallery frame', .09, .99, 1.32, -4.38, 1.72, -.72, bronze);
-  box('gallery mat', .02, .91, 1.24, -4.324, 1.72, -.72, walnut);
-  box('gallery print', .018, .67, .97, -4.308, 1.72, -.72, pillow);
   box('skirting board', .085, .14, 6.95, -4.41, .07, 0, bronze);
   box('window sill', 9, .17, .2, 0, .085, 3.5, bronze);
   box('window header', 9, .15, .2, 0, 3, 3.5, bronze);
   box('glazing', 9, 2.85, .02, 0, 1.52, 3.52, glass);
   for (const x of [-4.45, -2.22, 0, 2.22, 4.45]) box('mullion', .06, 2.9, .12, x, 1.54, 3.5, bronze);
   const ocean = addOceanView(B, scene);
+  addReferenceInterior(B, scene, { box, bronze, walnut });
+  const amber = material('amber ceiling trim', '#EB844F', .5);
+  amber.emissiveColor = B.Color3.FromHexString('#943725');
+  box('warm ceiling light', 8.95, .026, .068, 0, 2.955, 3.37, amber);
+  box('warm wall light', .065, .022, 6.93, -4.39, 2.955, 0, amber);
   box('rug', 5.2, .023, 4, 0, .012, .25, slate).isPickable = true;
   const furniture = (action, mesh) => {
     mesh.metadata = { action };
@@ -252,8 +254,8 @@ async function start() {
 
   const coupleActions = {
     hold: { label: 'Holding hands.', poses: ['holdLeft', 'holdRight'], gap: .28, sideBySide: true },
-    dance: { label: 'Dancing together.', poses: ['dance', 'dancePartner'], gap: .7 },
-    slow: { label: 'Slow dancing.', poses: ['slow', 'slowPartner'], gap: .33 },
+    dance: { label: 'Dancing together.', poses: ['dance', 'dancePartner'], gap: .30 },
+    slow: { label: 'Slow dancing.', poses: ['slow', 'slowPartner'], gap: .29 },
     hug: { label: 'Sharing a hug.', poses: ['hug', 'hug'], gap: .32, duration: 3.15 },
     forehead: { label: 'A forehead kiss.', poses: ['hug', 'forehead'], gap: .31, duration: 2.86 }
   };

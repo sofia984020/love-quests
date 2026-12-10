@@ -145,3 +145,56 @@ export function addOceanView(B, scene) {
   panorama.material = material;
   return panorama;
 }
+
+export function addReferenceInterior(B, scene, { box, bronze, walnut }) {
+  function artMaterial(name, url, crop, dimensions) {
+    const picture = new B.StandardMaterial(name, scene);
+    picture.disableLighting = true;
+    picture.diffuseColor = B.Color3.Black();
+    picture.specularColor = B.Color3.Black();
+    picture.emissiveColor = B.Color3.FromHexString('#241227');
+    if (!crop) {
+      picture.emissiveTexture = new B.Texture(url, scene);
+      return picture;
+    }
+    const [width, height] = dimensions;
+    const mapped = new B.DynamicTexture(name, { width, height }, scene, true);
+    const image = new Image();
+    image.addEventListener('load', () => {
+      const ctx = mapped.getContext();
+      const totalWidth = crop.reduce((sum, section) => sum + section[1], 0);
+      let offset = 0;
+      for (const [x, pixels] of crop) {
+        const dest = pixels / totalWidth * width;
+        ctx.drawImage(image, x, 55, pixels, 249, offset, 0, dest, height);
+        offset += dest;
+      }
+      mapped.update();
+    }, { once: true });
+    image.src = url;
+    picture.emissiveTexture = mapped;
+    return picture;
+  }
+
+  const view = B.MeshBuilder.CreatePlane('Original Little World skyline', {
+    width: 8.98, height: 2.84, sideOrientation: B.Mesh.DOUBLESIDE
+  }, scene);
+  view.position.set(0, 1.518, 3.54);
+  view.isPickable = false;
+  view.material = artMaterial('Original Little World window art', '../world/assets/room-living-room.webp',
+    [[258, 50], [319, 98], [428, 99], [539, 104], [655, 101], [766, 34]], [1024, 512]);
+  view.material.emissiveTexture.uScale = -1;
+  view.material.emissiveTexture.uOffset = 1;
+
+  for (const [z, image, name] of [[.32, '../sofia.webp', 'Sofia'], [-.92, '../ismail.webp', 'Ismail']]) {
+    box(name + ' portrait frame', .09, 1.26, .9, -4.37, 1.75, z, bronze);
+    box(name + ' portrait mount', .035, 1.2, .84, -4.307, 1.75, z, walnut);
+    const art = B.MeshBuilder.CreatePlane(name + ' portrait art', {
+      width: .75, height: 1.11, sideOrientation: B.Mesh.DOUBLESIDE
+    }, scene);
+    art.position.set(-4.276, 1.75, z);
+    art.rotation.y = -Math.PI / 2;
+    art.isPickable = false;
+    art.material = artMaterial(name + ' original portrait', image);
+  }
+}

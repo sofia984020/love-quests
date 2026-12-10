@@ -48,26 +48,6 @@ function wave(phase) {
   }};
 }
 
-function dance(phase, mirrored) {
-  const beat = phase * Math.PI * 2;
-  const sway = Math.sin(beat) * (mirrored ? -1 : 1);
-  const bounce = (Math.cos(beat * 2) + 1) / 2;
-  return { height: -.012 + bounce * .025, sway: sway * .034, joints: {
-    ...armsDown, Hips: at(0, sway * 6, sway * 4),
-    Spine: at(5 - bounce * 4, sway * -8, sway * -6),
-    Spine2: at(-3, sway * -5), Head: at(bounce * 5 - 2, sway * 5, sway * 3),
-    LeftUpLeg: at(sway * 10 - bounce * 9, 0, sway * -4),
-    RightUpLeg: at(-sway * 10 - bounce * 9, 0, sway * -4),
-    LeftLeg: at(5 + bounce * 12 + Math.max(0, sway) * 8),
-    RightLeg: at(5 + bounce * 12 + Math.max(0, -sway) * 8),
-    LeftFoot: at(-bounce * 9), RightFoot: at(-bounce * 9),
-    LeftArm: at(-19 - sway * 25, sway * -11, -8 + sway * 9),
-    RightArm: at(-19 + sway * 25, sway * -11, 8 + sway * 9),
-    LeftForeArm: at(-48 + sway * 22, 0, -12),
-    RightForeArm: at(-48 - sway * 22, 0, 12)
-  }};
-}
-
 function cook(phase) {
   const stir = Math.sin(phase * Math.PI * 2);
   return { height: 0, joints: {
@@ -129,6 +109,19 @@ function holdHands(phase, side) {
   }};
 }
 
+function coupleStep(phase, other) {
+  const pose = slowDance(phase, other);
+  const beat = Math.sin(phase * Math.PI * 2) * (other ? -1 : 1);
+  pose.height += Math.abs(beat) * .025;
+  pose.sway = beat * .029;
+  pose.joints.Hips = at(0, beat * 7, beat * 4);
+  pose.joints.LeftLeg = at(9 + Math.max(0, beat) * 14);
+  pose.joints.RightLeg = at(9 + Math.max(0, -beat) * 14);
+  pose.joints.LeftFoot = at(-Math.max(0, beat) * 9);
+  pose.joints.RightFoot = at(-Math.max(0, -beat) * 9);
+  return pose;
+}
+
 function cuddle(phase, side) {
   const pose = seated(phase, false);
   const inwardArm = side > 0 ? 'LeftArm' : 'RightArm';
@@ -151,8 +144,8 @@ const clips = {
   eat: { duration: 2.4, pose: eat },
   sleep: { duration: 4.5, pose: sleep },
   wave: { duration: 2, pose: wave },
-  dance: { duration: 1.5, pose: phase => dance(phase, false) },
-  dancePartner: { duration: 1.5, pose: phase => dance(phase, true) },
+  dance: { duration: 1.5, pose: phase => coupleStep(phase, false) },
+  dancePartner: { duration: 1.5, pose: phase => coupleStep(phase, true) },
   hug: { duration: 3.3, pose: phase => embrace(phase, false) },
   forehead: { duration: 3, pose: phase => embrace(phase, true) },
   slow: { duration: 2.6, pose: phase => slowDance(phase, false) },

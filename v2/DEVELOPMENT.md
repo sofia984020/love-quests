@@ -20,9 +20,10 @@ The development branch is `lovequests-2.0`. GitHub Pages production is outside t
 
 - [x] Add original skeletal cooking, eating and bed rest to the local room build.
 - [x] Add synchronized skeletal hug, forehead-kiss, slow-dance, hand-holding and sofa cuddle sequences in the living room.
+- [x] Stage both performers 0.60 m apart for the paired dance and blend into synchronized steps.
 - [ ] Refine hand and face contact, foot placement and bed transitions. Add kissing, carrying, swimming and driving.
 - [x] Add switchable kitchen, bedroom, bathroom and balcony scenes with selectable furniture, navigation, meal preparation, sleep and seating.
-- [x] Add rounded living room upholstery, textured oak and stone, a woven rug, architectural accents and an original dusk coastline backdrop.
+- [x] Add rounded living room upholstery, textured oak and stone, a woven rug, architectural accents and the original Little World skyline in the windows and the existing Sofia and Ismail portraits in 3D frames.
 - [ ] Replace remaining block furniture with polished, textured models and add physical door transitions, garden, pool, barbecue area and garage.
 - [x] Add an automatic day/night cycle with daylight, sunset and night presets, moving sunlight and warm evening lamps.
 - [x] Add three selectable kitchen recipes and an interactive coffee machine.

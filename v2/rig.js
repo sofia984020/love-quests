@@ -159,6 +159,33 @@ const clips = {
 export function createRig(B, skeleton) {
   const jointNames = new Set(Object.values(clips).flatMap(clip => Object.keys(clip.pose(.2).joints)));
   const joints = new Map(skeleton.bones.map(bone => [bone.name.split(':').pop(), bone.getTransformNode()]));
+  // Optional finger joints: use each finger's actual bind direction to curl toward the palm.
+  const fingers = new Map();
+  for (const side of ['Left','Right']) {
+    const hand = joints.get(side+'Hand');
+    const middle = joints.get(side+'HandMiddle1');
+    const index = joints.get(side+'HandIndex1');
+    const pinky = joints.get(side+'HandPinky1');
+    if (!hand || !middle || !index || !pinky) continue;
+    for(const n of [hand,middle,index,pinky]) n.computeWorldMatrix(true);
+    const forward=middle.getAbsolutePosition().subtract(hand.getAbsolutePosition()).normalize();
+    const across=index.getAbsolutePosition().subtract(pinky.getAbsolutePosition()).normalize();
+    const normal=B.Vector3.Cross(forward,across).normalize().scale(side==='Left'?1:-1);
+    for(const finger of ['Index','Middle','Ring','Pinky']) for(let i=1;i<=3;i++){
+      const node=joints.get(side+'Hand'+finger+i);
+      const next=joints.get(side+'Hand'+finger+(i+1));
+      if(!node?.rotationQuaternion)continue;
+      node.computeWorldMatrix(true);
+      next?.computeWorldMatrix(true);
+      const direction=next?next.getAbsolutePosition().subtract(node.getAbsolutePosition()).normalize():forward;
+      const axis=B.Vector3.Cross(direction,normal);
+      if(axis.lengthSquared()<.00001)continue;
+      const q=new B.Quaternion();node.getWorldMatrix().decompose(undefined,q);
+      const matrix=new B.Matrix(); q.conjugate().toRotationMatrix(matrix);
+      const local=B.Vector3.TransformNormal(axis.normalize(),matrix);
+      fingers.set(node,{rest:node.rotationQuaternion.clone(),axis:local,segment:i});
+    }
+  }
   const bind = new Map();
   for (const name of [...jointNames, 'Hips']) {
     const node = joints.get(name);
@@ -208,6 +235,12 @@ export function createRig(B, skeleton) {
         const rotation = rest.multiply(inverseWorld).multiply(target).multiply(world);
         node.rotationQuaternion.copyFrom(blend < 1
           ? B.Quaternion.Slerp(previous.get(name), rotation, eased) : rotation);
+      }
+      const grip = active==='play' || active==='cook' ? 1.4 : active==='wave' ? .25 : .7;
+      for(const [node,{rest,axis,segment}] of fingers){
+        const angle=(segment===1?12:segment===2?18:10)*grip*Math.PI/180;
+        const target=rest.multiply(B.Quaternion.RotationAxis(axis,angle));
+        node.rotationQuaternion.copyFrom(B.Quaternion.Slerp(node.rotationQuaternion,target,Math.min(1,seconds*8)));
       }
       currentHeight = previousHeight + (height + positionOffset - previousHeight) * eased;
       currentSway = previousSway + (sway - previousSway) * eased;

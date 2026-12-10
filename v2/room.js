@@ -536,7 +536,7 @@ async function start() {
         const turn = Math.min(1, transition.elapsed / .24);
         const slide = Math.min(1, Math.max(0, (transition.elapsed - .17) / .34));
         actor.root.rotation.y = transition.yaw + (Math.PI - transition.yaw) * turn;
-        actor.root.position.z = slide === 1 ? 1.99 : 1.35 + .64 * slide * slide * (3 - 2 * slide);
+        actor.root.position.z = slide === 1 ? 1.65 : 1.35 + .30 * slide * slide * (3 - 2 * slide);
         actor.state = slide > .2 ? transition.clip : 'idle';
         if (slide <= .2) seatOffset = 0;
         if (slide === 1) {

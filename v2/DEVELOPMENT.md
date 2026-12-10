@@ -51,3 +51,16 @@ Babylon tries WebGL 2 first and can fall back to WebGL 1. The `?graphics=basic` 
 | Browser QA | Local Chromium at desktop and iPhone 13 emulated viewports loaded both textured assets and passed sit, TV, console input, stand-up, wave and paired-dance checks, including hand-holding and sofa cuddle controls. Physical iOS Safari and hosted private asset delivery remain pending. |
 
 For a local preview, place both originals in the Git-ignored `v2/assets/` and serve the repository over HTTP on localhost. Use `python v2/verify-glb.py v2/assets/sofia.glb v2/assets/ismail.glb` with Pillow installed to repeat the asset check. The remote preview uses the existing Supabase session and the private `lq-v2-avatars` bucket. The bucket expects object keys `v2/assets/sofia.glb` and `v2/assets/ismail.glb`. Both originals are stored at those lowercase keys.
+
+## Integrated 3D conversion review
+
+- [x] Reviewed both branches and continued from Claude's embedded renderer. The staging entry remains the existing **Switch 2D / 3D** in Our Little World.
+- [x] Replaced the living-room window plane and the bedroom and balcony backdrop crops with shared 3D waterfront geometry. Preserved the original portrait artwork and room palette.
+- [x] Added six scanned living-room prop instances with 1K texture maps: sofa, coffee table, cushions, two planters and a console. Existing modeled television, trim, lighting and interactive furniture remain in place.
+- [x] Routed contextual taps back to the existing game's activity area. The original save transaction still owns furniture purchasing and placement. Saved living-room sofa and coffee-table positions are reflected in 3D.
+- [x] Confirmed that only the two approved Supabase identities can see all three private model objects. The integrated renderer signs assets using the existing game's client. The 3D Persian model is gated on saved adoption.
+- [ ] Exercise actual hosted signed downloads with both users, the latest Sofia model and the private Persian cat. Browser tests here use local avatar files and a simulated signed-storage response.
+- [ ] Accent-level polish for all rooms, complete the full furniture catalog with functional anchors, add 3D rotation/removal and reduce dependence on external CDN downloads.
+- [ ] Finish Agadir Beach and Taghazout as full 3D environments. These rooms use the original 2D renderer in staging.
+- [ ] Finish rigged wardrobe, vanity, cat animation and care, animation contact and foot placement, and validate real iPhone Safari.
+- [ ] Make 3D the default and retire the separate home link after acceptance. Then implement real-time sync and run two-account regression testing.

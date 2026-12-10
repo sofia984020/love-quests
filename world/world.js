@@ -1,4 +1,4 @@
-import {mountOriginal3D} from './original-3d.js';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=waterfront2';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -115,12 +115,64 @@ export function mountWorld(root, context) {
   let lastIdentity = "";
   let television;
   let visible = false;
-  let view3d, pending3d=false;
-  async function toggle3d(){
-    if(pending3d)return;
-    if(view3d){view3d.dispose();view3d=null;stage.querySelectorAll('canvas').forEach(c=>c.style.display='');game?.loop.wake();return;}
-    pending3d=true;const previous=[...stage.querySelectorAll('canvas')];
-    try{const view=await mountOriginal3D(stage,context,state,starterFurniture);if(!visible){view.dispose();return;}view3d=view;previous.forEach(c=>c.style.display='none');game?.loop.sleep();status('3D preview · drag to orbit, pinch to zoom.');}catch(e){status('3D unavailable: '+e.message);}finally{pending3d=false;}
+  let view3d;
+  let pending3d = false;
+  function returnTo2D() {
+    view3d?.dispose();
+    view3d = null;
+    stage.querySelectorAll('canvas').forEach(canvas => { canvas.style.display = ''; });
+    game?.loop.wake();
+  }
+
+  async function toggle3d() {
+    if (pending3d) return;
+    if (view3d) { returnTo2D(); return; }
+    if (!supports3DRoom(state?.room)) {
+      status('This location is available in 2D while its 3D environment is being built.');
+      return;
+    }
+    pending3d = true;
+    const previous = [...stage.querySelectorAll('canvas')];
+    try {
+      const view = await mountOriginal3D(stage, context, state, (x, z) => {
+        if (!selected) return false;
+        floor(450 - x * 83, 430 - z * 24);
+        return true;
+      }, show3DActions);
+      if (!visible || !supports3DRoom(state?.room)) { view.dispose(); return; }
+      view3d = view;
+      previous.forEach(canvas => { canvas.style.display = 'none'; });
+      game?.loop.sleep();
+      view3d.refresh(state);
+      status('Drag to rotate, pinch to zoom, and tap the floor to walk.');
+    } catch (error) {
+      status('3D unavailable: ' + error.message);
+    } finally {
+      pending3d = false;
+    }
+  }
+
+  function show3DActions(action) {
+    const stageActions = {
+      sit: [['Sit together', () => view3d?.action('sit')], ['Cuddle', () => view3d?.action('cuddle')]],
+      tv: [['Watch TV together', () => view3d?.action('tv')]],
+      play: [['Play together', context.openArcade], ['Penalty Showdown', context.openPenalties]],
+      cook: [['Cook dinner', cookDinner]],
+      coffee: [['Make coffee', () => view3d?.action('coffee')]],
+      sleep: [['Sleep', () => view3d?.action('sleep')]],
+      eat: [['Eat together', () => view3d?.action('eat')]],
+      cat: [['Pet our cat', () => view3d?.action('cat')]]
+    };
+    const socials = [['Wave', () => view3d?.action('wave')], ['Hug', () => view3d?.action('hug')],
+      ['Slow dance', () => view3d?.action('slow')], ['Hold hands', () => view3d?.action('hold')]];
+    const available = action === 'sofia' || action === 'ismail' ? socials : stageActions[action];
+    if (!available) return false;
+    interactions.replaceChildren();
+    for (const [label, callback] of available) {
+      if (callback) button(interactions, label, () => { renderInteractions(); callback(); });
+    }
+    button(interactions, 'Close', renderInteractions);
+    return true;
   }
 
   const radio = roomRadio();
@@ -308,6 +360,7 @@ export function mountWorld(root, context) {
     }
     tools.replaceChildren();
     button(tools,'Switch 2D / 3D',toggle3d);
+    if (view3d && !supports3DRoom(state.room)) returnTo2D();
     view3d?.refresh(state);
     for (const name of ["Wardrobe", "Furniture", "Cat"])
       button(

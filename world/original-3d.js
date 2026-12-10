@@ -35,7 +35,11 @@ const CONTROLS = `
   <option value="sunset">Sunset</option><option value="night">Night</option>
 </select>`;
 
-export async function mountOriginal3D(stage, context, state, starters) {
+export function supports3DRoom(room) {
+  return Object.hasOwn(ROOM_KEYS, room);
+}
+
+export async function mountOriginal3D(stage, context, state, onFloor, onContext) {
   if (!window.BABYLON) await loadScript('https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js');
   const B = window.BABYLON;
   if (!B.SceneLoader.IsPluginForExtensionAvailable('.glb')) {
@@ -55,19 +59,21 @@ export async function mountOriginal3D(stage, context, state, starters) {
   const canvas = host.querySelector('canvas');
   const status = host.querySelector('.lq3d-status');
 
-  const { mountHome } = await import('../v2/room.js?v=embed1');
+  const { mountHome } = await import('../v2/room.js?v=waterfront2');
   let handle;
   try {
-    handle = await mountHome({ root: host, canvas, status, db: context.db });
+    handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onContext });
   } catch (error) {
     host.remove();
     throw error;
   }
+  if (!handle) { host.remove(); throw new Error("This browser could not start 3D."); }
   const selectActor = () => handle.setActive(context.name() === 'Ismail' ? 1 : 0);
   selectActor();
   const syncRoom = save => {
     const key = ROOM_KEYS[save?.room];
     if (key && handle.roomKey() !== key) handle.changeRoom(key);
+    handle.setWorldState(save);
   };
   syncRoom(state);
 

@@ -102,89 +102,16 @@ export function finishSurfaces(B, scene, oak, fabric, rug, marble) {
   });
 }
 
-export function addOceanView(B, scene) {
-  const panorama = B.MeshBuilder.CreatePlane('Atlantic coastline panorama', {
-    width: 200, height: 78, sideOrientation: B.Mesh.DOUBLESIDE
-  }, scene);
-  panorama.position.set(0, -13, 37);
-  panorama.isPickable = false;
-  const material = new B.StandardMaterial('Atlantic dusk backdrop', scene);
-  material.disableLighting = true;
-  material.diffuseColor = B.Color3.Black();
-  material.specularColor = B.Color3.Black();
-  material.emissiveColor = B.Color3.Black();
-  material.emissiveTexture = paint(B, scene, 'Atlantic dusk', 1024, 512, (ctx, random, w, h) => {
-    const horizon = 197;
-    const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-    sky.addColorStop(0, '#202842');
-    sky.addColorStop(.55, '#93617c');
-    sky.addColorStop(1, '#f3b383');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, horizon);
-    const glow = ctx.createRadialGradient(574, 164, 7, 574, 164, 86);
-    glow.addColorStop(0, '#ffdfb8'); glow.addColorStop(1, '#ffc49b00');
-    ctx.fillStyle = glow; ctx.fillRect(480, 66, 190, 132);
-    ctx.beginPath(); ctx.arc(574, 164, 15, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffe0b4'; ctx.fill();
-    const water = ctx.createLinearGradient(0, horizon, 0, h);
-    water.addColorStop(0, '#776881');
-    water.addColorStop(1, '#263c53');
-    ctx.fillStyle = water; ctx.fillRect(0, horizon, w, h);
-    for (let i = 0; i < 1900; i++) {
-      const y = horizon + random() * (h - horizon);
-      const spread = (y - horizon) / 14;
-      const x = i % 4 ? random() * w : 574 + (random() - .5) * (30 + spread * 3);
-      ctx.fillStyle = i % 4 ? '#a9b0d129' : '#f8b18d42';
-      ctx.fillRect(x, y, 2 + random() * (7 + spread), .6 + spread * .045);
-    }
-    ctx.beginPath(); ctx.moveTo(0, horizon - 67);
-    for (let x = 0; x < 295; x += 3) {
-      ctx.lineTo(x, horizon - (1 - x / 295) * (61 + 11 * Math.sin(x * .04) + 4 * Math.sin(x * .13)));
-    }
-    ctx.lineTo(0, horizon + 18); ctx.closePath(); ctx.fillStyle = '#44415d'; ctx.fill();
-  });
-  panorama.material = material;
-  return panorama;
-}
-
 export function addReferenceInterior(B, scene, { box, bronze, walnut }) {
-  function artMaterial(name, url, crop, dimensions) {
+  function artMaterial(name, url) {
     const picture = new B.StandardMaterial(name, scene);
     picture.disableLighting = true;
     picture.diffuseColor = B.Color3.Black();
     picture.specularColor = B.Color3.Black();
     picture.emissiveColor = B.Color3.FromHexString('#241227');
-    if (!crop) {
-      picture.emissiveTexture = new B.Texture(url, scene);
-      return picture;
-    }
-    const [width, height] = dimensions;
-    const mapped = new B.DynamicTexture(name, { width, height }, scene, true);
-    const image = new Image();
-    image.addEventListener('load', () => {
-      const ctx = mapped.getContext();
-      const totalWidth = crop.reduce((sum, section) => sum + section[1], 0);
-      let offset = 0;
-      for (const [x, pixels] of crop) {
-        const dest = pixels / totalWidth * width;
-        ctx.drawImage(image, x, 55, pixels, 249, offset, 0, dest, height);
-        offset += dest;
-      }
-      mapped.update();
-    }, { once: true });
-    image.src = url;
-    picture.emissiveTexture = mapped;
+    picture.emissiveTexture = new B.Texture(url, scene);
     return picture;
   }
-
-  const view = B.MeshBuilder.CreatePlane('Original Little World skyline', {
-    width: 8.98, height: 2.84, sideOrientation: B.Mesh.DOUBLESIDE
-  }, scene);
-  view.position.set(0, 1.518, 3.54);
-  view.isPickable = false;
-  view.material = artMaterial('Original Little World window art', new URL('../world/assets/room-living-room.webp',import.meta.url).href,
-    [[258, 50], [319, 98], [428, 99], [539, 104], [655, 101], [766, 34]], [1024, 512]);
-  view.material.emissiveTexture.uScale = -1;
-  view.material.emissiveTexture.uOffset = 1;
 
   for (const [z, image, name] of [[.32, new URL('../sofia.webp',import.meta.url).href, 'Sofia'], [-.92, new URL('../ismail.webp',import.meta.url).href, 'Ismail']]) {
     box(name + ' portrait frame', .09, 1.26, .9, -4.37, 1.75, z, bronze);

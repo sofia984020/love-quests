@@ -15,12 +15,6 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   const B=window.BABYLON;
   const nightWall=material('original bedroom dark wood','#35202F',.35);
   const nightCurtain=material('original purple curtains','#692D76',.72);
-  function originalView(name,file,crop,width,height,x,y,z){
-    const m=new B.StandardMaterial(name,scene);m.disableLighting=true;m.emissiveColor=B.Color3.White();
-    const tex=new B.DynamicTexture(name,{width:1024,height:512},scene,true);m.emissiveTexture=tex;
-    const img=new Image();img.onload=()=>{tex.getContext().drawImage(img,...crop,0,0,1024,512);tex.update();};img.src=new URL('../world/assets/'+file,import.meta.url).href;
-    const p=B.MeshBuilder.CreatePlane(name,{width,height,sideOrientation:B.Mesh.DOUBLESIDE},scene);p.position.set(x,y,z);p.material=m;p.isPickable=false;return p;
-  }
 
   function room(id, label, create) {
     const before = new Set(scene.meshes);
@@ -141,7 +135,6 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   });
 
   room('bedroom', 'Bedroom', (put, block, stations) => {
-    originalView('Original moonlit bedroom skyline','room-bedroom.webp',[264,51,452,263],8.7,2.85,0,1.5,3.49);
     for(const x of [-4.35,-2.18,0,2.18,4.35])put('dark window frame',.075,2.9,.10,x,1.5,3.4,nightWall);
     for(const edge of [-1,1])for(let i=0;i<8;i++){
       const x=edge*(4.35-i*.105);
@@ -198,7 +191,6 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   });
 
   room('balcony', 'Balcony', (put, block, stations) => {
-    originalView('Original Agadir balcony coast','room-hotel-balcony.webp',[350,0,550,275],15,7.5,0,3.5,7);
     for (const x of [-4.3, -2.2, 0, 2.2, 4.3]) put('railing post', .07, 1.17, .07, x, .59, 3.39, metal);
     put('handrail', 8.8, .075, .085, 0, 1.16, 3.39, metal);
     put('lower rail', 8.8, .055, .065, 0, .22, 3.39, metal);

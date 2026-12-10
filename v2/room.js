@@ -1,18 +1,18 @@
-import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js?v=restore105';
+import { furnishLivingRoom } from './furniture.js';
+import { createWaterfront } from './waterfront.js';
+import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
 import { initLighting } from './lighting.js';
 import { loadActor } from './rig.js?v=restore105';
 import { route } from './navigation.js';
-import { avatarUrls, catUrl } from './avatar-access.js?v=95';
+import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=original104';
+import { buildRooms } from './rooms.js?v=waterfront2';
 import { createTelevision } from './television.js';
 
-let root = document;
-let canvas = root.querySelector('#world');
-let status = root.querySelector('#status');
-let hostHandle = null;
-
 async function start(host = {}) {
+  const root = host.root ?? document;
+  const canvas = host.canvas ?? root.querySelector('#world');
+  const status = host.status ?? root.querySelector('#status');
   const B = window.BABYLON;
   if (!B?.SceneLoader) throw new Error('The 3D engine could not start.');
   const basicGraphics = new URLSearchParams(location.search).get('graphics') === 'basic';
@@ -37,7 +37,7 @@ async function start(host = {}) {
   scene.useRightHandedSystem = true;
   scene.clearColor = new B.Color4(.62, .45, .54, 1);
   const V = (x, y, z) => new B.Vector3(x, y, z);
-  const overview = { alpha: -2.15, beta: 1.10, radius: 11.8, target: V(0, .91, 0) };
+  const overview = { alpha: -.72, beta: 1.43, radius: 9.1, target: V(0, 1.12, .75) };
   const camera = new B.ArcRotateCamera('camera', overview.alpha, overview.beta, overview.radius, overview.target.clone(), scene);
   camera.attachControl(canvas, true);
   camera.lowerRadiusLimit = 3.5;
@@ -71,7 +71,7 @@ async function start(host = {}) {
     mat.roughness = roughness;
     return mat;
   };
-  const oak = material('glazed espresso parquet', '#563047', .24);
+  const oak = material('glazed espresso parquet', '#563047', .48);
   const bouclé = material('aubergine upholstery', '#68162F', .65);
   const plaster = material('mulberry wall', '#30202D');
   const bronze = material('brushed bronze', '#C69748', .32, .75);
@@ -110,7 +110,7 @@ async function start(host = {}) {
     const fold=B.MeshBuilder.CreateCylinder('velvet curtain fold',{height:2.85,diameter:.14,tessellation:12},scene);
     fold.position.set(edge*(4.42-i*.105),1.5,3.34);fold.material=curtain;fold.isPickable=false;
   }
-  const ocean = addOceanView(B, scene);
+  const waterfront = createWaterfront(B, scene, sea);
   addReferenceInterior(B, scene, { box, bronze, walnut });
   const amber = material('amber ceiling trim', '#EB844F', .5);
   amber.emissiveColor = B.Color3.FromHexString('#943725');
@@ -126,7 +126,10 @@ async function start(host = {}) {
   const soft = (name, dims, position, surface, radius) =>
     roundedFurniture(B, scene, name, dims, position, surface, radius);
   let seatTop = .46;
-  let seatDepth = 1.94;
+  const seatDepth = 1.94;
+  const sofaApproach = 1.35;
+  const layout = new Map();
+  const sofaOffset = { x: 0, z: 0 };
   const sofaFallbackStart = scene.meshes.length;
   furniture('sit', soft('sofa base', [3.24, .27, 1.04], [0, .24, 2.2], bouclé, .11));
   furniture('sit', soft('sofa back', [3.24, .72, .24], [0, .62, 2.68], bouclé, .11));
@@ -149,37 +152,6 @@ async function start(host = {}) {
   }
   box('gold sofa front rail',3.15,.065,.065,0,.14,1.69,bronze);
   const sofaFallback = scene.meshes.slice(sofaFallbackStart);
-  // CC0 Victorian Sofa by Kirill Sannikov / Poly Haven, GLB hosted by Mint.
-  async function upgradeSofa() {
-    let asset;
-    try {
-      asset = await B.SceneLoader.LoadAssetContainerAsync(
-        'https://mint.gg/examples/library-imports/', 'victorian-sofa.glb', scene);
-      const root = asset.createRootMesh();
-      const bounds = root.getHierarchyBoundingVectors(true);
-      const size = bounds.max.subtract(bounds.min);
-      if (!(size.x > 0 && size.y > 0 && size.z > 0)) throw Error('Invalid sofa bounds');
-      const scale = 3.24 / size.x;
-      // Imported sofa cushion is substantially higher than the fallback.
-      seatTop = .94;
-      seatDepth = 1.65;
-      root.scaling.setAll(scale);
-      root.rotation.y = Math.PI;
-      root.position.set((bounds.min.x+bounds.max.x)*scale/2, -bounds.min.y*scale, 2.2+(bounds.min.z+bounds.max.z)*scale/2);
-      asset.addAllToScene();
-      for (const mesh of asset.meshes) {
-        if (mesh.getTotalVertices() > 0) furniture('sit', mesh);
-      }
-      const index = living.meshes.indexOf(sofaFallback[0]);
-      living.meshes = living.meshes.filter(mesh => !sofaFallback.includes(mesh));
-      living.meshes.push(...asset.meshes);
-      for (const mesh of sofaFallback) mesh.dispose();
-      if (room !== living) asset.meshes.forEach(mesh => mesh.setEnabled(false));
-    } catch (error) {
-      asset?.dispose();
-      console.warn('Victorian sofa unavailable; retaining original seating.', error);
-    }
-  }
   shadows.addShadowCaster(soft('original marble block table',[1.72,.43,.72],[0,.245,.06],marble,.035));
   box('table gold plinth',1.62,.055,.64,0,.035,.06,bronze);
   for(let i=0;i<9;i++){
@@ -261,11 +233,24 @@ async function start(host = {}) {
     { minX: -1.65, maxX: 1.65, minZ: -3.1, maxZ: -2.38 }
   ];
   const living = { label: 'Living room', obstacles: livingObstacles, stations: {},
-    meshes: scene.meshes.filter(mesh => mesh !== ocean) };
+    meshes: scene.meshes.filter(mesh => !waterfront.includes(mesh)) };
   const rooms = { living, ...buildRooms({ scene, box, soft, material, furniture }) };
+  const placeholders = {
+    sofa: mesh => sofaFallback.includes(mesh) && mesh.name !== 'throw cushion',
+    table: mesh => /^(original marble block table|table gold plinth|gold marble vein)$/.test(mesh.name),
+    pillows: mesh => mesh.name === 'throw cushion',
+    leftPlant: mesh => /^(floor planter|rubber plant leaf)$/.test(mesh.name) && mesh.position.x < 0,
+    rightPlant: mesh => /^(floor planter|rubber plant leaf)$/.test(mesh.name) && mesh.position.x > 0,
+    console: () => false
+  };
+  const props = furnishLivingRoom(B, scene, shadows, living);
   const cat = makePersian(B, scene, material, shadows);
   cat.root.position.set(3.05, 0, .62);
   cat.root.rotation.y = -1.28;
+  cat.root.getChildMeshes().forEach(mesh => mesh.setEnabled(false));
+  let catLoaded = false;
+  let catAdopted = !host.db;
+  let disposed = false;
   let room = living;
   const actors = [];
   let active = 0;
@@ -298,7 +283,7 @@ async function start(host = {}) {
       actor.station = null;
     }
     if (actor.seat) {
-      actor.root.position.set(actor.seat.x, 0, 1.35);
+      actor.root.position.set(actor.seat.x, 0, actor.seat.approach);
       actor.seat = null;
       actor.seating = null;
     }
@@ -306,7 +291,7 @@ async function start(host = {}) {
 
   function walkTo(actor, point, arrival = null) {
     const [x, z] = actor.station?.approach ?? [actor.root.position.x, actor.root.position.z];
-    const start = actor.seat ? { x: actor.seat.x, z: 1.35 } : { x, z };
+    const start = actor.seat ? { x: actor.seat.x, z: actor.seat.approach } : { x, z };
     const path = route(start, point, room.obstacles);
     if (!path) return false;
     stand(actor);
@@ -333,7 +318,7 @@ async function start(host = {}) {
     dance = null;
     const activity = ++activityId;
     const { gap, poses } = sofaActions[mode];
-    if (actors.every(actor => actor.seat && !actor.seating && Math.abs(actor.seat.x) === gap)) {
+    if (actors.every(actor => actor.seat && !actor.seating && Math.abs(Math.abs(actor.seat.x - sofaOffset.x) - gap) < .001)) {
       for (const [index, actor] of actors.entries()) {
         actor.seat.activity = activity;
         actor.state = poses[index];
@@ -344,10 +329,11 @@ async function start(host = {}) {
     setMedia('off');
     say('Heading to the sofa…');
     actors.forEach((actor, index) => {
-      const x = index === 0 ? -gap : gap;
-      walkTo(actor, { x, z: 1.35 }, () => {
+      const x = sofaOffset.x + (index === 0 ? -gap : gap);
+      const approach = sofaApproach + sofaOffset.z;
+      walkTo(actor, { x, z: approach }, () => {
         if (activity !== activityId) return;
-        actor.seat = { x, activity };
+        actor.seat = { x, activity, approach, depth: seatDepth + sofaOffset.z };
         actor.seating = { elapsed: 0, yaw: actor.root.rotation.y, mode, activity, clip: poses[index] };
       });
     });
@@ -450,6 +436,7 @@ async function start(host = {}) {
 
   function selectAction(action) {
     if (action === 'cat') {
+      if (!catLoaded || !catAdopted) { say('Your Persian cat is unavailable here.'); return; }
       const actor = actors[active];
       const { x, z } = cat.root.position;
       cancelDance();
@@ -483,16 +470,19 @@ async function start(host = {}) {
       actors.forEach(stand);
       setMedia('off');
       say('Tap the floor to move.');
-    } else {
+    } else if (room === living && sofaActions[action]) {
       useSofa(action);
     }
   }
 
   scene.onPointerObservable.add(({ type, pickInfo }) => {
     if (!actors.length || type !== B.PointerEventTypes.POINTERTAP || !pickInfo?.hit) return;
-    const action = pickInfo.pickedMesh.metadata?.action;
-    if (action) {
-      selectAction(action);
+    if (pickInfo.pickedPoint && host.onFloor?.(pickInfo.pickedPoint.x, pickInfo.pickedPoint.z)) return;
+    const { action, character } = pickInfo.pickedMesh.metadata ?? {};
+    if (character !== undefined && host.onContext) {
+      host.onContext(character === 0 ? 'sofia' : 'ismail');
+    } else if (action) {
+      if (!host.onContext?.(action)) selectAction(action);
     } else if (walkTo(actors[active], pickInfo.pickedPoint)) {
       cancelDance();
       activityId++;
@@ -573,7 +563,7 @@ async function start(host = {}) {
         const turn = Math.min(1, transition.elapsed / .36);
         const slide = Math.min(1, Math.max(0, (transition.elapsed - .24) / .65));
         actor.root.rotation.y = transition.yaw + (Math.PI - transition.yaw) * turn;
-        actor.root.position.z = 1.35 + (seatDepth - 1.35) * slide * slide * (3 - 2 * slide);
+        actor.root.position.z = actor.seat.approach + (actor.seat.depth - actor.seat.approach) * slide * slide * (3 - 2 * slide);
         actor.state = slide > .2 ? transition.clip : 'idle';
         seatOffset *= slide * slide * (3 - 2 * slide);
         if (slide === 1) {
@@ -677,7 +667,7 @@ async function start(host = {}) {
   // Load decorative assets only after the character downloads finish.
   say('Loading Sofia and Ismail…');
   try {
-    const urls = await avatarUrls();
+    const urls = await avatarUrls(host.db);
 
     const loaded = await Promise.allSettled([
       loadActor(B, { scene, name: 'Sofia', url: urls[0], height: 1.59, spawn: V(-2, 0, -.8), shadows }),
@@ -688,10 +678,39 @@ async function start(host = {}) {
       throw loaded.find(result => result.status === 'rejected').reason;
     }
     actors.push(...loaded.map(result => result.value));
-    actors.forEach(actor => { actor.root.rotation.y = Math.PI; });
+    actors.forEach((actor, index) => {
+      actor.root.rotation.y = Math.PI;
+      for (const mesh of actor.root.getChildMeshes()) {
+        if (!mesh.getTotalVertices() || !host.onContext) continue;
+        mesh.isPickable = true;
+        mesh.metadata = { character: index };
+      }
+    });
+    const delivered = await props;
+    if (host.db && delivered.length !== Object.keys(placeholders).length) {
+      throw new Error('Some 3D furniture could not load.');
+    }
+    for (const { key, root: prop } of delivered) {
+      for (const mesh of living.meshes.filter(placeholders[key])) mesh.dispose();
+      living.meshes = living.meshes.filter(mesh => !mesh.isDisposed());
+      prop.setEnabled(room === living);
+    }
+    const livingProp = key => delivered.find(prop => prop.key === key)?.root;
+    const tableDecor = living.meshes.filter(mesh => /^(coffee table book|porcelain vase|flower stem|rose petal)/.test(mesh.name));
+    const addLayoutItem = (name, key, children, center, extents, obstacle) => {
+      const prop = livingProp(key);
+      if (!prop) return;
+      const parts = [prop, ...children.filter(Boolean)].map(node => ({ node, home: node.position.clone() }));
+      const bounds = { ...livingObstacles[obstacle] };
+      layout.set(name, { parts, center, extents, bounds, obstacle, previous: { x: 0, z: 0 } });
+    };
+    addLayoutItem('Velvet sofa', 'sofa', [livingProp('pillows')], [0, 2.2], [1.79, .78], 2);
+    addLayoutItem('Marble table', 'table', tableDecor, [0, .06], [1.05, .59], 3);
   } catch (error) {
     console.error('Avatar load failed', error.name);
-    throw new Error('Avatar loading failed: '+(error?.message||'Unknown error')+'. Reload to retry.');
+    window.removeEventListener('resize', onResize);
+    engine.dispose();
+    throw new Error((error?.message || 'Could not load the 3D room.') + ' The 2D world is still available.');
   }
   root.querySelectorAll('[data-station]').forEach(button => {
     button.disabled = false;
@@ -713,10 +732,39 @@ async function start(host = {}) {
     });
   });
   say('Tap the floor to move. Select furniture to interact.');
-    (async()=>{try{const url=await catUrl();const asset=await B.SceneLoader.LoadAssetContainerAsync('',url,scene,undefined,'.glb');const model=asset.createRootMesh();const bounds=model.getHierarchyBoundingVectors(true);const size=bounds.max.subtract(bounds.min);const scale=.55/size.y;if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid cat bounds');const old=cat.root.getChildMeshes();asset.addAllToScene();model.parent=cat.root;model.scaling.scaleInPlace(scale);model.position.set(-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,-(bounds.min.z+bounds.max.z)*scale/2);for(const mesh of asset.meshes){mesh.metadata={action:'cat'};if(mesh.getTotalVertices()>0)shadows.addShadowCaster(mesh);}for(const mesh of old)mesh.setEnabled(false);}catch(error){console.warn('Custom cat unavailable',error);}})();
+  async function loadPrivateCat() {
+    let asset;
+    try {
+      const url = await catUrl(host.db);
+      if (disposed) return;
+      asset = await B.SceneLoader.LoadAssetContainerAsync('', url, scene, undefined, '.glb');
+      if (disposed) { asset.dispose(); return; }
+      const model = asset.createRootMesh();
+      const bounds = model.getHierarchyBoundingVectors(true);
+      const scale = .50 / (bounds.max.y - bounds.min.y);
+      if (!Number.isFinite(scale) || scale <= 0) throw new Error('Invalid cat model bounds');
+      asset.addAllToScene();
+      model.parent = cat.root;
+      model.scaling.scaleInPlace(scale);
+      model.position.set(-(bounds.min.x + bounds.max.x) * scale / 2,
+        -bounds.min.y * scale, -(bounds.min.z + bounds.max.z) * scale / 2);
+      for (const mesh of asset.meshes) {
+        if (!mesh.getTotalVertices()) continue;
+        mesh.metadata = { action: 'cat' };
+        mesh.isPickable = true;
+        shadows.addShadowCaster(mesh);
+      }
+      catLoaded = true;
+      cat.root.setEnabled(catAdopted);
+    } catch (error) {
+      asset?.dispose();
+      if (!disposed) console.warn('The private Persian cat could not be loaded.');
+    }
+  }
+  void loadPrivateCat();
   // Original Little World burgundy velvet sofa, not the unrelated Victorian import.
   // Defer secondary room assets until the initial scene is responsive.
-  setTimeout(()=>void upgradeDiningChairs(),2500);
+  const chairTimer = setTimeout(() => { if (!disposed) void upgradeDiningChairs(); }, 2500);
   // Reuse the Victorian sofa asset already proven to render in the living room.
   async function upgradeBalconyDaybed(){
     const balcony=rooms.balcony;
@@ -740,14 +788,41 @@ async function start(host = {}) {
     }catch(error){asset?.dispose();console.warn('Balcony furniture fallback retained',error);}
   }
   // Retain the original-style balcony furniture.
+  function setWorldState(save) {
+    if (!save) return;
+    catAdopted = Boolean(save.pet);
+    cat.root.setEnabled(catLoaded && catAdopted);
+    for (const [name, item] of layout) {
+      const stored = save.furniture?.find(item => item.room === 'Living room' && item.name === name);
+      const [cx, cz] = item.center;
+      const [halfX, halfZ] = item.extents;
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+      const x = stored ? clamp((450 - stored.x) / 83, -4.15 + halfX, 4.15 - halfX) - cx : 0;
+      const z = stored ? clamp((430 - stored.y) / 24, -2.95 + halfZ, 3.15 - halfZ) - cz : 0;
+      if (x === item.previous.x && z === item.previous.z) continue;
+      if (name === 'Velvet sofa') {
+        if (room === living) { activityId++; actors.forEach(stand); }
+        Object.assign(sofaOffset, { x, z });
+      }
+      for (const { node, home } of item.parts) node.position.set(home.x + x, home.y, home.z + z);
+      livingObstacles[item.obstacle] = {
+        minX: item.bounds.minX + x, maxX: item.bounds.maxX + x,
+        minZ: item.bounds.minZ + z, maxZ: item.bounds.maxZ + z
+      };
+      item.previous = { x, z };
+    }
+  }
+
   return {
     scene, camera, engine, actors,
-    changeRoom, selectAction, useStation,
+    changeRoom, selectAction, useStation, setWorldState,
     get active() { return active; },
     setActive(i) { active = i; },
     walk(x, z) { if (actors[active] && walkTo(actors[active], { x, z })) { cancelDance(); activityId++; } },
     roomKey: () => Object.keys(rooms).find(k => rooms[k] === room),
     dispose() {
+      disposed = true;
+      clearTimeout(chairTimer);
       window.removeEventListener('resize', onResize);
       engine.stopRenderLoop();
       scene.dispose();
@@ -756,18 +831,15 @@ async function start(host = {}) {
   };
 }
 
-export async function mountHome(options) {
-  root = options.root ?? document;
-  canvas = options.canvas;
-  status = options.status;
+export function mountHome(options) {
   return start(options);
 }
 
-if (canvas && !window.__LQ_EMBEDDED__) {
-  if (document.readyState !== 'loading') start().catch(showError);
-  else document.addEventListener('DOMContentLoaded', () => start().catch(showError), { once: true });
-}
-
-function showError(error) {
-  status.textContent = error.message || 'The living room could not start.';
+const standaloneCanvas = document.querySelector('#world');
+if (standaloneCanvas && !window.__LQ_EMBEDDED__) {
+  const launch = () => start().catch(error => {
+    document.querySelector('#status').textContent = error.message || 'The living room could not start.';
+  });
+  if (document.readyState !== 'loading') launch();
+  else document.addEventListener('DOMContentLoaded', launch, { once: true });
 }

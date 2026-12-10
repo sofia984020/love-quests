@@ -137,9 +137,10 @@ async function start() {
       const bounds = root.getHierarchyBoundingVectors(true);
       const size = bounds.max.subtract(bounds.min);
       if (!(size.x > 0 && size.y > 0 && size.z > 0)) throw Error('Invalid sofa bounds');
-      const scale = 2.35 / size.x;
+      const scale = 3.24 / size.x;
       root.scaling.setAll(scale);
-      root.position.set(-(bounds.min.x+bounds.max.x)*scale/2, -bounds.min.y*scale, 2.2-(bounds.min.z+bounds.max.z)*scale/2);
+      root.rotation.y = Math.PI;
+      root.position.set((bounds.min.x+bounds.max.x)*scale/2, -bounds.min.y*scale, 2.2+(bounds.min.z+bounds.max.z)*scale/2);
       asset.addAllToScene();
       for (const mesh of asset.meshes) {
         if (mesh.getTotalVertices() > 0) furniture('sit', mesh);

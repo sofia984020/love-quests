@@ -1,5 +1,5 @@
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=furnishing3';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=couple4';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -132,6 +132,7 @@ export function mountWorld(root, context) {
     stage.querySelectorAll('canvas').forEach(canvas => { canvas.style.display = ''; });
     game?.loop.wake();
     updateSwitch();
+    renderInteractions();
   }
 
   async function toggle3d() {
@@ -157,6 +158,7 @@ export function mountWorld(root, context) {
       previous.forEach(canvas => { canvas.style.display = 'none'; });
       game?.loop.sleep();
       view3d.refresh(state);
+      renderInteractions();
       status('Drag to rotate, pinch to zoom, and tap the floor to walk.');
     } catch (error) {
       status('3D unavailable: ' + error.message);
@@ -299,6 +301,23 @@ export function mountWorld(root, context) {
         render();
         status("Placement canceled.");
       });
+      return;
+    }
+    if (view3d) {
+      const actions = [
+        ['Hug', 'hug'], ['Dance', 'dance'], ['Slow dance', 'slow'],
+        ['Hold hands', 'hold'], ['Forehead kiss', 'forehead']
+      ];
+      if (state.room === 'Living room') actions.push(['Cuddle', 'cuddle']);
+      for (const [label, action] of actions)
+        button(interactions, label, () => view3d?.action(action));
+      button(interactions, 'Stop activity', () => view3d?.action('stand'));
+      if (state.room === 'Bedroom') button(interactions, 'Sleep', () => view3d?.action('sleep'));
+      if (state.room === 'Kitchen') button(interactions, 'Cook dinner', cookDinner);
+      if (context.openPenalties && (state.room === 'Beach' ||
+          scene.props.some(({ item }) => item.name === 'PlayStation setup'))) {
+        button(interactions, 'Penalty Showdown', context.openPenalties);
+      }
       return;
     }
     if (scene.activity) {

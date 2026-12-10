@@ -68,7 +68,7 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext)
 
   let handle;
   try {
-    const { mountHome } = await import('../v2/room.js?v=furnishing3');
+    const { mountHome } = await import('../v2/room.js?v=couple4');
     handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onContext });
   } catch (error) {
     host.remove();

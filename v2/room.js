@@ -3,7 +3,7 @@ import { furnishLivingRoom } from './furniture.js';
 import { createWaterfront } from './waterfront.js';
 import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
 import { initLighting } from './lighting.js';
-import { loadActor } from './rig.js?v=restore105';
+import { loadActor } from './rig.js?v=couple4';
 import { route } from './navigation.js';
 import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
@@ -58,6 +58,11 @@ async function start(host = {}) {
   sun.position = V(4, 7, 6);
   sun.diffuse = new B.Color3(1, .78, .63);
   sun.intensity = 1.4;
+  const portraitFill = new B.HemisphericLight('soft avatar fill', V(.32, .65, -.7), scene);
+  portraitFill.diffuse = B.Color3.FromHexString('#FFE2D1');
+  portraitFill.groundColor = B.Color3.FromHexString('#625373');
+  portraitFill.intensity = .32;
+  portraitFill.setEnabled(false);
   const shadows = new B.ShadowGenerator(reducedGraphics ? 512 : 1024, sun);
   if (reducedGraphics) shadows.usePoissonSampling = true;
   else {
@@ -351,24 +356,60 @@ async function start(host = {}) {
 
   function startDance(mode) {
     const interaction = coupleActions[mode];
+    if (actors.length !== 2) return;
+    const closing = mode === 'hug' || mode === 'forehead';
+    const gap = closing ? .34 : interaction.gap;
+    const currentPositions = actors.map(actor => actor.station
+      ? { x: actor.station.approach[0], z: actor.station.approach[1] }
+      : actor.seat ? { x: actor.seat.x, z: actor.seat.approach ?? 1.35 }
+        : actor.root.position);
+    const centers = [[0, 1.04], [0, -1.35], [-2.2, .7], [2.2, .7],
+      [0, .15], [-2.2, -1.4], [2.2, -1.4], [0, -2.1]];
+    const stage = centers.map(([x, z]) => ({
+      x, z, points: [{ x: x - gap, z }, { x: x + gap, z }]
+    })).find(candidate => candidate.points.every((point, i) =>
+      route(currentPositions[i], point, room.obstacles)));
+    if (!stage) {
+      say('There is not enough clear floor for this activity.');
+      return;
+    }
+    cancelDance();
     const activity = ++activityId;
     setMedia('off');
-    dance = { activity, elapsed: 0, ready: new Set(), ...interaction };
-    say('Making room for both characters…');
+    dance = { activity, elapsed: 0, ready: new Set(), arrived: new Set(), stage, gap, closing, ...interaction };
+    say('Moving together…');
     actors.forEach((actor, index) => {
-      const approachGap=['hug','forehead'].includes(mode)?.32:interaction.gap;
-      const x = index === 0 ? -approachGap : approachGap;
-      const direction = index === 0 ? 1 : -1;
-      walkTo(actor, { x, z: 1.04 }, () => {
-        if (dance?.activity !== activity) return;
-        actor.root.rotation.y = interaction.sideBySide ? 0 : direction * Math.PI / 2;
-        dance.ready.add(actor);
-        if (dance.ready.size === actors.length) {
-          actors.forEach((person, i) => { person.state = interaction.poses[i]; });
-          say(interaction.label);
-        }
+      walkTo(actor, stage.points[index], () => {
+        if (dance?.activity === activity) dance.arrived.add(index);
       });
     });
+  }
+
+  function turnAngle(from, to) {
+    return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  }
+
+  function updateCouple(seconds) {
+    if (!dance || dance.arrived.size !== actors.length) return;
+    if (dance.ready.size < actors.length) {
+      actors.forEach((person, i) => {
+        const target = dance.sideBySide ? 0 : (i === 0 ? Math.PI / 2 : -Math.PI / 2);
+        const remaining = turnAngle(person.root.rotation.y, target);
+        const turn = Math.min(Math.abs(remaining), seconds * 5.6);
+        person.root.rotation.y += Math.sign(remaining) * turn;
+        if (Math.abs(remaining) <= .04) dance.ready.add(i);
+      });
+      if (dance.ready.size === actors.length) {
+        actors.forEach((person, i) => { person.state = dance.poses[i]; });
+        say(dance.label);
+      }
+      return;
+    }
+    dance.elapsed += seconds;
+    if (dance.duration && dance.elapsed >= dance.duration) {
+      cancelDance();
+      say('Tap the floor to move.');
+    }
   }
 
   function cancelDance() {
@@ -512,13 +553,7 @@ async function start(host = {}) {
 
   engine.runRenderLoop(() => {
     const seconds = Math.min(.05, engine.getDeltaTime() / 1000);
-    if (dance?.ready.size === actors.length) {
-      dance.elapsed += seconds;
-      if (dance.duration && dance.elapsed >= dance.duration) {
-        cancelDance();
-        say('Tap the floor to move.');
-      }
-    }
+    updateCouple(seconds);
     actors.forEach(actor => {
       if (actor.waveTime > 0) {
         actor.waveTime -= seconds;
@@ -601,7 +636,10 @@ async function start(host = {}) {
       if(actors.every(a=>a.state==='hug'||a.state==='forehead')){
         const t=Math.max(0,Math.min(1,dance.elapsed/.65,(dance.duration-dance.elapsed)/.55));
         const ease=t*t*(3-2*t);
-        actors.forEach((a,i)=>{a.root.position.x=(i===0?-1:1)*(.32-.13*ease);});
+        actors.forEach((actor, i) => {
+          actor.root.position.x = dance.stage.x + (i === 0 ? -1 : 1) *
+            (dance.gap + (dance.gap * .58 - dance.gap) * ease);
+        });
       }
       const romantic=['hug','forehead','slow','slowPartner'];
       if(actors.every(a=>romantic.includes(a.state))){
@@ -704,6 +742,8 @@ async function start(host = {}) {
         mesh.metadata = { character: index };
       }
     });
+    portraitFill.includedOnlyMeshes = actors.flatMap(actor => actor.root.getChildMeshes());
+    portraitFill.setEnabled(true);
     const delivered = await props;
     if (host.db && delivered.length !== Object.keys(placeholders).length) {
       throw new Error('Some 3D furniture could not load.');

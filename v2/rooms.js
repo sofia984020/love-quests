@@ -32,16 +32,18 @@ export function buildRooms({ scene, box, material, furniture }) {
   }
 
   room('kitchen', 'Kitchen', (put, block, stations) => {
-    put('cabinet fronts', 5.6, .87, .67, 0, .44, 2.55, walnut, 'cook');
+    const charcoal=material('kitchen charcoal lacquer','#302832',.36);
+    const marble=material('kitchen ivory marble','#f2e4dd',.24);
+    const glow=material('warm gold light','#ffb66a',.3);
+    glow.emissiveColor=glow.albedoColor?.scale(.65) ?? glow.diffuseColor?.scale(.65);
+    put('cabinet fronts', 5.6, .87, .67, 0, .44, 2.55, charcoal, 'cook');
     for(let i=0;i<7;i++){
       const x=-2.4+i*.8;
-      put('ivory shaker door',.75,.72,.045,x,.46,2.19,ivory,'cook');
-      for(const dx of [-.32,.32])put('raised door stile',.055,.67,.035,x+dx,.46,2.155,linen);
-      for(const y of [.15,.77])put('raised door rail',.68,.055,.035,x,y,2.155,linen);
+      put('flat lacquer cabinet door',.77,.78,.045,x,.46,2.19,charcoal,'cook');
       put('brass handle',.19,.035,.055,x,.72,2.12,gold);
     }
-    put('backsplash', 5.6, .95, .1, 0, 1.45, 2.92, tile);
-    put('worktop', 5.65, .09, .76, 0, .91, 2.53, stone, 'cook');
+    put('backsplash', 5.6, .95, .1, 0, 1.45, 2.92, marble);
+    put('worktop', 5.65, .09, .76, 0, .91, 2.53, marble, 'cook');
     put('cooktop', .9, .04, .57, -1.3, .98, 2.45, dark, 'cook');
     for (const x of [-1.52, -1.08]) {
       put('burner', .31, .017, .32, x, 1.005, 2.44, metal, 'cook');
@@ -55,19 +57,30 @@ export function buildRooms({ scene, box, material, furniture }) {
     put('tap', .045, .34, .048, 1.54, 1.11, 2.72, metal);
     for(let i=0;i<5;i++){
       const x=-2.24+i*1.12;
-      put('upper cabinet',1.06,.68,.34,x,2.35,2.77,ivory);
-      put('upper inset',.87,.51,.025,x,2.35,2.585,linen);
+      put('upper cabinet',1.06,.68,.34,x,2.35,2.77,charcoal);
+      put('upper inset',.87,.51,.025,x,2.35,2.585,charcoal);
       put('upper brass pull',.14,.035,.04,x,2.1,2.55,gold);
     }
-    put('crown molding',5.7,.10,.43,0,2.74,2.77,ivory);
-    put('dining surface', 1.8, .09, 1.12, .85, .74, -.45, stone, 'eat');
-    for (const x of [.12, 1.58]) for (const z of [-.87, -.03]) {
-      put('dining leg', .09, .7, .09, x, .35, z, walnut);
-    }
+    put('crown molding',5.7,.10,.43,0,2.74,2.77,charcoal);
+    put('under cabinet warm light',5.5,.035,.06,0,1.99,2.58,glow);
+    put('toe kick warm light',5.5,.035,.045,0,.075,2.17,glow);
+    put('extractor chimney',.48,.62,.32,-1.3,2.39,2.69,dark);
+    put('extractor hood',1.02,.10,.55,-1.3,2.05,2.51,dark);
+    put('stainless fridge',.86,2.05,.69,3.48,1.025,2.55,metal);
+    put('fridge door seam',.82,.018,.025,3.48,.65,2.19,dark);
+    put('fridge handle',.045,.62,.06,3.19,1.36,2.15,gold);
+    block(2.95,4.02,1.95,3.05);
+    put('dining surface', 1.8, .09, 1.12, .85, .74, -.45, marble, 'eat');
+    put('waterfall island left',.12,.72,1.12,.01,.36,-.45,marble);
+    put('waterfall island right',.12,.72,1.12,1.69,.36,-.45,marble);
+    put('island recessed panel',1.55,.56,.08,.85,.35,-.84,charcoal);
+    put('island warm light',1.55,.035,.04,.85,.63,-.78,glow);
     for (const x of [.35, 1.35]) {
       put('chair cushion', .5, .12, .54, x, .42, .47, plum, 'eat');
-      put('chair back', .5, .54, .08, x, .63, .74, walnut, 'eat');
+      put('chair back', .5, .54, .08, x, .63, .74, plum, 'eat');
     }
+    for(const x of [.35,1.35])for(const dx of [-.18,.18])for(const dz of [-.18,.18])
+      put('slim brass chair leg',.035,.36,.035,x+dx,.18,.47+dz,gold);
     block(-3, 3, 1.9, 3.1);
     block(-.28, 1.98, -1.26, .11);
     block(-.02, 1.72, .16, .93);

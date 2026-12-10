@@ -552,6 +552,24 @@ async function start() {
       const p=a.handPosition('Left'),q=b.handPosition('Right');
       if(p&&q){const target=B.Vector3.Lerp(p,q,.5);a.reachHand('Left',target);b.reachHand('Right',target);}
     }
+    if(actors.length===2 && dance?.ready.size===2){
+      const romantic=['hug','forehead','slow','slowPartner','dance','dancePartner'];
+      if(actors.every(a=>romantic.includes(a.state))){
+        const envelope=dance.duration?Math.min(1,dance.elapsed/.5,Math.max(0,(dance.duration-dance.elapsed)/.5)):1;
+        for(let i=0;i<2;i++){
+          const a=actors[i],b=actors[1-i];
+          for(const side of ['Left','Right']){
+            const opposite=side==='Left'?'Right':'Left';
+            const shoulder=b.rig.jointPosition(opposite+'Arm');
+            const torso=b.rig.jointPosition('Spine2');
+            if(shoulder&&torso){
+              const target=B.Vector3.Lerp(shoulder,torso,.38);
+              a.rig.reachHand(side,target,.55*envelope);
+            }
+          }
+        }
+      }
+    }
     if (cameraMove) {
       const delta = Math.min(1, seconds * 5);
       camera.alpha += (cameraMove.alpha - camera.alpha) * delta;

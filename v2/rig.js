@@ -128,9 +128,9 @@ function cuddle(phase, side) {
   const inwardElbow = side > 0 ? 'LeftForeArm' : 'RightForeArm';
   pose.joints.Spine = at(4, side * 6, -side * 9);
   pose.joints.Spine2 = at(0, 0, -side * 6);
-  pose.joints.Head = at(-2, side * 12, -side * 9);
-  pose.joints[inwardArm] = at(-14, side * 5, -side * 12);
-  pose.joints[inwardElbow] = at(-44, 0, side * 12);
+  pose.joints.Head = at(-4, side * 5, -side * 18);
+  pose.joints[inwardArm] = side > 0 ? at(-12, 8, -48) : at(-8, -5, 12);
+  pose.joints[inwardElbow] = side > 0 ? at(-25, 0, -20) : at(-25, 0, 5);
   return pose;
 }
 

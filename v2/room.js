@@ -4,7 +4,7 @@ import { loadActor } from './rig.js?v=dance101';
 import { route } from './navigation.js';
 import { avatarUrls, catUrl } from './avatar-access.js?v=95';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js';
+import { buildRooms } from './rooms.js?v=original103';
 import { createTelevision } from './television.js';
 
 const canvas = document.querySelector('#world');

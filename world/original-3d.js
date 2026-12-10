@@ -13,8 +13,15 @@ const ACTION_MAP = {
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = src; s.onload = resolve; s.onerror = reject; document.head.append(s);
+    const script = document.createElement('script');
+    const timeout = setTimeout(() => {
+      script.remove();
+      reject(new Error('The 3D engine took too long to download.'));
+    }, 12000);
+    script.src = src;
+    script.onload = () => { clearTimeout(timeout); resolve(); };
+    script.onerror = () => { clearTimeout(timeout); reject(new Error('The 3D engine could not download.')); };
+    document.head.append(script);
   });
 }
 
@@ -45,8 +52,8 @@ export async function mountOriginal3D(stage, context, state, starters) {
 
   const host = document.createElement('div');
   host.className = 'lq3d-host';
-  host.style.cssText = 'position:relative;width:100%;height:100%;min-height:320px';
-  host.innerHTML = CONTROLS + '<canvas style="width:100%;height:100%;display:block;touch-action:none"></canvas><p class="lq3d-status" role="status"></p>';
+  host.style.cssText = 'position:absolute;inset:0;z-index:2';
+  host.innerHTML = CONTROLS + '<canvas style="width:100%;height:100%;display:block;touch-action:none"></canvas><p class="lq3d-status" role="status">Loading the 3D room…</p>';
   const style = document.createElement('style');
   style.textContent = '.lq3d-light{position:absolute;top:8px;right:8px;font:12px system-ui;color:#fff;background:#2b1d2fcc;border:1px solid #7d5a72;border-radius:8px;padding:4px 6px}' +
     '.lq3d-status{position:absolute;left:8px;bottom:6px;right:8px;margin:0;font:12px system-ui;color:#f4d6e4;text-shadow:0 1px 3px #000;pointer-events:none}.lq3d-hidden{display:none}';
@@ -55,16 +62,18 @@ export async function mountOriginal3D(stage, context, state, starters) {
   const canvas = host.querySelector('canvas');
   const status = host.querySelector('.lq3d-status');
 
-  const { mountHome } = await import('../v2/room.js?v=embed1');
   let handle;
+  const selectActor = () => handle.setActive(context.name() === 'Ismail' ? 1 : 0);
   try {
+    const { mountHome } = await import('../v2/room.js?v=switch2');
     handle = await mountHome({ root: host, canvas, status, db: context.db });
+    if (!handle) throw new Error(status.textContent || 'This browser could not start 3D.');
+    selectActor();
   } catch (error) {
+    handle?.dispose();
     host.remove();
     throw error;
   }
-  const selectActor = () => handle.setActive(context.name() === 'Ismail' ? 1 : 0);
-  selectActor();
   const syncRoom = save => {
     const key = ROOM_KEYS[save?.room];
     if (key && handle.roomKey() !== key) handle.changeRoom(key);

@@ -162,6 +162,7 @@ export function addReferenceInterior(B, scene, { box, bronze, walnut }) {
     const image = new Image();
     image.addEventListener('load', () => {
       const ctx = mapped.getContext();
+      if (!ctx) return;
       const totalWidth = crop.reduce((sum, section) => sum + section[1], 0);
       let offset = 0;
       for (const [x, pixels] of crop) {

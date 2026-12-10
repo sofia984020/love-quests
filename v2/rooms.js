@@ -18,7 +18,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   function originalView(name,file,crop,width,height,x,y,z){
     const m=new B.StandardMaterial(name,scene);m.disableLighting=true;m.emissiveColor=B.Color3.White();
     const tex=new B.DynamicTexture(name,{width:1024,height:512},scene,true);m.emissiveTexture=tex;
-    const img=new Image();img.onload=()=>{tex.getContext().drawImage(img,...crop,0,0,1024,512);tex.update();};img.src=new URL('../world/assets/'+file,import.meta.url).href;
+    const img=new Image();img.onload=()=>{if(!tex.getContext())return;tex.getContext().drawImage(img,...crop,0,0,1024,512);tex.update();};img.src=new URL('../world/assets/'+file,import.meta.url).href;
     const p=B.MeshBuilder.CreatePlane(name,{width,height,sideOrientation:B.Mesh.DOUBLESIDE},scene);p.position.set(x,y,z);p.material=m;p.isPickable=false;return p;
   }
 

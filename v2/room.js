@@ -1,10 +1,10 @@
-import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js?v=restore105';
+import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js?v=switch2';
 import { initLighting } from './lighting.js';
 import { loadActor } from './rig.js?v=restore105';
 import { route } from './navigation.js';
-import { avatarUrls, catUrl } from './avatar-access.js?v=95';
+import { avatarUrls, catUrl } from './avatar-access.js?v=switch2';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=original104';
+import { buildRooms } from './rooms.js?v=switch2';
 import { createTelevision } from './television.js';
 
 let root = document;
@@ -676,8 +676,8 @@ async function start(host = {}) {
   });
   // Load decorative assets only after the character downloads finish.
   say('Loading Sofia and Ismail…');
-  try {
-    const urls = await avatarUrls();
+  async function loadCharacters() {
+    const urls = await avatarUrls(host.db);
 
     const loaded = await Promise.allSettled([
       loadActor(B, { scene, name: 'Sofia', url: urls[0], height: 1.59, spawn: V(-2, 0, -.8), shadows }),
@@ -687,12 +687,21 @@ async function start(host = {}) {
       for (const result of loaded) if (result.status === 'fulfilled') result.value.root.dispose();
       throw loaded.find(result => result.status === 'rejected').reason;
     }
-    actors.push(...loaded.map(result => result.value));
+    return loaded.map(result => result.value);
+  }
+  let loadingTimeout;
+  try {
+    const deadline = new Promise((_, reject) => {
+      loadingTimeout = setTimeout(() => reject(new Error('Avatar download timed out')), 35000);
+    });
+    const loaded = await Promise.race([loadCharacters(), deadline]);
+    actors.push(...loaded);
     actors.forEach(actor => { actor.root.rotation.y = Math.PI; });
   } catch (error) {
-    console.error('Avatar load failed', error.name);
-    throw new Error('Avatar loading failed: '+(error?.message||'Unknown error')+'. Reload to retry.');
-  }
+    window.removeEventListener('resize', onResize);
+    engine.dispose();
+    throw new Error('Could not load the private avatars. Check your connection and try again.');
+  } finally { clearTimeout(loadingTimeout); }
   root.querySelectorAll('[data-station]').forEach(button => {
     button.disabled = false;
     button.addEventListener('click', () => {
@@ -713,7 +722,7 @@ async function start(host = {}) {
     });
   });
   say('Tap the floor to move. Select furniture to interact.');
-    (async()=>{try{const url=await catUrl();const asset=await B.SceneLoader.LoadAssetContainerAsync('',url,scene,undefined,'.glb');const model=asset.createRootMesh();const bounds=model.getHierarchyBoundingVectors(true);const size=bounds.max.subtract(bounds.min);const scale=.55/size.y;if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid cat bounds');const old=cat.root.getChildMeshes();asset.addAllToScene();model.parent=cat.root;model.scaling.scaleInPlace(scale);model.position.set(-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,-(bounds.min.z+bounds.max.z)*scale/2);for(const mesh of asset.meshes){mesh.metadata={action:'cat'};if(mesh.getTotalVertices()>0)shadows.addShadowCaster(mesh);}for(const mesh of old)mesh.setEnabled(false);}catch(error){console.warn('Custom cat unavailable',error);}})();
+    (async()=>{try{const url=await catUrl(host.db);const asset=await B.SceneLoader.LoadAssetContainerAsync('',url,scene,undefined,'.glb');const model=asset.createRootMesh();const bounds=model.getHierarchyBoundingVectors(true);const size=bounds.max.subtract(bounds.min);const scale=.55/size.y;if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid cat bounds');const old=cat.root.getChildMeshes();asset.addAllToScene();model.parent=cat.root;model.scaling.scaleInPlace(scale);model.position.set(-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,-(bounds.min.z+bounds.max.z)*scale/2);for(const mesh of asset.meshes){mesh.metadata={action:'cat'};if(mesh.getTotalVertices()>0)shadows.addShadowCaster(mesh);}for(const mesh of old)mesh.setEnabled(false);}catch(error){console.warn('Custom cat unavailable',error);}})();
   // Original Little World burgundy velvet sofa, not the unrelated Victorian import.
   // Defer secondary room assets until the initial scene is responsive.
   setTimeout(()=>void upgradeDiningChairs(),2500);

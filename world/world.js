@@ -1,4 +1,4 @@
-import {mountOriginal3D} from './original-3d.js?v=embed1';
+import {mountOriginal3D} from './original-3d.js?v=switch2';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -115,12 +115,50 @@ export function mountWorld(root, context) {
   let lastIdentity = "";
   let television;
   let visible = false;
-  let view3d, pending3d=false;
-  async function toggle3d(){
-    if(pending3d)return;
-    if(view3d){view3d.dispose();view3d=null;stage.querySelectorAll('canvas').forEach(c=>c.style.display='');game?.loop.wake();return;}
-    pending3d=true;const previous=[...stage.querySelectorAll('canvas')];
-    try{const view=await mountOriginal3D(stage,context,state,starterFurniture);if(!visible){view.dispose();return;}view3d=view;previous.forEach(c=>c.style.display='none');game?.loop.sleep();status('3D preview · drag to orbit, pinch to zoom.');}catch(e){status('3D unavailable: '+e.message);}finally{pending3d=false;}
+  let view3d;
+  let pending3d = false;
+  function updateSwitch() {
+    const toggle = tools.querySelector('[data-renderer-switch]');
+    if (!toggle) return;
+    toggle.disabled = pending3d;
+    toggle.textContent = pending3d ? 'Loading 3D…' : view3d ? 'Switch to 2D' : 'Switch to 3D';
+    toggle.setAttribute('aria-pressed', String(Boolean(view3d)));
+  }
+
+  async function toggle3d() {
+    if (pending3d) return;
+    if (view3d) {
+      view3d.dispose();
+      view3d = null;
+      stage.querySelectorAll('canvas').forEach(canvas => { canvas.style.display = ''; });
+      game?.loop.wake();
+      updateSwitch();
+      status('2D view. Tap the floor to walk.');
+      return;
+    }
+    if (!['Living room', 'Kitchen', 'Bedroom', 'Bathroom', 'Balcony'].includes(state?.room)) {
+      status('This location is available in 2D.');
+      return;
+    }
+    pending3d = true;
+    updateSwitch();
+    status('Loading the 3D room and both avatars…');
+    const previous = [...stage.querySelectorAll('canvas')];
+    const token = open.token;
+    try {
+      const view = await mountOriginal3D(stage, context, state, starterFurniture);
+      if (!visible || open.token !== token) { view.dispose(); return; }
+      view3d = view;
+      view3d.refresh(state);
+      previous.forEach(canvas => { canvas.style.display = 'none'; });
+      game?.loop.sleep();
+      status('3D view. Drag to rotate or pinch to zoom.');
+    } catch (error) {
+      status('3D unavailable: ' + error.message + ' The 2D room is still available.');
+    } finally {
+      pending3d = false;
+      updateSwitch();
+    }
   }
 
   const radio = roomRadio();
@@ -307,7 +345,8 @@ export function mountWorld(root, context) {
       }
     }
     tools.replaceChildren();
-    button(tools,'Switch 2D / 3D',toggle3d);
+    button(tools, 'Switch to 3D', toggle3d).dataset.rendererSwitch = '';
+    updateSwitch();
     view3d?.refresh(state);
     for (const name of ["Wardrobe", "Furniture", "Cat"])
       button(

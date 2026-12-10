@@ -119,6 +119,7 @@ async function start() {
   const soft = (name, dims, position, surface, radius) =>
     roundedFurniture(B, scene, name, dims, position, surface, radius);
   let seatTop = .46;
+  let seatDepth = 2.15;
   const sofaFallbackStart = scene.meshes.length;
   furniture('sit', soft('sofa base', [3.24, .27, 1.04], [0, .24, 2.2], bouclé, .11));
   furniture('sit', soft('sofa back', [3.24, .72, .24], [0, .62, 2.68], bouclé, .11));
@@ -145,6 +146,7 @@ async function start() {
       const scale = 3.24 / size.x;
       // Imported sofa cushion is substantially higher than the fallback.
       seatTop = .94;
+      seatDepth = 1.65;
       root.scaling.setAll(scale);
       root.rotation.y = Math.PI;
       root.position.set((bounds.min.x+bounds.max.x)*scale/2, -bounds.min.y*scale, 2.2+(bounds.min.z+bounds.max.z)*scale/2);
@@ -539,12 +541,12 @@ async function start() {
       if (actor.seating) {
         const transition = actor.seating;
         transition.elapsed += seconds;
-        const turn = Math.min(1, transition.elapsed / .24);
-        const slide = Math.min(1, Math.max(0, (transition.elapsed - .17) / .34));
+        const turn = Math.min(1, transition.elapsed / .36);
+        const slide = Math.min(1, Math.max(0, (transition.elapsed - .24) / .65));
         actor.root.rotation.y = transition.yaw + (Math.PI - transition.yaw) * turn;
-        actor.root.position.z = slide === 1 ? 1.65 : 1.35 + .30 * slide * slide * (3 - 2 * slide);
+        actor.root.position.z = 1.35 + (seatDepth - 1.35) * slide * slide * (3 - 2 * slide);
         actor.state = slide > .2 ? transition.clip : 'idle';
-        if (slide <= .2) seatOffset = 0;
+        seatOffset *= slide * slide * (3 - 2 * slide);
         if (slide === 1) {
           actor.seating = null;
           finishSeating(transition.mode, transition.activity);
@@ -564,7 +566,7 @@ async function start() {
         const ease=t*t*(3-2*t);
         actors.forEach((a,i)=>{a.root.position.x=(i===0?-1:1)*(.32-.13*ease);});
       }
-      const romantic=['hug','forehead','slow','slowPartner','dance','dancePartner'];
+      const romantic=['hug','forehead','slow','slowPartner'];
       if(actors.every(a=>romantic.includes(a.state))){
         const envelope=dance.duration?Math.min(1,dance.elapsed/.5,Math.max(0,(dance.duration-dance.elapsed)/.5)):1;
         for(let i=0;i<2;i++){
@@ -575,13 +577,15 @@ async function start() {
             const torso=b.rig.jointPosition('Spine2');
             if(shoulder&&torso){
               const hugging=a.state==='hug'&&b.state==='hug';
+              const kissing=actors.some(person=>person.state==='forehead');
               const target=B.Vector3.Lerp(shoulder,torso,hugging?.62:.38);
               if(hugging){
                 const back=B.Vector3.TransformNormal(new B.Vector3(0,0,-1),b.root.getWorldMatrix()).normalize();
                 target.addInPlace(back.scale(.13));
                 target.y-=a.name==='Sofia'?.12:.22;
               }
-              a.rig.reachHand(side,target,(hugging?.95:.55)*envelope);
+              if(kissing){target.y-=.15;}
+              a.rig.reachHand(side,target,(hugging?.95:kissing?.4:.55)*envelope);
             }
           }
         }

@@ -27,6 +27,20 @@
     button:disabled { opacity: .5; }
     #arcade:not([hidden]) { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
     :focus-visible { outline: 2px solid #ffda9b; outline-offset: 3px; }
+      .panel-toggle { display:none; }
+    @media (max-width: 700px) {
+      header, aside { padding: 8px 10px; border-radius: 12px; background: #191421e8; }
+      header { right: 12px; width:auto; }
+      h1 { font-size: 20px; }
+      header p { font-size: 12px; }
+      .panel-toggle { display:inline-flex; align-items:center; min-height:36px; }
+      header:not(.expanded) nav, header:not(.expanded) .lighting { display:none; }
+      aside:not(.expanded) .controls { display:none; }
+      aside { width: calc(100% - 24px); }
+      aside.expanded .controls { max-height: 30dvh; overflow:auto; margin-top:8px; }
+      .controls button, nav button { font-size:13px; min-height:40px; padding:5px 9px; }
+      .panel-toggle { width:100%; justify-content:center; }
+    }
   </style>
 </head>
 <body>
@@ -34,7 +48,8 @@
   <header>
     <a href="../">LoveQuests</a>
     <h1 id="room-title">Oceanview Living Room</h1>
-    <nav aria-label="Rooms">
+    <button class="panel-toggle" aria-expanded="false" aria-controls="room-options">Rooms &amp; lighting</button>
+    <nav id="room-options" aria-label="Rooms">
       <button data-room="living" disabled aria-pressed="true">Living room</button>
       <button data-room="kitchen" disabled aria-pressed="false">Kitchen</button>
       <button data-room="bedroom" disabled aria-pressed="false">Bedroom</button>
@@ -59,7 +74,8 @@
     </div>
   </header>
   <aside aria-label="Living room controls">
-    <div class="controls">
+    <button class="panel-toggle" aria-expanded="false" aria-controls="activity-options">Activities</button>
+    <div class="controls" id="activity-options">
       <button data-character="0" aria-pressed="true" disabled>Sofia</button>
       <button data-character="1" aria-pressed="false" disabled>Ismail</button>
       <button data-action="sit" disabled>Sit together</button>
@@ -96,5 +112,14 @@
   <script defer src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js"></script>
   <script type="module" src="./room.js"></script>
+  <script>
+    document.querySelectorAll('.panel-toggle').forEach(button => {
+      button.addEventListener('click', () => {
+        const panel = button.parentElement;
+        const expanded = panel.classList.toggle('expanded');
+        button.setAttribute('aria-expanded', String(expanded));
+      });
+    });
+  </script>
 </body>
 </html>

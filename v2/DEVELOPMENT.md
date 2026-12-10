@@ -22,7 +22,8 @@ The development branch is `lovequests-2.0`. GitHub Pages production is outside t
 - [x] Add synchronized skeletal hug, forehead-kiss, slow-dance, hand-holding and sofa cuddle sequences in the living room.
 - [ ] Refine hand and face contact, foot placement and bed transitions. Add kissing, carrying, swimming and driving.
 - [x] Add switchable kitchen, bedroom, bathroom and balcony scenes with selectable furniture, navigation, meal preparation, sleep and seating.
-- [ ] Replace block furniture with polished, textured models and add physical door transitions, garden, pool, barbecue area and garage.
+- [x] Add rounded living room upholstery, textured oak and stone, a woven rug, architectural accents and an original dusk coastline backdrop.
+- [ ] Replace remaining block furniture with polished, textured models and add physical door transitions, garden, pool, barbecue area and garage.
 - [x] Add an automatic day/night cycle with daylight, sunset and night presets, moving sunlight and warm evening lamps.
 - [x] Add three selectable kitchen recipes and an interactive coffee machine.
 - [ ] Add paired meals, drink animations, movies, gifts, anniversaries and daily couple challenges.

@@ -1,3 +1,4 @@
+import { roundedFurniture, finishSurfaces, addOceanView } from './interior-art.js';
 import { initLighting } from './lighting.js';
 import { loadActor } from './rig.js';
 import { route } from './navigation.js';
@@ -34,7 +35,8 @@ async function start() {
   scene.useRightHandedSystem = true;
   scene.clearColor = new B.Color4(.62, .45, .54, 1);
   const V = (x, y, z) => new B.Vector3(x, y, z);
-  const camera = new B.ArcRotateCamera('camera', -1.11, 1.06, 12.2, V(0, .7, 0), scene);
+  const overview = { alpha: -1.30, beta: 1.17, radius: 11.8, target: V(0, .91, 0) };
+  const camera = new B.ArcRotateCamera('camera', overview.alpha, overview.beta, overview.radius, overview.target.clone(), scene);
   camera.attachControl(canvas, true);
   camera.lowerRadiusLimit = 5;
   camera.upperRadiusLimit = 17;
@@ -51,9 +53,10 @@ async function start() {
   const shadows = new B.ShadowGenerator(reducedGraphics ? 512 : 1024, sun);
   if (reducedGraphics) shadows.usePoissonSampling = true;
   else {
-    shadows.useBlurExponentialShadowMap = true;
-    shadows.blurKernel = 20;
+    shadows.usePercentageCloserFiltering = true;
   }
+  shadows.bias = .0015;
+  shadows.normalBias = .025;
   const material = (name, color, roughness = .8, metallic = 0) => {
     const mat = new B.PBRMaterial(name, scene);
     mat.albedoColor = B.Color3.FromHexString(color);
@@ -72,7 +75,9 @@ async function start() {
   glass.alpha = .14;
   const bezel = material('TV bezel', '#171721', .42);
   const screen = material('TV screen', '#191725', .26);
-  const sea = material('Atlantic', '#446D8B', .35);
+  const sea = material('Atlantic', '#446D8B', 1);
+  const marble = material('warm polished stone', '#DDC6A9', .54);
+  finishSurfaces(B, scene, oak, bouclé, slate, marble);
   const updateLighting = initLighting({ B, scene, ambient, sun, sea,
     selector: document.querySelector('#lighting'), clock: document.querySelector('#house-clock') });
   const box = (name, width, height, depth, x, y, z, mat) => {
@@ -85,15 +90,18 @@ async function start() {
   };
   const floor = box('floor', 9, .16, 7, 0, -.081, 0, oak);
   floor.isPickable = true;
-  for (let i = 0; i < 22; i++) {
-    box('oak plank seam', 9, .002, .012, 0, .001, -3.4 + i * .315, walnut);
-  }
   box('side wall', .13, 3, 7, -4.5, 1.5, 0, plaster);
+  box('walnut wall panel', .045, 2.95, 2.7, -4.414, 1.49, 1.76, walnut);
+  for (let i = 0; i < 11; i++) box('wall slat', .055, 2.88, .052, -4.378, 1.49, .54 + i * .24, oak);
+  box('gallery frame', .09, .99, 1.32, -4.38, 1.72, -.72, bronze);
+  box('gallery mat', .02, .91, 1.24, -4.324, 1.72, -.72, walnut);
+  box('gallery print', .018, .67, .97, -4.308, 1.72, -.72, pillow);
+  box('skirting board', .085, .14, 6.95, -4.41, .07, 0, bronze);
   box('window sill', 9, .17, .2, 0, .085, 3.5, bronze);
   box('window header', 9, .15, .2, 0, 3, 3.5, bronze);
   box('glazing', 9, 2.85, .02, 0, 1.52, 3.52, glass);
   for (const x of [-4.45, -2.22, 0, 2.22, 4.45]) box('mullion', .06, 2.9, .12, x, 1.54, 3.5, bronze);
-  const ocean = box('ocean', 500, .12, 500, 0, -4, 255, sea);
+  const ocean = addOceanView(B, scene);
   box('rug', 5.2, .023, 4, 0, .012, .25, slate).isPickable = true;
   const furniture = (action, mesh) => {
     mesh.metadata = { action };
@@ -101,20 +109,41 @@ async function start() {
     shadows.addShadowCaster(mesh);
     return mesh;
   };
+  const soft = (name, dims, position, surface, radius) =>
+    roundedFurniture(B, scene, name, dims, position, surface, radius);
   const seatTop = .46;
-  furniture('sit', box('sofa base', 3.24, .27, 1.04, 0, .24, 2.2, bouclé));
-  furniture('sit', box('sofa back', 3.24, .72, .24, 0, .62, 2.68, bouclé));
+  furniture('sit', soft('sofa base', [3.24, .27, 1.04], [0, .24, 2.2], bouclé, .11));
+  furniture('sit', soft('sofa back', [3.24, .72, .24], [0, .62, 2.68], bouclé, .11));
   for (const x of [-.64, .64]) {
-    furniture('sit', box('sofa cushion', 1.25, .085, .94, x, seatTop - .0425, 2.15, bouclé));
-    const cushion = furniture('sit', box('throw cushion', .35, .33, .16, x * 1.75, .65, 2.47, pillow));
+    furniture('sit', soft('sofa cushion', [1.25, .12, .96], [x, seatTop - .06, 2.15], bouclé, .055));
+    const cushion = furniture('sit', soft('throw cushion', [.37, .35, .16], [x * 1.75, .65, 2.47], pillow, .072));
     cushion.rotation.z = x < 0 ? -.22 : .22;
   }
   for (const x of [-1.48, 1.48]) {
-    furniture('sit', box('sofa arm', .23, .39, 1.08, x, .46, 2.2, bouclé));
+    furniture('sit', soft('sofa arm', [.23, .39, 1.08], [x, .46, 2.2], bouclé, .105));
     for (const z of [1.83, 2.54]) box('sofa leg', .075, .11, .075, x, .055, z, bronze);
   }
-  shadows.addShadowCaster(box('coffee table', 1.72, .09, .72, 0, .43, .06, walnut));
+  shadows.addShadowCaster(soft('coffee table', [1.72, .09, .72], [0, .43, .06], marble, .043));
   for (const x of [-.71, .71]) for (const z of [-.21, .33]) box('table leg', .06, .39, .06, x, .2, z, bronze);
+  box('coffee table book', .28, .065, .2, -.36, .51, .03, pillow).rotation.y = .16;
+  box('coffee table book pages', .265, .04, .186, -.36, .51, .03, plaster).rotation.y = .16;
+  const ceramics = material('glazed forest ceramic', '#497568', .26);
+  const foliage = material('rubber plant leaves', '#547150', .68);
+  for (const [x, z] of [[-3.37, 2.58], [3.45, 2.44]]) {
+    const pot = B.MeshBuilder.CreateCylinder('floor planter', {
+      diameterTop: .48, diameterBottom: .34, height: .46, tessellation: 16
+    }, scene);
+    pot.position.set(x, .23, z); pot.material = ceramics; pot.isPickable = false;
+    shadows.addShadowCaster(pot);
+    for (let i = 0; i < 7; i++) {
+      const angle = i * 2.4;
+      const leaf = B.MeshBuilder.CreateSphere('rubber plant leaf', { segments: 8 }, scene);
+      leaf.scaling.set(.29, .055, .51);
+      leaf.rotation.set(.52, angle, .29);
+      leaf.position.set(x + Math.cos(angle) * .25, .64 + i * .069, z + Math.sin(angle) * .22);
+      leaf.material = foliage; leaf.isPickable = false;
+    }
+  }
   furniture('tv', box('media console', 2.9, .48, .51, 0, .28, -2.82, walnut));
   furniture('tv', box('TV frame', 2.28, 1.25, .08, 0, 1.19, -2.86, bezel));
   furniture('tv', box('TV display', 2.19, 1.15, .015, 0, 1.2, -2.81, screen));
@@ -122,6 +151,8 @@ async function start() {
   box('game console centre', .058, .36, .249, 1.3, .71, -2.72, bezel);
 
   const livingObstacles = [
+    { minX: -3.83, maxX: -2.91, minZ: 2.12, maxZ: 3.04 },
+    { minX: 2.99, maxX: 3.91, minZ: 1.98, maxZ: 2.90 },
     { minX: -1.79, maxX: 1.79, minZ: 1.47, maxZ: 2.98 },
     { minX: -1.05, maxX: 1.05, minZ: -.5, maxZ: .64 },
     { minX: -1.65, maxX: 1.65, minZ: -3.1, maxZ: -2.38 }
@@ -149,7 +180,7 @@ async function start() {
     television.setMode(mode);
     if (mode !== 'off' || wasWatching) {
       cameraMove = mode === 'off'
-        ? { alpha: -1.11, beta: 1.06, radius: 12.2, target: V(0, .7, 0) }
+        ? overview
         : { alpha: 1.16, beta: 1.30, radius: 5.4, target: V(0, 1.05, -2.8) };
     }
   };
@@ -476,6 +507,7 @@ async function start() {
       throw loaded.find(result => result.status === 'rejected').reason;
     }
     actors.push(...loaded.map(result => result.value));
+    actors.forEach(actor => { actor.root.rotation.y = Math.PI; });
   } catch (error) {
     console.error('Avatar load failed', error.name);
     throw new Error('Could not load both rigged avatars. Check the model files and reload.');

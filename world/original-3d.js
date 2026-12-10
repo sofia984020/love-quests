@@ -65,7 +65,7 @@ export async function mountOriginal3D(stage, context, state, starters) {
   let handle;
   const selectActor = () => handle.setActive(context.name() === 'Ismail' ? 1 : 0);
   try {
-    const { mountHome } = await import('../v2/room.js?v=switch2');
+    const { mountHome } = await import('../v2/room.js?v=couple4');
     handle = await mountHome({ root: host, canvas, status, db: context.db });
     if (!handle) throw new Error(status.textContent || 'This browser could not start 3D.');
     selectActor();

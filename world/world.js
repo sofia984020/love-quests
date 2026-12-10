@@ -1,4 +1,4 @@
-import {mountOriginal3D} from './original-3d.js?v=switch2';
+import {mountOriginal3D} from './original-3d.js?v=couple4';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -133,6 +133,7 @@ export function mountWorld(root, context) {
       stage.querySelectorAll('canvas').forEach(canvas => { canvas.style.display = ''; });
       game?.loop.wake();
       updateSwitch();
+      renderInteractions();
       status('2D view. Tap the floor to walk.');
       return;
     }
@@ -150,6 +151,7 @@ export function mountWorld(root, context) {
       if (!visible || open.token !== token) { view.dispose(); return; }
       view3d = view;
       view3d.refresh(state);
+      renderInteractions();
       previous.forEach(canvas => { canvas.style.display = 'none'; });
       game?.loop.sleep();
       status('3D view. Drag to rotate or pinch to zoom.');
@@ -265,6 +267,23 @@ export function mountWorld(root, context) {
         render();
         status("Placement canceled.");
       });
+      return;
+    }
+    if (view3d) {
+      const actions = [
+        ['Hug', 'hug'], ['Dance', 'dance'], ['Slow dance', 'slow'],
+        ['Hold hands', 'hold'], ['Forehead kiss', 'forehead']
+      ];
+      if (state.room === 'Living room') actions.push(['Cuddle', 'cuddle']);
+      for (const [label, action] of actions)
+        button(interactions, label, () => view3d?.action(action));
+      button(interactions, 'Stop activity', () => view3d?.action('stand'));
+      if (state.room === 'Bedroom') button(interactions, 'Sleep', () => view3d?.action('sleep'));
+      if (state.room === 'Kitchen') button(interactions, 'Cook dinner', cookDinner);
+      if (context.openPenalties && (state.room === 'Beach' ||
+          scene.props.some(({ item }) => item.name === 'PlayStation setup'))) {
+        button(interactions, 'Penalty Showdown', context.openPenalties);
+      }
       return;
     }
     if (scene.activity) {

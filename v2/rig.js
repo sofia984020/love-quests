@@ -75,10 +75,12 @@ function sleep(phase) {
 }
 
 function embrace(phase, forehead) {
-  const weight = Math.min(1, Math.sin(Math.PI * phase) * 3);
-  return { height: -.008 * weight, joints: {
+  const approach = Math.max(0, Math.min(1, phase / .22, (1 - phase) / .24));
+  const weight = approach * approach * (3 - 2 * approach);
+  const breath = Math.sin(phase * Math.PI * 2) * weight;
+  return { height: -.008 * weight + breath * .004, joints: {
     ...armsDown, Spine: at((forehead?12:5) * weight), Spine2: at((forehead?15:6) * weight),
-    Head: at((forehead ? 30 : -3) * weight, (forehead ? -8 : -13) * weight),
+    Head: at((forehead ? 30 : -3) * weight + breath, (forehead ? -8 : -13) * weight),
     LeftArm: at(-55 * weight, 15 * weight, -23 + 15 * weight),
     RightArm: at(-53 * weight, -16 * weight, 23 - 15 * weight),
     LeftForeArm: at(-7 - 45 * weight, 0, -25 * weight),
@@ -88,9 +90,11 @@ function embrace(phase, forehead) {
 
 function slowDance(phase, other) {
   const sway = Math.sin(phase * Math.PI * 2) * (other ? -1 : 1);
-  return { height: -.014, sway: sway * .018, joints: {
+  const transfer = Math.abs(sway);
+  return { height: -.016 + transfer * .011, sway: sway * .026, joints: {
     ...armsDown, Hips: at(0, 4 * sway, 2 * sway),
-    Spine: at(4, -3 * sway, -2 * sway), Head: at(-2, 5 * sway, 2 * sway),
+    Spine: at(4, -3 * sway, -3 * sway), Spine2: at(0, 3 * sway, sway),
+    Head: at(-2 - transfer, 4 * sway, 2 * sway),
     LeftArm: at(-34, 8, -3 + 3 * sway), RightArm: at(-34, -8, 3 + 3 * sway),
     LeftForeArm: at(-43, 0, -19), RightForeArm: at(-43, 0, 19),
     LeftUpLeg: at(-4, 0, -3 * sway), RightUpLeg: at(-4, 0, -3 * sway),

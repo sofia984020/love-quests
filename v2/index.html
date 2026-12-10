@@ -1,1 +1,93 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LoveQuests 2.0 Lab</title><style>body{margin:0;background:#171923;color:white;font:15px system-ui}canvas{width:100%;height:100dvh;touch-action:none;display:block}aside{position:absolute;top:12px;left:12px;background:#202333e8;padding:12px;border-radius:12px;max-width:85%}button{padding:10px;margin:3px;border:0;border-radius:8px}small{display:block}</style></head><body><canvas id="world"></canvas><aside><strong>LoveQuests 2.0 • Living room lab</strong><small id="status">Loading engine…</small><button id="sit">Sit / stand</button><button id="outfit">Change outfit</button><button id="dance">Dance</button></aside><script type="module" src="./room.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Living Room · LoveQuests</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #171520; color: #fff8f0; font: 15px system-ui, sans-serif; }
+    canvas { display: block; width: 100%; height: 100dvh; touch-action: none; }
+    header, aside { position: absolute; z-index: 1; background: #191421ec; border: 1px solid #705459; border-radius: 16px; padding: 12px 16px; }
+    header { top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; width: fit-content; max-width: calc(100% - 24px); }
+    nav { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+    [hidden] { display: none !important; }
+    h1 { margin: 2px 0; font: 600 clamp(24px, 5vw, 34px) Georgia, serif; }
+    p { margin: 6px 0 0; color: #e4cfd6; }
+    a { color: #ffc89d; }
+    aside { bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); }
+    .lighting { margin-top: 6px; display: flex; gap: 8px; align-items: center; font-size: 13px; }
+    select { font: inherit; color: inherit; background: #332534; border: 1px solid #85636e; border-radius: 6px; padding: 5px; }
+    .lighting output { font-variant-numeric: tabular-nums; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; }
+    button { min-height: 44px; border: 1px solid #85636e; background: #332534; color: inherit; border-radius: 9px; padding: 6px 12px; font: inherit; }
+    button[aria-pressed="true"] { color: #241620; background: #ffc89d; }
+    button:disabled { opacity: .5; }
+    #arcade:not([hidden]) { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    :focus-visible { outline: 2px solid #ffda9b; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <canvas id="world" aria-label="Interactive 3D living room"></canvas>
+  <header>
+    <a href="../">LoveQuests</a>
+    <h1 id="room-title">Oceanview Living Room</h1>
+    <nav aria-label="Rooms">
+      <button data-room="living" disabled aria-pressed="true">Living room</button>
+      <button data-room="kitchen" disabled aria-pressed="false">Kitchen</button>
+      <button data-room="bedroom" disabled aria-pressed="false">Bedroom</button>
+      <button data-room="bathroom" disabled aria-pressed="false">Bathroom</button>
+      <button data-room="balcony" disabled aria-pressed="false">Balcony</button>
+    </nav>
+    <div class="lighting">
+      <label for="lighting">Lighting</label>
+      <select id="lighting">
+        <option value="auto">Day and night cycle</option>
+        <option value="day">Daylight</option>
+        <option value="sunset">Sunset</option>
+        <option value="night">Night</option>
+      </select>
+      <output id="house-clock" aria-label="In-game time"></output>
+    </div>
+    <p id="status" role="status">Loading the living room…</p>
+  </header>
+  <aside aria-label="Living room controls">
+    <div class="controls">
+      <button data-character="0" aria-pressed="true" disabled>Sofia</button>
+      <button data-character="1" aria-pressed="false" disabled>Ismail</button>
+      <button data-action="sit" disabled>Sit together</button>
+      <button data-action="tv" disabled>Watch TV</button>
+      <button data-action="play" disabled>Play console</button>
+      <button data-station="cook" hidden>Cook</button>
+      <select id="recipe" aria-label="Recipe" hidden>
+        <option value="breakfast">Strawberry toast</option>
+        <option value="lunch">Garden salad</option>
+        <option value="dinner">Tomato pasta</option>
+      </select>
+      <button data-station="coffee" hidden>Brew coffee</button>
+      <button data-station="eat" hidden>Eat</button>
+      <button data-station="sleep" hidden>Sleep</button>
+      <button data-station="unwind" hidden>Unwind</button>
+      <button data-station="view" hidden>Relax</button>
+      <button data-action="stand" disabled>Stand up</button>
+      <button data-action="wave" disabled>Wave</button>
+      <button data-action="dance" disabled>Dance</button>
+      <button data-action="slow" disabled>Slow dance</button>
+      <button data-action="hug" disabled>Hug</button>
+      <button data-action="forehead" disabled>Forehead kiss</button>
+      <button data-action="hold" disabled>Hold hands</button>
+      <button data-action="cuddle" disabled>Cuddle</button>
+      <button data-action="cat" disabled>Pet the cat</button>
+      <button data-action="run" aria-pressed="false" disabled>Run</button>
+    </div>
+    <div id="arcade" hidden aria-label="Paddle Rally">
+      <button data-direction="-1" aria-label="Move paddle up">Up</button>
+      <output id="arcade-score" aria-label="Paddle Rally score">0 – 0</output>
+      <button data-direction="1" aria-label="Move paddle down">Down</button>
+    </div>
+  </aside>
+  <script defer src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js"></script>
+  <script type="module" src="./room.js"></script>
+</body>
+</html>

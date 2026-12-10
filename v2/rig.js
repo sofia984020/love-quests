@@ -1,0 +1,254 @@
+// Original in-place clips in glTF world axes: +Y up, +Z forward.
+// Angles are degrees. Each rig converts these deltas into its own bind axes.
+const at = (x = 0, y = 0, z = 0) => ({ x, y, z });
+const armsDown = {
+  LeftArm: at(1, 0, -23), RightArm: at(1, 0, 23),
+  LeftForeArm: at(-7, 0, -5), RightForeArm: at(-7, 0, 5)
+};
+
+function idle(phase) {
+  const breath = Math.sin(phase * Math.PI * 2);
+  return { height: breath * .003, joints: {
+    ...armsDown, Spine2: at(breath * 1.2), Head: at(breath * .8, breath * 2)
+  }};
+}
+
+function locomotion(phase, running) {
+  const angle = phase * Math.PI * 2;
+  const swing = Math.sin(angle);
+  const stride = running ? 38 : 25;
+  const knee = running ? 58 : 34;
+  return { height: Math.abs(Math.cos(angle)) * (running ? .045 : .022), joints: {
+    ...armsDown, Spine: at(running ? 12 : 3, -swing * 5), Spine2: at(0, swing * 4),
+    LeftUpLeg: at(swing * stride), RightUpLeg: at(-swing * stride),
+    LeftLeg: at(Math.max(0, swing) * knee), RightLeg: at(Math.max(0, -swing) * knee),
+    LeftFoot: at(-swing * 9), RightFoot: at(swing * 9),
+    LeftArm: at(-swing * stride * .65, 0, -18), RightArm: at(swing * stride * .65, 0, 18),
+    LeftForeArm: at(running ? -65 : -13), RightForeArm: at(running ? -65 : -13)
+  }};
+}
+
+function seated(phase, playing) {
+  return { height: 0, joints: {
+    ...armsDown, LeftUpLeg: at(-86), RightUpLeg: at(-86),
+    LeftLeg: at(92), RightLeg: at(92), LeftFoot: at(-6), RightFoot: at(-6),
+    Spine: at(playing ? 9 : 4), Head: at(playing ? 6 : -3, Math.sin(phase * Math.PI * 2) * 2),
+    LeftArm: at(-10, 0, -19), RightArm: at(-10, 0, 19),
+    LeftForeArm: at(playing ? -65 : -43, 0, -10),
+    RightForeArm: at((playing ? -65 : -43) + Math.sin(phase * Math.PI * 2) * 4, 0, 10)
+  }};
+}
+
+function wave(phase) {
+  const swing = Math.sin(phase * Math.PI * 8);
+  return { height: 0, joints: {
+    ...armsDown, Head: at(-3, 8), Spine2: at(-3, 7),
+    RightArm: at(-18, 0, -61), RightForeArm: at(-66, -12, -16),
+    RightHand: at(swing * 18, swing * 8)
+  }};
+}
+
+function dance(phase, mirrored) {
+  const beat = phase * Math.PI * 2;
+  const sway = Math.sin(beat) * (mirrored ? -1 : 1);
+  const bounce = (Math.cos(beat * 2) + 1) / 2;
+  return { height: -.012 + bounce * .025, sway: sway * .034, joints: {
+    ...armsDown, Hips: at(0, sway * 6, sway * 4),
+    Spine: at(5 - bounce * 4, sway * -8, sway * -6),
+    Spine2: at(-3, sway * -5), Head: at(bounce * 5 - 2, sway * 5, sway * 3),
+    LeftUpLeg: at(sway * 10 - bounce * 9, 0, sway * -4),
+    RightUpLeg: at(-sway * 10 - bounce * 9, 0, sway * -4),
+    LeftLeg: at(5 + bounce * 12 + Math.max(0, sway) * 8),
+    RightLeg: at(5 + bounce * 12 + Math.max(0, -sway) * 8),
+    LeftFoot: at(-bounce * 9), RightFoot: at(-bounce * 9),
+    LeftArm: at(-19 - sway * 25, sway * -11, -8 + sway * 9),
+    RightArm: at(-19 + sway * 25, sway * -11, 8 + sway * 9),
+    LeftForeArm: at(-48 + sway * 22, 0, -12),
+    RightForeArm: at(-48 - sway * 22, 0, 12)
+  }};
+}
+
+function cook(phase) {
+  const stir = Math.sin(phase * Math.PI * 2);
+  return { height: 0, joints: {
+    ...armsDown, Spine: at(8, stir * 4), Head: at(15),
+    LeftArm: at(-22, 3, -16), RightArm: at(-31, stir * 13, 14),
+    LeftForeArm: at(-47, 0, -12), RightForeArm: at(-49 + stir * 12, 0, 12),
+    RightHand: at(stir * 12, 0, stir * 15)
+  }};
+}
+
+function eat(phase) {
+  const pose = seated(phase, false);
+  const lift = (1 - Math.cos(phase * Math.PI * 2)) / 2;
+  pose.joints.RightForeArm = at(-43 - lift * 78, 0, 12);
+  pose.joints.RightArm = at(-10 - lift * 30, lift * 9, 19);
+  pose.joints.Head = at(5 + lift * 6);
+  return pose;
+}
+
+function sleep(phase) {
+  return { height: 0, joints: {
+    ...armsDown, Hips: at(89), Spine2: at(Math.sin(phase * Math.PI * 2) * .9),
+    LeftForeArm: at(-13), RightForeArm: at(-15), Head: at(-3)
+  }};
+}
+
+function embrace(phase, forehead) {
+  const weight = Math.sin(Math.PI * Math.min(1, phase * 1.14));
+  return { height: -.008 * weight, joints: {
+    ...armsDown, Spine: at(5 * weight), Spine2: at(6 * weight),
+    Head: at((forehead ? 13 : -3) * weight, (forehead ? -8 : -13) * weight),
+    LeftArm: at(-55 * weight, 15 * weight, -23 + 15 * weight),
+    RightArm: at(-53 * weight, -16 * weight, 23 - 15 * weight),
+    LeftForeArm: at(-7 - 45 * weight, 0, -25 * weight),
+    RightForeArm: at(-7 - 49 * weight, 0, 22 * weight)
+  }};
+}
+
+function slowDance(phase, other) {
+  const sway = Math.sin(phase * Math.PI * 2) * (other ? -1 : 1);
+  return { height: -.014, sway: sway * .018, joints: {
+    ...armsDown, Hips: at(0, 4 * sway, 2 * sway),
+    Spine: at(4, -3 * sway, -2 * sway), Head: at(-2, 5 * sway, 2 * sway),
+    LeftArm: at(-34, 8, -3 + 3 * sway), RightArm: at(-34, -8, 3 + 3 * sway),
+    LeftForeArm: at(-43, 0, -19), RightForeArm: at(-43, 0, 19),
+    LeftUpLeg: at(-4, 0, -3 * sway), RightUpLeg: at(-4, 0, -3 * sway),
+    LeftLeg: at(8 + 5 * Math.max(0, sway)), RightLeg: at(8 + 5 * Math.max(0, -sway))
+  }};
+}
+
+function holdHands(phase, side) {
+  const breath = Math.sin(phase * Math.PI * 2);
+  const inwardArm = side > 0 ? 'LeftArm' : 'RightArm';
+  const inwardElbow = side > 0 ? 'LeftForeArm' : 'RightForeArm';
+  return { height: .002 * breath, joints: {
+    ...armsDown, Head: at(-2, side * 10), Spine2: at(0, side * 3, -side * 3),
+    [inwardArm]: at(-15, side * 7, -side * 12),
+    [inwardElbow]: at(-19 + breath * 2, 0, side * 6)
+  }};
+}
+
+function cuddle(phase, side) {
+  const pose = seated(phase, false);
+  const inwardArm = side > 0 ? 'LeftArm' : 'RightArm';
+  const inwardElbow = side > 0 ? 'LeftForeArm' : 'RightForeArm';
+  pose.joints.Spine = at(4, side * 6, -side * 9);
+  pose.joints.Spine2 = at(0, 0, -side * 6);
+  pose.joints.Head = at(-2, side * 12, -side * 9);
+  pose.joints[inwardArm] = at(-14, side * 5, -side * 12);
+  pose.joints[inwardElbow] = at(-44, 0, side * 12);
+  return pose;
+}
+
+const clips = {
+  idle: { duration: 3.8, pose: idle },
+  walk: { duration: .9, pose: phase => locomotion(phase, false) },
+  run: { duration: .65, pose: phase => locomotion(phase, true) },
+  sit: { duration: 4, pose: phase => seated(phase, false) },
+  play: { duration: 1.2, pose: phase => seated(phase, true) },
+  cook: { duration: 1.3, pose: cook },
+  eat: { duration: 2.4, pose: eat },
+  sleep: { duration: 4.5, pose: sleep },
+  wave: { duration: 2, pose: wave },
+  dance: { duration: 1.5, pose: phase => dance(phase, false) },
+  dancePartner: { duration: 1.5, pose: phase => dance(phase, true) },
+  hug: { duration: 3.3, pose: phase => embrace(phase, false) },
+  forehead: { duration: 3, pose: phase => embrace(phase, true) },
+  slow: { duration: 2.6, pose: phase => slowDance(phase, false) },
+  slowPartner: { duration: 2.6, pose: phase => slowDance(phase, true) },
+  holdLeft: { duration: 4, pose: phase => holdHands(phase, 1) },
+  holdRight: { duration: 4, pose: phase => holdHands(phase, -1) },
+  cuddleLeft: { duration: 4, pose: phase => cuddle(phase, 1) },
+  cuddleRight: { duration: 4, pose: phase => cuddle(phase, -1) }
+};
+
+export function createRig(B, skeleton) {
+  const jointNames = new Set(Object.values(clips).flatMap(clip => Object.keys(clip.pose(.2).joints)));
+  const joints = new Map(skeleton.bones.map(bone => [bone.name.split(':').pop(), bone.getTransformNode()]));
+  const bind = new Map();
+  for (const name of [...jointNames, 'Hips']) {
+    const node = joints.get(name);
+    if (!node?.rotationQuaternion) throw new Error(`Missing skinned joint ${name}`);
+    node.computeWorldMatrix(true);
+    const world = new B.Quaternion();
+    node.getWorldMatrix().decompose(undefined, world);
+    bind.set(name, { node, world, inverseWorld: world.conjugate(), rest: node.rotationQuaternion.clone() });
+  }
+
+  const hips = bind.get('Hips').node;
+  const restHips = hips.position.clone();
+  const parentInverse = hips.parent.computeWorldMatrix(true).clone().invert();
+  const hipHeight = hips.getAbsolutePosition().y;
+  const heightVector = B.Vector3.TransformNormal(B.Axis.Y, parentInverse);
+  const swayVector = B.Vector3.TransformNormal(B.Axis.X, parentInverse);
+  let currentSway = 0;
+  let previousSway = 0;
+  let active = 'idle';
+  let elapsed = 0;
+  let blend = 1;
+  let previous = new Map();
+  let previousHeight = 0;
+  let currentHeight = 0;
+
+  return {
+    hipHeight,
+    update(action, seconds, positionOffset = 0, synchronizedTime = null) {
+      if (action !== active) {
+        previous = new Map([...bind].map(([name, { node }]) => [name, node.rotationQuaternion.clone()]));
+        previousHeight = currentHeight;
+        previousSway = currentSway;
+        active = action;
+        elapsed = blend = 0;
+      }
+      const clip = clips[active];
+      elapsed += seconds;
+      blend = Math.min(1, blend + seconds / .26);
+      const eased = blend * blend * (3 - 2 * blend);
+      const time = synchronizedTime ?? elapsed;
+      const { height, sway = 0, joints: pose } = clip.pose((time / clip.duration) % 1);
+      for (const name of jointNames) {
+        const { node, rest, world, inverseWorld } = bind.get(name);
+        const degrees = pose[name] ?? at();
+        const target = B.Quaternion.RotationYawPitchRoll(
+          degrees.y * Math.PI / 180, degrees.x * Math.PI / 180, degrees.z * Math.PI / 180);
+        const rotation = rest.multiply(inverseWorld).multiply(target).multiply(world);
+        node.rotationQuaternion.copyFrom(blend < 1
+          ? B.Quaternion.Slerp(previous.get(name), rotation, eased) : rotation);
+      }
+      currentHeight = previousHeight + (height + positionOffset - previousHeight) * eased;
+      currentSway = previousSway + (sway - previousSway) * eased;
+      hips.position.copyFrom(restHips).addInPlace(heightVector.scale(currentHeight))
+        .addInPlace(swayVector.scale(currentSway));
+    }
+  };
+}
+
+export async function loadActor(B, { scene, name, url, height, spawn, shadows }) {
+  const root = new B.TransformNode(name, scene);
+  const result = await B.SceneLoader.ImportMeshAsync('', '', url, scene, undefined, '.glb');
+  const asset = result.meshes[0];
+  asset.parent = root;
+  const bounds = asset.getHierarchyBoundingVectors();
+  const size = bounds.max.y - bounds.min.y;
+  const skeleton = result.skeletons[0];
+  if (!Number.isFinite(size) || size <= 0 || !skeleton
+    || !result.meshes.some(mesh => mesh.skeleton === skeleton && mesh.numBoneInfluencers > 0)) {
+    throw new Error(`${name} has no valid skin`);
+  }
+  // Measure the bind pose before scaling or moving the actor.
+  const rig = createRig(B, skeleton);
+  const scale = height / size;
+  asset.scaling.scaleInPlace(scale);
+  asset.position.y -= bounds.min.y * scale;
+  for (const mesh of result.meshes) {
+    mesh.isPickable = false;
+    if (mesh.getTotalVertices() > 0) {
+      shadows.addShadowCaster(mesh);
+      mesh.alwaysSelectAsActiveMesh = true;
+    }
+  }
+  root.position.copyFrom(spawn);
+  return { name, root, rig, seatOffset: top => (top - asset.position.y) / scale - rig.hipHeight + .035,
+    path: [], state: 'idle', arrival: null, seat: null };
+}

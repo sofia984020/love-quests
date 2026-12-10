@@ -1,7 +1,7 @@
 export function makePersian(B, scene, material, shadows) {
   const root = new B.TransformNode('Persian cat', scene);
   const fur = material('espresso fur', '#402e31');
-  const ruff = material('smoke chest ruff', '#725959');
+  const ruff = material('smoke chest ruff', '#513a36');
   const dark = material('cat nose and pupils', '#211a24');
   const eyes = material('amber eyes', '#e9a841', .25);
   const whiskers = material('cat whiskers', '#ae9797');
@@ -23,12 +23,23 @@ export function makePersian(B, scene, material, shadows) {
   oval('round Persian face', [.32, .245, .25], [0, 0, 0], fur, head);
   oval('flat muzzle', [.18, .091, .084], [0, -.055, .109], ruff, head);
   oval('nose', [.06, .03, .035], [0, -.024, .143], dark, head);
+  // Layered cheek and chest tufts give the silhouette a long-haired Persian profile.
+  for(const side of [-1,1]){
+    for(let i=0;i<5;i++){
+      const tuft=oval('cheek fur tuft',[.105,.14,.105],[side*(.105+i*.007),-.035-i*.015,.035],i%2?ruff:fur,head);
+      tuft.rotation.z=side*.48;
+    }
+    for(let i=0;i<4;i++){
+      const tuft=oval('chest fur tuft',[.105,.19,.12],[side*(.045+i*.027),.25-i*.025,.18],i%2?fur:ruff);
+      tuft.rotation.z=side*.35;
+    }
+  }
   const lids = [];
   for (const side of [-1, 1]) {
     const x = side * .101;
-    const ear = oval('small rounded ear', [.089, .112, .082], [x, .093, -.005], fur, head);
+    const ear = oval('small rounded ear', [.075, .082, .072], [x, .105, -.025], fur, head);
     ear.rotation.z = -side * .24;
-    oval('inner ear', [.048, .06, .027], [x, .103, .034], ruff, head);
+    oval('inner ear', [.038, .043, .027], [x, .11, .012], ruff, head);
     const eye = oval('amber iris', [.064, .058, .043], [side * .077, .014, .109], eyes, head);
     const pupil = oval('pupil', [.027, .047, .024], [side * .077, .015, .128], dark, head);
     lids.push([eye, .058], [pupil, .047]);
@@ -44,7 +55,7 @@ export function makePersian(B, scene, material, shadows) {
   const plume = new B.TransformNode('tail pivot', scene);
   plume.parent = root;
   plume.position.set(0, .247, -.225);
-  const tail = oval('brush tail', [.137, .15, .34], [0, .056, -.145], fur, plume);
+  const tail = oval('brush tail', [.19, .20, .40], [0, .056, -.145], fur, plume);
   tail.rotation.x = .42;
   let clock = 0;
   let reaction = 0;

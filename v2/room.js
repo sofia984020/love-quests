@@ -2,7 +2,7 @@ import { createPlacedFurniture } from './placed-furniture.js';
 import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js?v=switch2';
 import { initLighting } from './lighting.js';
 import { loadActor } from './rig.js?v=couple4';
-import { route } from './navigation.js';
+import { route } from './navigation.js?v=controls5';
 import { avatarUrls, catUrl } from './avatar-access.js?v=switch2';
 import { makePersian } from './persian.js?v=cat94';
 import { buildRooms } from './rooms.js?v=switch2';

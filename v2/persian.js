@@ -1,10 +1,10 @@
 export function makePersian(B, scene, material, shadows) {
   const root = new B.TransformNode('Persian cat', scene);
-  const fur = material('espresso fur', '#402e31');
-  const ruff = material('smoke chest ruff', '#513a36');
-  const dark = material('cat nose and pupils', '#211a24');
-  const eyes = material('amber eyes', '#e9a841', .25);
-  const whiskers = material('cat whiskers', '#ae9797');
+  const fur = material('espresso fur', '#211b19');
+  const ruff = material('smoke chest ruff', '#51433e');
+  const dark = material('cat nose and pupils', '#171315');
+  const eyes = material('amber eyes', '#c77a37', .25);
+  const whiskers = material('cat whiskers', '#c2b6b1');
   function oval(name, scale, position, mat, parent = root) {
     const mesh = B.MeshBuilder.CreateSphere(name, { diameter: 1, segments: 12 }, scene);
     mesh.parent = parent;
@@ -20,9 +20,9 @@ export function makePersian(B, scene, material, shadows) {
   const head = new B.TransformNode('Persian head', scene);
   head.parent = root;
   head.position.set(0, .43, .16);
-  oval('round Persian face', [.32, .245, .25], [0, 0, 0], fur, head);
-  oval('flat muzzle', [.18, .091, .084], [0, -.055, .109], ruff, head);
-  oval('nose', [.06, .03, .035], [0, -.024, .143], dark, head);
+  oval('round Persian face', [.34, .26, .23], [0, 0, 0], fur, head);
+  oval('flat muzzle', [.18, .091, .055], [0, -.055, .105], fur, head);
+  oval('nose', [.06, .03, .035], [0, -.024, .128], dark, head);
   // Layered cheek and chest tufts give the silhouette a long-haired Persian profile.
   for(const side of [-1,1]){
     for(let i=0;i<5;i++){
@@ -44,7 +44,7 @@ export function makePersian(B, scene, material, shadows) {
     const pupil = oval('pupil', [.027, .047, .024], [side * .077, .015, .128], dark, head);
     lids.push([eye, .058], [pupil, .047]);
     for (let i = 0; i < 3; i++) {
-      const whisker = oval('whisker', [.094, .004, .005], [side * .105, -.055 - i * .013, .148], whiskers, head);
+      const whisker = oval('whisker', [.145, .0025, .003], [side * .13, -.055 - i * .013, .148], whiskers, head);
       whisker.rotation.z = side * (.2 - i * .15);
     }
   }

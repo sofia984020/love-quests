@@ -12,6 +12,15 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   const blush = material('blush velvet', '#c58da5');
   const gold = material('champagne brass', '#c6a46c', .35, .5);
   const rooms = {};
+  const B=window.BABYLON;
+  const nightWall=material('original bedroom dark wood','#35202F',.35);
+  const nightCurtain=material('original purple curtains','#692D76',.72);
+  function originalView(name,file,crop,width,height,x,y,z){
+    const m=new B.StandardMaterial(name,scene);m.disableLighting=true;m.emissiveColor=B.Color3.White();
+    const tex=new B.DynamicTexture(name,{width:1024,height:512},scene,true);m.emissiveTexture=tex;
+    const img=new Image();img.onload=()=>{tex.getContext().drawImage(img,...crop,0,0,1024,512);tex.update();};img.src='../world/assets/'+file;
+    const p=B.MeshBuilder.CreatePlane(name,{width,height,sideOrientation:B.Mesh.DOUBLESIDE},scene);p.position.set(x,y,z);p.material=m;p.isPickable=false;return p;
+  }
 
   function room(id, label, create) {
     const before = new Set(scene.meshes);
@@ -23,9 +32,9 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
       return action ? furniture(action, mesh) : mesh;
     };
     const block = (minX, maxX, minZ, maxZ) => obstacles.push({ minX, maxX, minZ, maxZ });
-    const ground = put(label + ' floor', 9, .16, 7, 0, -.081, 0, id === 'bedroom' ? walnut : stone);
+    const ground = put(label + ' floor', 9, .16, 7, 0, -.081, 0, id === 'bedroom' ? nightWall : stone);
     ground.isPickable = true;
-    put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, stone);
+    put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, id==='bedroom'?nightWall:stone);
     create(put, block, stations);
     const meshes = scene.meshes.filter(mesh => !before.has(mesh));
     meshes.forEach(mesh => mesh.setEnabled(false));
@@ -132,15 +141,18 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   });
 
   room('bedroom', 'Bedroom', (put, block, stations) => {
-    put('bedroom accent wall',8.8,2.85,.12,0,1.43,3.43,blush);
-    for(const x of [-3.4,0,3.4]){
-      for(const dx of [-.95,.95])put('wall molding',.045,2.35,.045,x+dx,1.48,3.34,ivory);
-      for(const y of [.3,2.65])put('wall molding',1.95,.045,.045,x,y,3.34,ivory);
+    originalView('Original moonlit bedroom skyline','room-bedroom.webp',[264,51,452,263],8.7,2.85,0,1.5,3.49);
+    for(const x of [-4.35,-2.18,0,2.18,4.35])put('dark window frame',.075,2.9,.10,x,1.5,3.4,nightWall);
+    for(const edge of [-1,1])for(let i=0;i<8;i++){
+      const x=edge*(4.35-i*.105);
+      put('purple curtain fold',.14,2.85,.19,x,1.5,3.27,nightCurtain);
     }
+    put('gold window header',8.9,.07,.13,0,2.94,3.36,gold);
+    put('gold window sill',8.9,.07,.13,0,.08,3.36,gold);
     put('headboard', 2.9, 1.33, .16, 0, .74, 2.76, plum, 'sleep');
     for(let i=0;i<9;i++){
       const x=-1.28+i*.32;
-      put('velvet headboard channel',.29,1.13,.085,x,.79,2.65,blush,'sleep');
+      put('velvet headboard channel',.29,1.13,.085,x,.79,2.65,plum,'sleep');
       for(const y of [.55,.96])put('tuft button',.045,.045,.035,x,y,2.59,gold);
     }
     put('headboard crown',2.95,.09,.21,0,1.43,2.76,gold);
@@ -159,8 +171,8 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
         put('drawer pull',.13,.035,.045,x,y,1.97,gold);
       }
     }
-    put('bed runner',2.65,.025,.35,0,.69,.52,blush,'sleep');
-    put('bedroom rug',3.9,.018,3.4,0,.012,.85,linen);
+    put('bed runner',2.65,.045,.65,0,.70,.52,plum,'sleep');
+    // Original bedroom has exposed flooring.
     block(-1.68, 1.68, .04, 3.1);
     block(-2.68, -1.67, 1.8, 2.9);
     block(1.67, 2.68, 1.8, 2.9);
@@ -186,6 +198,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   });
 
   room('balcony', 'Balcony', (put, block, stations) => {
+    originalView('Original Agadir balcony coast','room-hotel-balcony.webp',[350,0,550,275],15,7.5,0,3.5,7);
     for (const x of [-4.3, -2.2, 0, 2.2, 4.3]) put('railing post', .07, 1.17, .07, x, .59, 3.39, metal);
     put('handrail', 8.8, .075, .085, 0, 1.16, 3.39, metal);
     put('lower rail', 8.8, .055, .065, 0, .22, 3.39, metal);
@@ -200,7 +213,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
       put('daybed arm',.12,.35,.87,x,.56,2.12,ivory,'view');
       put('accent pillow',.35,.32,.16,x*.72,.65,2.46,plum,'view');
     }
-    put('balcony outdoor rug',3.5,.018,2.5,0,.012,1.35,linen);
+    // Keep the original exposed terrace stone.
     for (const x of [-3.65, 3.65]) {
       put('planter', .57, .44, .56, x, .22, 2.52, stone);
       put('plant', .41, .62, .43, x, .64, 2.52, plant);

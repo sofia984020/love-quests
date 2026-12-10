@@ -12,8 +12,24 @@ const status = document.querySelector('#status');
 async function start() {
   const B = window.BABYLON;
   if (!B?.SceneLoader) throw new Error('The 3D engine could not start.');
-  const engine = new B.Engine(canvas, true, { adaptToDeviceRatio: false });
-  engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 1.5));
+  const basicGraphics = new URLSearchParams(location.search).get('graphics') === 'basic';
+  let engine;
+  try {
+    engine = new B.Engine(canvas, !basicGraphics, {
+      adaptToDeviceRatio: false,
+      disableWebGL2Support: basicGraphics,
+      failIfMajorPerformanceCaveat: false
+    });
+  } catch (cause) {
+    if (!/webgl|context/i.test(cause?.message ?? '')) throw cause;
+    status.textContent = 'This browser could not start the 3D renderer.';
+    document.querySelector('#graphics-help').hidden = false;
+    document.querySelector('#compatibility-link').hidden = basicGraphics;
+    document.querySelector('aside').hidden = true;
+    return;
+  }
+  const reducedGraphics = basicGraphics || engine.webGLVersion < 2;
+  engine.setHardwareScalingLevel(reducedGraphics ? 1 : 1 / Math.min(devicePixelRatio, 1.5));
   const scene = new B.Scene(engine);
   scene.useRightHandedSystem = true;
   scene.clearColor = new B.Color4(.62, .45, .54, 1);
@@ -32,9 +48,12 @@ async function start() {
   sun.position = V(4, 7, 6);
   sun.diffuse = new B.Color3(1, .78, .63);
   sun.intensity = 1.4;
-  const shadows = new B.ShadowGenerator(1024, sun);
-  shadows.useBlurExponentialShadowMap = true;
-  shadows.blurKernel = 20;
+  const shadows = new B.ShadowGenerator(reducedGraphics ? 512 : 1024, sun);
+  if (reducedGraphics) shadows.usePoissonSampling = true;
+  else {
+    shadows.useBlurExponentialShadowMap = true;
+    shadows.blurKernel = 20;
+  }
   const material = (name, color, roughness = .8, metallic = 0) => {
     const mat = new B.PBRMaterial(name, scene);
     mat.albedoColor = B.Color3.FromHexString(color);

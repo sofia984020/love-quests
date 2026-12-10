@@ -35,6 +35,10 @@ The development branch is `lovequests-2.0`. GitHub Pages production is outside t
 - [ ] After the local simulation is tested, add a roster binding one existing account to each character, private Realtime channels, authoritative partner interaction state, reconnect handling and persistent room and outfit state. The living room currently has local character selection.
 - [ ] Integrate with the existing missions, messages, rewards, arcade and private features. Verify compatibility with both existing accounts on staging and do a pre-release backup before changing production.
 
+## Graphics compatibility
+
+Babylon tries WebGL 2 first and can fall back to WebGL 1. The `?graphics=basic` option explicitly uses WebGL 1, decreases rendering resolution on high-density displays and uses lighter shadows. Browsers with no usable WebGL context display recovery instructions and a link to the original game.
+
 ## Checks
 
 | Check | Result |

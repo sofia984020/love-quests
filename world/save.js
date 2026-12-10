@@ -26,6 +26,10 @@ export const furniture = [
   { name: "Bookshelf", price: 40, width: 120, room: "Living room" },
   { name: "Balcony swing", price: 55, width: 170, room: "Balcony" },
   { name: "Persian cat bed", price: 25, width: 95, room: "Living room" },
+  { name: "Mint tea trolley", price: 30, width: 124, room: "Kitchen" },
+  { name: "Flower arranging table", price: 35, width: 146, room: "Balcony" },
+  { name: "Cast-iron fireplace", price: 55, width: 134, room: "Living room" },
+  { name: "Vintage radio", price: 25, width: 110, room: "Living room" },
 ];
 
 export const outfits = [

@@ -410,3 +410,130 @@
     animation: none;
   }
 }
+
+.cook-dialog {
+  width: min(92vw, 500px);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid #b68169;
+  border-radius: 18px;
+  color: #ffe8d9;
+  background: #271924;
+}
+.cook-dialog::backdrop {
+  background: #100a16df;
+}
+.cook-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cook-dialog header h2 {
+  margin: 0;
+}
+.cook-dialog header button {
+  width: auto;
+}
+.cook-dialog button {
+  min-height: 44px;
+}
+.cook-recipe {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  column-gap: 10px;
+  text-align: left;
+  color: #ffe8d9;
+  background: #472d42;
+}
+.cook-recipe img {
+  width: 100%;
+  height: 70px;
+  object-fit: contain;
+  grid-row: span 2;
+}
+.cook-recipe small {
+  color: #efd2bb;
+}
+.cook-skillet {
+  display: grid;
+  position: relative;
+  place-items: center;
+  height: clamp(140px, 34dvh, 260px);
+  margin: 10px 0 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: radial-gradient(ellipse, #855450 0%, #422b39 62%, #382438 100%);
+}
+.cook-skillet img {
+  width: 86%;
+  height: 91%;
+  object-fit: contain;
+}
+.cook-skillet[data-stage="2"]::after {
+  content: "";
+  position: absolute;
+  inset: 28% 35% 42%;
+  border-radius: 50%;
+  box-shadow:
+    0 -7px 16px 7px #ffebd458,
+    24px 0 18px #fff3e373,
+    -20px 8px 16px #ffefdad1;
+  animation: simmer 1.8s linear infinite;
+}
+@keyframes simmer {
+  from {
+    transform: translateY(12px) scale(0.6);
+    opacity: 0.36;
+  }
+  to {
+    transform: translateY(-36px) scale(1.15);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cook-skillet[data-stage="2"]::after {
+    animation: none;
+    opacity: 0.24;
+  }
+}
+.cook-heat {
+  min-height: 46px;
+}
+.cook-heat progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #4d3545 29%, #a77742 29% 75%, #4d3545 75%);
+}
+.cook-heat progress::-webkit-progress-bar {
+  background: transparent;
+}
+.cook-heat progress::-webkit-progress-value {
+  border-right: 4px solid #fff4dc;
+  background: #ffedc038;
+}
+.cook-heat progress::-moz-progress-bar {
+  border-right: 4px solid #fff4dc;
+  background: #ffedc038;
+}
+.cook-heat span {
+  display: block;
+  padding-top: 5px;
+  color: #efd2bb;
+  font-size: 0.89rem;
+}
+.cook-heat[data-ready="true"] span {
+  color: #ffe295;
+  font-weight: 700;
+}
+.world-prop-menu {
+  width: auto;
+  min-width: 155px;
+}

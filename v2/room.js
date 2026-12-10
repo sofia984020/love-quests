@@ -182,6 +182,39 @@ async function start() {
   furniture('play', box('game console', .13, .38, .24, 1.3, .71, -2.72, bouclé));
   box('game console centre', .058, .36, .249, 1.3, .71, -2.72, bezel);
 
+  // Decorative Victorian details, kept within the existing room footprint.
+  const ivory = material('ivory painted wood', '#F4E5D5', .64);
+  const antiqueGold = material('antique gold trim', '#C6A46C', .35, .55);
+  const rose = material('dusty rose petals', '#C77A95', .76);
+  for (const z of [-2.25,-.55]) {
+    for (const y of [.23,2.65]) box('wall panel horizontal molding',.035,.055,1.35,-4.405,y,z,ivory);
+    for (const dz of [-.675,.675]) box('wall panel vertical molding',.035,2.42,.055,-4.405,1.44,z+dz,ivory);
+  }
+  box('gold picture rail',.055,.045,6.8,-4.37,2.79,0,antiqueGold);
+  // Low-profile decorative console panels, clear of the TV display.
+  for(const x of [-.94,0,.94]){
+    box('console inset panel',.84,.32,.025,x,.28,-2.55,ivory);
+    box('console brass pull',.19,.035,.045,x,.34,-2.52,antiqueGold);
+  }
+  for(const x of [-1.28,1.28]) for(const z of [-3.02,-2.62]){
+    const foot=B.MeshBuilder.CreateCylinder('console turned foot',{height:.13,diameterTop:.09,diameterBottom:.055,tessellation:12},scene);
+    foot.position.set(x,.065,z);foot.material=antiqueGold;foot.isPickable=false;
+  }
+  // A small floral arrangement on the coffee table.
+  const vase=B.MeshBuilder.CreateCylinder('porcelain vase',{height:.20,diameterTop:.09,diameterBottom:.14,tessellation:20},scene);
+  vase.position.set(.45,.575,.06);vase.material=ivory;vase.isPickable=false;
+  for(let i=0;i<5;i++){
+    const a=i*2.4, x=.45+Math.cos(a)*.065,z=.06+Math.sin(a)*.065;
+    const stem=B.MeshBuilder.CreateCylinder('flower stem',{height:.19,diameter:.009,tessellation:6},scene);
+    stem.position.set(x,.735,z);stem.material=foliage;stem.isPickable=false;
+    for(let j=0;j<5;j++){
+      const angle=j*Math.PI*2/5;
+      const petal=B.MeshBuilder.CreateSphere('rose petal',{segments:6},scene);
+      petal.scaling.set(.055,.026,.055);
+      petal.position.set(x+Math.cos(angle)*.024,.84,z+Math.sin(angle)*.024);
+      petal.material=rose;petal.isPickable=false;
+    }
+  }
   const livingObstacles = [
     { minX: -3.83, maxX: -2.91, minZ: 2.12, maxZ: 3.04 },
     { minX: 2.99, maxX: 3.91, minZ: 1.98, maxZ: 2.90 },

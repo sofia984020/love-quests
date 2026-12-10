@@ -1,6 +1,6 @@
-import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js';
+import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js?v=restore105';
 import { initLighting } from './lighting.js';
-import { loadActor } from './rig.js?v=dance101';
+import { loadActor } from './rig.js?v=restore105';
 import { route } from './navigation.js';
 import { avatarUrls, catUrl } from './avatar-access.js?v=95';
 import { makePersian } from './persian.js?v=cat94';
@@ -35,7 +35,7 @@ async function start() {
   scene.useRightHandedSystem = true;
   scene.clearColor = new B.Color4(.62, .45, .54, 1);
   const V = (x, y, z) => new B.Vector3(x, y, z);
-  const overview = { alpha: -1.30, beta: 1.17, radius: 11.8, target: V(0, .91, 0) };
+  const overview = { alpha: -2.15, beta: 1.10, radius: 11.8, target: V(0, .91, 0) };
   const camera = new B.ArcRotateCamera('camera', overview.alpha, overview.beta, overview.radius, overview.target.clone(), scene);
   camera.attachControl(canvas, true);
   camera.lowerRadiusLimit = 3.5;
@@ -49,7 +49,7 @@ async function start() {
   canvas.style.touchAction = 'none';
 
   const ambient = new B.HemisphericLight('interior fill', V(0, 1, 0), scene);
-  ambient.intensity = .95;
+  ambient.intensity = .68;
   ambient.groundColor = new B.Color3(.36, .29, .36);
   const sun = new B.DirectionalLight('sunset', V(-1, -1.7, -1), scene);
   sun.position = V(4, 7, 6);
@@ -81,7 +81,7 @@ async function start() {
   const bezel = material('TV bezel', '#171721', .42);
   const screen = material('TV screen', '#191725', .26);
   const sea = material('Atlantic', '#446D8B', 1);
-  const marble = material('original black gold marble', '#23141D', .24);
+  const marble = material('original black gold marble', '#FFFFFF', .24);
   finishSurfaces(B, scene, oak, bouclé, slate, marble);
   const updateLighting = initLighting({ B, scene, ambient, sun, sea,
     selector: document.querySelector('#lighting'), clock: document.querySelector('#house-clock') });
@@ -688,7 +688,7 @@ async function start() {
     actors.forEach(actor => { actor.root.rotation.y = Math.PI; });
   } catch (error) {
     console.error('Avatar load failed', error.name);
-    throw new Error('Could not load both rigged avatars. Check the model files and reload.');
+    throw new Error('Avatar loading failed: '+(error?.message||'Unknown error')+'. Reload to retry.');
   }
   document.querySelectorAll('[data-station]').forEach(button => {
     button.disabled = false;

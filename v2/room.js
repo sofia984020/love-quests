@@ -8,7 +8,7 @@ import { loadActor } from './rig.js?v=sofia-contact1';
 import { route } from './navigation.js?v=controls5';
 import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=home-edit1';
+import { buildRooms } from './rooms.js?v=bed-polish1';
 import { createTelevision } from './television.js';
 
 async function start(host = {}) {
@@ -702,7 +702,7 @@ async function start(host = {}) {
         const definition = station.definition;
         station.elapsed += seconds;
         if (definition.at) {
-          const fraction = Math.min(1, station.elapsed / .34);
+          const fraction = Math.min(1, station.elapsed / (definition.clip === 'sleep' ? 1.15 : .34));
           const ease = fraction * fraction * (3 - 2 * fraction);
           if (station.startYaw !== undefined) {
             actor.root.rotation.y = station.startYaw + turnAngle(station.startYaw, definition.yaw) * ease;
@@ -710,7 +710,7 @@ async function start(host = {}) {
           const [fromX, fromZ] = station.start;
           const [toX, toZ] = definition.at;
           actor.root.position.set(fromX + (toX - fromX) * ease, 0, fromZ + (toZ - fromZ) * ease);
-          seatOffset = actor.seatOffset(definition.height);
+          seatOffset = actor.seatOffset(definition.height) * (definition.clip === 'sleep' ? ease : 1);
         }
         if (!station.done && definition.seconds && station.elapsed >= definition.seconds) {
           station.done = true;

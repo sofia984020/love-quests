@@ -163,7 +163,20 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
         grid.replaceChildren();
         grid.className = "arcade-result";
         info.textContent = summary;
-        const reward = element("p", "Saving your round…", grid);
+        if(game==="Love Racing"){
+ const win=/Finished #1|You win|Sofia wins|Ismail wins/.test(summary);
+ const who=/Ismail wins/.test(summary)?"Ismail":/Sofia wins/.test(summary)?"Sofia":name();
+ const stage=element("div","",grid);stage.style.cssText="position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:390px;border-radius:20px;background:linear-gradient(180deg,#24103c,#bd357e 48%,#ff9a65 65%,#18172c 66%);text-align:center;display:flex;flex-direction:column;align-items:center;padding:20px 8px;box-sizing:border-box";
+ const skyline=element("div","",stage);skyline.style.cssText="position:absolute;inset:40% 0 0;z-index:-1;display:flex;align-items:flex-start;justify-content:space-around;opacity:.75";
+ for(let i=0;i<12;i++){const tower=element("div","",skyline);tower.style.cssText="width:7%;height:"+(25+(i*17)%55)+"%;align-self:flex-end;background:repeating-linear-gradient(0deg,#27213e 0 10px,#ed76bd 11px 12px,#27213e 13px 18px);border-top:2px solid #63eaff";}
+ const title=element("h2",win?"VICTORY":"RACE COMPLETE",stage);title.style.cssText="margin:0;font-size:clamp(32px,10vw,58px);font-weight:1000;letter-spacing:-2px;color:#fff3d5;text-shadow:3px 4px #24102d,0 0 20px #ffb54a;font-style:italic";
+ const portrait=element("div","",stage);portrait.style.cssText="position:relative;width:220px;height:245px;max-width:100%";
+ const avatar=element("img","",portrait);avatar.alt=who;avatar.src=artURL(who.toLowerCase()+"-0-0.webp")||artURL(who.toLowerCase()+".webp")||"";avatar.style.cssText="width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 12px #170c27)";
+ if(win){const trophy=element("div","🏆",portrait);trophy.style.cssText="position:absolute;left:48%;top:49%;font-size:76px;filter:drop-shadow(0 0 15px #ffcb55);transform:rotate(-8deg)";}
+ element("h3",who+" · NEO MIAMI",stage).style.cssText="color:white;margin:0;font-weight:900;letter-spacing:2px";
+ element("p",summary,stage).style.cssText="color:#fff3d5;margin:8px;font-size:18px;font-weight:800";
+ }
+ const reward = element("p", "Saving your round…", grid);
         reward.setAttribute("role", "status");
         async function collect() {
           retry.hidden = true;
@@ -393,7 +406,7 @@ function mountRace(root, info, finish, name, db) {
     cleanup();mode=selected;root.replaceChildren();
     const canvas=element('canvas','',root);canvas.width=480;canvas.height=640;root.style.cssText='position:fixed;inset:0;z-index:9999;display:block;background:#181022;color:#fff;overflow:hidden';
     canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;background:#182436;touch-action:none';
-    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=neo-miami-race4');trackSlope=module.trackSlope;const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){root.style.cssText='';info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
+    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=neo-miami-race5');trackSlope=module.trackSlope;const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){root.style.cssText='';info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
     const exit=button(root,'✕ Exit',()=>{cleanup();finish(0,'Race exited');});exit.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;z-index:2;background:#170e2880;color:white;border:1px solid #ffffff55;border-radius:20px;padding:8px 14px';const brand=element('div','LOVE RACING ♡',root);brand.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 18px);right:15px;color:#fff;font-weight:900;letter-spacing:2px;text-shadow:0 0 12px #ff269e';const hud=element('div','',root);hud.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 58px);left:12px;right:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none';const meters=['SPEED','TIME','DISTANCE','NITRO'].map(label=>{const tile=element('div','',hud);tile.style.cssText='background:#170e2870;border:1px solid #ffffff35;border-radius:14px;padding:7px 2px;backdrop-filter:blur(8px)';const small=element('small',label,tile);small.style.cssText='display:block;color:#c2bfd1;font-size:10px;letter-spacing:1px';const val=element('strong','0',tile);val.style.cssText='font-size:15px;color:white';return val;});
     const progress=element('div','',root);progress.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 120px);left:12px;right:12px;height:7px;background:#ffffff35;border-radius:8px;overflow:hidden';const fill=element('div','',progress);fill.style.cssText='height:100%;width:0%;background:linear-gradient(90deg,#ff48b8,#65eaff)';const notice=element('div','',root);notice.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 138px);left:12px;right:12px;text-align:center;color:white;font-weight:900;font-size:17px;text-shadow:0 2px 8px #000;pointer-events:none';const countdown=element('div','',root);countdown.style.cssText='position:absolute;top:38%;left:0;right:0;text-align:center;font-size:72px;font-weight:900;color:white;text-shadow:0 0 25px #ff269e;pointer-events:none';const controls=element('div','',root);controls.style.cssText='position:absolute;bottom:calc(env(safe-area-inset-bottom) + 20px);left:12px;right:12px;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;touch-action:none';
     for(const [label,key] of [['◀','left'],['▶','right'],['NITRO','boost'],['BRAKE','brake'],['ACCELERATE','gas']]){

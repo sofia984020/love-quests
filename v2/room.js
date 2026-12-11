@@ -4,11 +4,11 @@ import { furnishLivingRoom } from './furniture.js';
 import { createWaterfront } from './waterfront.js';
 import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
 import { initLighting } from './lighting.js';
-import { loadActor } from './rig.js?v=couple4';
+import { loadActor } from './rig.js?v=daily1';
 import { route } from './navigation.js?v=controls5';
 import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=waterfront2';
+import { buildRooms } from './rooms.js?v=daily1';
 import { createTelevision } from './television.js';
 
 async function start(host = {}) {
@@ -268,6 +268,13 @@ async function start(host = {}) {
   let activityId = 0;
   let cameraMove = null;
   let dance = null;
+  const activityQueue = [];
+  const utensils = ['Sofia', 'Ismail'].map(name => {
+    const utensil = box(name + ' dinner utensil', .026,.014,.15, 0,0,0, bronze);
+    utensil.isPickable = false;
+    utensil.setEnabled(false);
+    return utensil;
+  });
   const television = createTelevision(B, scene, screen, root.querySelector('#arcade'),
     root.querySelector('#arcade-score'));
   const say = message => { status.textContent = message; };
@@ -324,7 +331,7 @@ async function start(host = {}) {
   }
 
   function useSofa(mode) {
-    dance = null;
+    cancelDance();
     const activity = ++activityId;
     const { gap, poses } = sofaActions[mode];
     if (actors.every(actor => actor.seat && !actor.seating && Math.abs(Math.abs(actor.seat.x - sofaOffset.x) - gap) < .001)) {
@@ -353,13 +360,19 @@ async function start(host = {}) {
     dance: { label: 'Dancing together.', poses: ['dance', 'dancePartner'], gap: .30 },
     slow: { label: 'Slow dancing.', poses: ['slow', 'slowPartner'], gap: .29 },
     hug: { label: 'Sharing a hug.', poses: ['hug', 'hug'], gap: .19, duration: 3.15 },
-    forehead: { label: 'A forehead kiss.', poses: ['hug', 'forehead'], gap: .19, duration: 2.86 }
+    talk: { label: 'Talking together.', poses: ['talk', 'idle'], gap: .54, duration: 4 },
+    laugh: { label: 'Laughing together.', poses: ['laugh', 'laugh'], gap: .54, duration: 3 },
+    compliment: { label: 'Sharing a compliment.', poses: ['talk', 'laugh'], gap: .54, duration: 3.8 },
+    blow: { label: 'Blowing a kiss.', poses: ['blow', 'idle'], gap: .56, duration: 2.7 },
+    kiss: { label: 'Sharing a kiss.', poses: ['kissReceive', 'kiss'], gap: .24, duration: 3.1, contact: 'lips' },
+    cheek: { label: 'A kiss on the cheek.', poses: ['cheekReceive', 'cheek'], gap: .23, duration: 3.1, contact: 'cheek' },
+    forehead: { label: 'A forehead kiss.', poses: ['hug', 'forehead'], gap: .19, duration: 2.86, contact: 'forehead' }
   };
 
   function startDance(mode) {
     const interaction = coupleActions[mode];
     if (actors.length !== 2) return;
-    const closing = mode === 'hug' || mode === 'forehead';
+    const closing = mode === 'hug' || mode === 'forehead' || interaction.contact;
     const gap = closing ? .34 : interaction.gap;
     const currentPositions = actors.map(actor => actor.station
       ? { x: actor.station.approach[0], z: actor.station.approach[1] }
@@ -378,7 +391,8 @@ async function start(host = {}) {
     cancelDance();
     const activity = ++activityId;
     setMedia('off');
-    dance = { activity, elapsed: 0, ready: new Set(), arrived: new Set(), stage, gap, closing, ...interaction };
+    const poses = active === 1 && ['talk','compliment','blow'].includes(mode) ? [...interaction.poses].reverse() : interaction.poses;
+    dance = { activity, elapsed: 0, ready: new Set(), arrived: new Set(), stage, gap, closing, ...interaction, poses };
     say('Moving together…');
     actors.forEach((actor, index) => {
       walkTo(actor, stage.points[index], () => {
@@ -410,7 +424,9 @@ async function start(host = {}) {
     dance.elapsed += seconds;
     if (dance.duration && dance.elapsed >= dance.duration) {
       cancelDance();
-      say('Tap the floor to move.');
+      const next = activityQueue.shift();
+      if (next) startDance(next);
+      else say('Tap the floor to move.');
     }
   }
 
@@ -419,7 +435,8 @@ async function start(host = {}) {
     const poses = dance.poses;
     dance = null;
     for (const actor of actors) {
-      if (poses.includes(actor.state)) actor.state = 'idle';
+      if (poses.includes(actor.state) || actor.path.length) actor.state = 'idle';
+      actor.path = [];
       actor.arrival = null;
     }
   }
@@ -428,6 +445,7 @@ async function start(host = {}) {
     const next = rooms[key];
     if (!next || room === next) return;
     activityId++;
+    activityQueue.length = 0;
     cancelDance();
     setMedia('off');
     room.meshes.forEach(mesh => mesh.setEnabled(false));
@@ -449,13 +467,14 @@ async function start(host = {}) {
       button.hidden = !room.stations[button.dataset.station];
     }
     root.querySelector('#recipe').hidden = key !== 'kitchen';
-    for (const action of [...Object.keys(sofaActions), ...Object.keys(coupleActions)]) {
-      root.querySelector(`[data-action="${action}"]`).hidden = room !== living;
+    for (const action of Object.keys(sofaActions)) {
+      const button = root.querySelector(`[data-action="${action}"]`);
+      if (button) button.hidden = room !== living;
     }
     say(`${room.label}. Tap the floor or select a furniture action.`);
   }
 
-  function useStation(action) {
+  function useStation(action, choice) {
     const station = room.stations[action];
     if (station.check && !station.check()) {
       say('Cook a meal first.');
@@ -466,8 +485,9 @@ async function start(host = {}) {
       say('Your partner is using this spot.');
       return;
     }
-    const recipe = action === 'cook' ? root.querySelector('#recipe').value : null;
+    const recipe = action === 'cook' ? (choice ?? root.querySelector('#recipe').value) : null;
     const [x, z] = station.approach;
+    cancelDance();
     const activity = ++activityId;
     if (!walkTo(actor, { x, z }, () => {
       if (activity !== activityId) return;
@@ -480,8 +500,80 @@ async function start(host = {}) {
     else say(`${actor.name} is heading over…`);
   }
 
-  function selectAction(action) {
-    if (action === 'cat') {
+  function approachSharedSpots(party, seats, message, arrived) {
+    const points = seats.map(seat => ({ x: seat.approach[0], z: seat.approach[1] }));
+    const reachable = party.every((actor, index) => {
+      const start = actor.station?.approach ?? (actor.seat
+        ? [actor.seat.x, actor.seat.approach] : [actor.root.position.x, actor.root.position.z]);
+      return route({ x: start[0], z: start[1] }, points[index], room.obstacles);
+    });
+    if (!reachable) { say('A path to the furniture is blocked.'); return; }
+    cancelDance();
+    const activity = ++activityId;
+    let ready = 0;
+    say(message);
+    party.forEach((actor, index) => {
+      const definition = { ...seats[index] };
+      walkTo(actor, points[index], () => {
+        if (activity !== activityId) return;
+        actor.station = { definition, approach: definition.approach, elapsed: 0, done: true,
+          start: definition.approach, startYaw: actor.root.rotation.y };
+        actor.state = definition.clip ?? 'sit';
+        if (++ready === party.length) arrived(actor);
+      });
+    });
+  }
+
+  function useSharedFurniture(action) {
+    const seats = room.stations[action]?.pair;
+    if (!seats || actors.length !== seats.length) return;
+    approachSharedSpots(actors, seats, 'Heading over together…', () =>
+      say(action === 'sleep' ? 'Resting together.' : 'Relaxing on the balcony together.'));
+  }
+
+  function useDining(mode, recipe) {
+    const station = room.stations.eat;
+    if (!station?.table) return;
+    const { table } = station;
+    const eat = mode === 'dinner';
+    if (eat && !table.served() && !recipe) { say('Cook a meal at the stove first.'); return; }
+    const party = eat ? actors : [actors[active]];
+    const seats = party.map(actor => ({ ...table.seats[actors.indexOf(actor)], dining: true }));
+    approachSharedSpots(party, seats, eat ? 'Heading to the table together…' : 'Heading to the dining chair…', actor => {
+      if (eat) {
+        if (recipe) table.serve(recipe);
+        for (const person of party) person.state = 'eat';
+        actor.station.done = false;
+        actor.station.elapsed = 0;
+        actor.station.definition.seconds = 7;
+        actor.station.definition.complete = () => {
+          for (const person of party) if (person.state === 'eat') person.state = 'sit';
+          return station.complete();
+        };
+      }
+      say(eat ? 'Eating together.' : `${actor.name} is sitting at the table.`);
+    });
+  }
+
+  function selectAction(action, details) {
+    if (action === 'queue') {
+      if (!coupleActions[details]?.duration) return;
+      if (!dance?.duration) { startDance(details); return; }
+      if (activityQueue.length >= 4) { say('The activity queue is full.'); return; }
+      activityQueue.push(details);
+      say(`Added to the activity queue · ${activityQueue.length} waiting.`);
+      return;
+    }
+    activityQueue.length = 0;
+    if (action === 'sleepTogether' || action === 'viewTogether') {
+      useSharedFurniture(action === 'sleepTogether' ? 'sleep' : 'view');
+    } else if (action === 'dinner' || action === 'diningSit') {
+      useDining(action, details);
+    } else if (action === 'clearTable') {
+      for (const actor of actors) if (actor.station?.definition.dining) stand(actor);
+      room.stations.eat?.table?.serve(null);
+      say('The table is clear.');
+    } else if (action === 'cat') {
       if (!catLoaded || !catAdopted) { say('Your Persian cat is unavailable here.'); return; }
       const actor = actors[active];
       const { x, z } = cat.root.position;
@@ -510,7 +602,7 @@ async function start(host = {}) {
         say(`${actor.name} is sitting.`);
       })) say('There is no clear path to this seat.');
     } else if (room.stations[action]) {
-      useStation(action);
+      useStation(action, details);
     } else if (action === 'run') {
       running = !running;
       root.querySelector('[data-action="run"]').setAttribute('aria-pressed', running);
@@ -536,16 +628,19 @@ async function start(host = {}) {
     }
   }
 
-  scene.onPointerObservable.add(({ type, pickInfo }) => {
+  scene.onPointerObservable.add(({ type, pickInfo, event }) => {
     if (!actors.length || type !== B.PointerEventTypes.POINTERTAP || !pickInfo?.hit) return;
     if (pickInfo.pickedPoint && host.onFloor?.(pickInfo.pickedPoint.x, pickInfo.pickedPoint.z)) return;
     const { action, character } = pickInfo.pickedMesh.metadata ?? {};
     if (character !== undefined && host.onContext) {
-      host.onContext(character === 0 ? 'sofia' : 'ismail');
+      host.onContext(character === 0 ? 'sofia' : 'ismail', event);
     } else if (action) {
-      if (!host.onContext?.(action)) selectAction(action);
-    } else if (walkTo(actors[active], pickInfo.pickedPoint)) {
+      if (!host.onContext?.(action, event)) selectAction(action);
+    } else {
+      host.onContext?.(null, event);
+      activityQueue.length = 0;
       cancelDance();
+      if (!walkTo(actors[active], pickInfo.pickedPoint)) return;
       activityId++;
       actors.forEach((actor, index) => { if (index !== active) actor.arrival = null; });
       if (media !== 'off') setMedia('off');
@@ -556,7 +651,7 @@ async function start(host = {}) {
   engine.runRenderLoop(() => {
     const seconds = Math.min(.05, engine.getDeltaTime() / 1000);
     updateCouple(seconds);
-    actors.forEach(actor => {
+    actors.forEach((actor, index) => {
       if (actor.waveTime > 0) {
         actor.waveTime -= seconds;
         if (actor.waveTime <= 0) {
@@ -599,6 +694,9 @@ async function start(host = {}) {
         if (definition.at) {
           const fraction = Math.min(1, station.elapsed / .34);
           const ease = fraction * fraction * (3 - 2 * fraction);
+          if (station.startYaw !== undefined) {
+            actor.root.rotation.y = station.startYaw + turnAngle(station.startYaw, definition.yaw) * ease;
+          }
           const [fromX, fromZ] = station.start;
           const [toX, toZ] = definition.at;
           actor.root.position.set(fromX + (toX - fromX) * ease, 0, fromZ + (toZ - fromZ) * ease);
@@ -628,6 +726,15 @@ async function start(host = {}) {
       }
       const time = dance?.ready.size === actors.length ? dance.elapsed : null;
       actor.rig.update(actor.state, seconds, seatOffset, time);
+      const utensil = utensils[actors.indexOf(actor)];
+      const hand = actor.state === 'eat' ? actor.rig.handPosition('Right') : null;
+      utensil.setEnabled(Boolean(hand));
+      if (hand) {
+        utensil.position.copyFrom(hand);
+        utensil.rotation.set(-.30, actor.root.rotation.y, 0);
+        utensil.position.x += .06 * Math.sin(actor.root.rotation.y);
+        utensil.position.z += .06 * Math.cos(actor.root.rotation.y);
+      }
     });
     if (actors.length===2 && dance?.ready.size===2 && actors[0].state==='holdLeft' && actors[1].state==='holdRight') {
       const a=actors[0].rig,b=actors[1].rig;
@@ -635,13 +742,27 @@ async function start(host = {}) {
       if(p&&q){const target=B.Vector3.Lerp(p,q,.5);a.reachHand('Left',target);b.reachHand('Right',target);}
     }
     if(actors.length===2 && dance?.ready.size===2){
-      if(actors.every(a=>a.state==='hug'||a.state==='forehead')){
+      if(dance.closing){
         const t=Math.max(0,Math.min(1,dance.elapsed/.65,(dance.duration-dance.elapsed)/.55));
         const ease=t*t*(3-2*t);
         actors.forEach((actor, i) => {
           actor.root.position.x = dance.stage.x + (i === 0 ? -1 : 1) *
-            (dance.gap + (dance.gap * .58 - dance.gap) * ease);
+            (dance.gap + (dance.gap * (dance.contact ? .64 : .58) - dance.gap) * ease);
         });
+      }
+      if (dance.contact) {
+        const receiver = actors[0];
+        const giver = actors[1];
+        const target = receiver.rig.facePoint(dance.contact);
+        const lip = giver.rig.facePoint('lips');
+        const weight = Math.max(0, Math.min(1, (dance.elapsed - .32) / .56,
+          (dance.duration - dance.elapsed - .28) / .55));
+        if (target && lip && weight > 0) {
+          giver.rig.alignFace('lips', target, weight);
+          const adjusted = giver.rig.facePoint('lips');
+          const difference = target.x - adjusted.x;
+          giver.root.position.x += Math.max(-.095, Math.min(.06, difference)) * weight;
+        }
       }
       const romantic=['hug','forehead','slow','slowPartner'];
       if(actors.every(a=>romantic.includes(a.state))){
@@ -895,7 +1016,11 @@ async function start(host = {}) {
     },
     get active() { return active; },
     setActive(i) { active = i; },
-    walk(x, z) { if (actors[active] && walkTo(actors[active], { x, z })) { cancelDance(); activityId++; } },
+    walk(x, z) {
+      cancelDance();
+      activityQueue.length = 0;
+      if (actors[active] && walkTo(actors[active], { x, z })) activityId++;
+    },
     roomKey: () => Object.keys(rooms).find(k => rooms[k] === room),
     dispose() {
       disposed = true;

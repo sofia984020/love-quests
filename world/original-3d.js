@@ -1,3 +1,4 @@
+import { createInteractionMenu } from '../v2/interaction-menu.js';
 import { mountCameraControls } from '../v2/camera-controls.js';
 // Our Little World 3D renderer.
 // Mounts the full Babylon.js home (v2: skeletal Sofia/Ismail, interiors, lighting, cat)
@@ -7,7 +8,7 @@ const ROOM_KEYS = {
   Bathroom: 'bathroom', Balcony: 'balcony', 'Hotel balcony': 'balcony'
 };
 const ACTION_MAP = {
-  hug: 'hug', dance: 'dance', slow: 'slow', kiss: 'forehead', forehead: 'forehead',
+  hug: 'hug', dance: 'dance', slow: 'slow', kiss: 'kiss', cheek: 'cheek', talk: 'talk', laugh: 'laugh', compliment: 'compliment', blow: 'blow', dinner: 'dinner', diningSit: 'diningSit', clearTable: 'clearTable', queue: 'queue', wash: 'wash', sleepTogether: 'sleepTogether', viewTogether: 'viewTogether', unwind: 'unwind', view: 'view', forehead: 'forehead',
   holdHands: 'hold', hold: 'hold', cuddle: 'cuddle', wave: 'wave', run: 'run', idle: 'stand', stand: 'stand',
   ottoman: 'ottoman', accentChair: 'accentChair', sleep: 'sleep', dine: 'eat', eat: 'eat', cook: 'cook', coffee: 'coffee', sit: 'sit', tv: 'tv', play: 'play', cat: 'cat'
 };
@@ -67,10 +68,14 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext)
   const canvas = host.querySelector('canvas');
   const status = host.querySelector('.lq3d-status');
 
+  const menu = createInteractionMenu(host, canvas);
   let handle;
   try {
-    const { mountHome } = await import('../v2/room.js?v=camera6');
-    handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onContext });
+    const { mountHome } = await import('../v2/room.js?v=daily1');
+    handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onContext(action, point) {
+      menu.close();
+      return onContext(action, point, menu.show);
+    } });
   } catch (error) {
     host.remove();
     throw error;
@@ -80,7 +85,7 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext)
   selectActor();
   const syncRoom = save => {
     const key = ROOM_KEYS[save?.room];
-    if (key && handle.roomKey() !== key) handle.changeRoom(key);
+    if (key && handle.roomKey() !== key) { menu.close(); handle.changeRoom(key); }
     handle.setWorldState(save);
   };
   syncRoom(state);
@@ -88,10 +93,10 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext)
 
   return {
     refresh(save) { selectActor(); syncRoom(save); },
-    action(name) {
+    action(name, details) {
       selectActor();
       const mapped = ACTION_MAP[name];
-      if (mapped) { try { handle.selectAction(mapped); } catch (e) { console.warn('3D action unavailable here', name, e.message); } }
+      if (mapped) { try { handle.selectAction(mapped, details); } catch (e) { console.warn('3D action unavailable here', name, e.message); } }
     },
     walk() { /* floor taps are handled directly by the 3D scene */ },
     dispose() {

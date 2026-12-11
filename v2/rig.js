@@ -140,7 +140,51 @@ function cuddle(phase, side) {
   return pose;
 }
 
+function social(phase, kind) {
+  const envelope = Math.sin(Math.PI * phase);
+  const beat = Math.sin(phase * Math.PI * (kind === 'laugh' ? 8 : 4)) * envelope;
+  const pose = { height: 0, joints: { ...armsDown, Spine2: at(-beat * 3),
+    Head: at(beat * 5, beat * 3) } };
+  if (kind !== 'laugh') {
+    pose.joints.RightArm = at(-25 * envelope, 0, 23 - 10 * envelope);
+    pose.joints.RightForeArm = at(-9 - (kind === 'blow' ? 88 : 36) * envelope);
+    pose.joints.RightHand = at(-12 * beat, 0, beat * 12);
+  }
+  return pose;
+}
+
+function kissPose(phase, cheek, giver) {
+  const ease = Math.max(0, Math.min(1, phase / .27, (1 - phase) / .28));
+  const amount = ease * ease * (3 - 2 * ease);
+  return { height: giver ? -.065 * amount : 0, joints: {
+    ...armsDown,
+    Spine: at((giver ? 13 : -7) * amount),
+    Spine2: at((giver ? 10 : 4) * amount),
+    Head: at((giver ? 23 : -18) * amount, (giver ? -12 : cheek ? 37 : 12) * amount,
+      (giver ? -8 : 7) * amount),
+    LeftUpLeg: at(giver ? -28 * amount : 0), RightUpLeg: at(giver ? -28 * amount : 0),
+    LeftLeg: at(giver ? 58 * amount : 0), RightLeg: at(giver ? 58 * amount : 0),
+    LeftFoot: at(giver ? -30 * amount : 0), RightFoot: at(giver ? -30 * amount : 0),
+    LeftArm: at(-15 * amount, 0, -23),
+    RightArm: at(-9 * amount, 0, 23)
+  }};
+}
+
 const clips = {
+  wash: { duration: 1.1, pose: phase => {
+    const rub = Math.sin(phase * Math.PI * 2);
+    return { height: 0, joints: { ...armsDown, Spine: at(9), Head: at(18),
+      LeftArm: at(-31, 10, -13), RightArm: at(-31, -10, 13),
+      LeftForeArm: at(-56, 0, -9), RightForeArm: at(-56 + rub * 13, 0, 9),
+      RightHand: at(0, rub * 18) } };
+  } },
+  talk: { duration: 4, pose: phase => social(phase, 'talk') },
+  laugh: { duration: 3, pose: phase => social(phase, 'laugh') },
+  blow: { duration: 2.7, pose: phase => social(phase, 'blow') },
+  kiss: { duration: 3.1, pose: phase => kissPose(phase, false, true) },
+  kissReceive: { duration: 3.1, pose: phase => kissPose(phase, false, false) },
+  cheek: { duration: 3.1, pose: phase => kissPose(phase, true, true) },
+  cheekReceive: { duration: 3.1, pose: phase => kissPose(phase, true, false) },
   idle: { duration: 3.8, pose: idle },
   walk: { duration: .9, pose: phase => locomotion(phase, false) },
   run: { duration: .65, pose: phase => locomotion(phase, true) },
@@ -162,7 +206,7 @@ const clips = {
   cuddleRight: { duration: 4, pose: phase => cuddle(phase, -1) }
 };
 
-export function createRig(B, skeleton) {
+export function createRig(B, skeleton, avatarName) {
   const jointNames = new Set(Object.values(clips).flatMap(clip => Object.keys(clip.pose(.2).joints)));
   const joints = new Map(skeleton.bones.map(bone => [bone.name.split(':').pop(), bone.getTransformNode()]));
   // Optional finger joints: use each finger's actual bind direction to curl toward the palm.
@@ -202,6 +246,41 @@ export function createRig(B, skeleton) {
     bind.set(name, { node, world, inverseWorld: world.conjugate(), rest: node.rotationQuaternion.clone() });
   }
 
+  // The imported left and right elbow bones do not share a local flex axis.
+  // Derive each hinge from its actual forearm-to-wrist direction in the bind pose.
+  const elbowHinges = new Map();
+  for (const side of ['Left', 'Right']) {
+    const name = side + 'ForeArm';
+    const { node, inverseWorld } = bind.get(name);
+    const wrist = joints.get(side + 'Hand');
+    wrist.computeWorldMatrix(true);
+    const direction = wrist.getAbsolutePosition().subtract(node.getAbsolutePosition()).normalize();
+    const hinge = B.Vector3.Cross(direction, B.Axis.Z);
+    if (hinge.lengthSquared() > 1e-6) {
+      const matrix = B.Matrix.Identity();
+      inverseWorld.toRotationMatrix(matrix);
+      elbowHinges.set(name, B.Vector3.TransformNormal(hinge.normalize(), matrix).normalize());
+    }
+  }
+
+  // Front-surface points sampled on each source mesh in glTF bind-space meters.
+  const faceSamples = {
+    Sofia: { lips: [.0015,.8785,.0607], cheek: [-.018,.8955,.0558], forehead: [.0005,.935,.0583] },
+    Ismail: { lips: [0,.894,.0491], cheek: [-.0225,.9125,.0371], forehead: [.001,.9515,.0442] }
+  };
+  const head = joints.get('Head');
+  const faceLocal = new Map();
+  if (faceSamples[avatarName]) {
+    const inverse = head.computeWorldMatrix(true).clone().invert();
+    for (const [landmark, position] of Object.entries(faceSamples[avatarName])) {
+      faceLocal.set(landmark, B.Vector3.TransformCoordinates(new B.Vector3(...position), inverse));
+    }
+  }
+  function facePoint(landmark) {
+    const local = faceLocal.get(landmark);
+    return local ? B.Vector3.TransformCoordinates(local, head.computeWorldMatrix(true)) : null;
+  }
+
   const hips = bind.get('Hips').node;
   const restHips = hips.position.clone();
   const parentInverse = hips.parent.computeWorldMatrix(true).clone().invert();
@@ -219,6 +298,27 @@ export function createRig(B, skeleton) {
 
   return {
     hipHeight,
+    facePoint,
+    alignFace(landmark, target, weight) {
+      for (const [name, limit] of [['Spine2', .22], ['Head', .13]]) {
+        const node = joints.get(name);
+        const point = facePoint(landmark);
+        if (!point || !node?.rotationQuaternion) return;
+        const matrix = node.computeWorldMatrix(true);
+        const origin = node.getAbsolutePosition();
+        const current = point.subtract(origin).normalize();
+        const desired = target.subtract(origin).normalize();
+        const normal = B.Vector3.Cross(current, desired);
+        if (normal.lengthSquared() < 1e-7) continue;
+        const angle = Math.min(limit, Math.acos(Math.min(1, Math.max(-1, B.Vector3.Dot(current, desired)))));
+        const rotation = new B.Quaternion();
+        matrix.decompose(undefined, rotation);
+        const inverse = B.Matrix.Identity();
+        rotation.conjugate().toRotationMatrix(inverse);
+        const axis = B.Vector3.TransformNormal(normal.normalize(), inverse).normalize();
+        node.rotationQuaternion.multiplyInPlace(B.Quaternion.RotationAxis(axis, angle * weight));
+      }
+    },
     jointPosition(name) { const n=joints.get(name); if(!n)return null; n.computeWorldMatrix(true); return n.getAbsolutePosition().clone(); },
     handPosition(side) { const n=joints.get(side+'Hand'); return n?.computeWorldMatrix(true) && n.getAbsolutePosition().clone(); },
     reachHand(side,target,weight=.65) {
@@ -257,11 +357,16 @@ export function createRig(B, skeleton) {
         const degrees = pose[name] ?? at();
         const target = B.Quaternion.RotationYawPitchRoll(
           degrees.y * Math.PI / 180, degrees.x * Math.PI / 180, degrees.z * Math.PI / 180);
-        const rotation = rest.multiply(inverseWorld).multiply(target).multiply(world);
+        const hinge = elbowHinges.get(name);
+        const physiological = hinge && ['idle','walk','run','talk','laugh','blow','kiss','kissReceive','cheek','cheekReceive'].includes(active);
+        const flexion = Math.min(112, Math.max(0, -degrees.x));
+        const rotation = physiological
+          ? rest.multiply(B.Quaternion.RotationAxis(hinge, flexion * Math.PI / 180))
+          : rest.multiply(inverseWorld).multiply(target).multiply(world);
         node.rotationQuaternion.copyFrom(blend < 1
           ? B.Quaternion.Slerp(previous.get(name), rotation, eased) : rotation);
       }
-      const grip = active==='play' || active==='cook' ? 1.4 : active==='wave' ? .25 : .7;
+      const grip = active==='play' || active==='cook' ? 1.4 : active==='wave' ? .25 : .48;
       for(const [node,{rest,axis,segment}] of fingers){
         const angle=(segment===1?12:segment===2?18:10)*grip*Math.PI/180;
         const target=rest.multiply(B.Quaternion.RotationAxis(axis,angle));
@@ -288,7 +393,7 @@ export async function loadActor(B, { scene, name, url, height, spawn, shadows })
     throw new Error(`${name} has no valid skin`);
   }
   // Measure the bind pose before scaling or moving the actor.
-  const rig = createRig(B, skeleton);
+  const rig = createRig(B, skeleton, name);
   const scale = height / size;
   asset.scaling.scaleInPlace(scale);
   asset.position.y -= bounds.min.y * scale;

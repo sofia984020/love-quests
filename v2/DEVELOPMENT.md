@@ -83,3 +83,11 @@ For a local preview, place both originals in the Git-ignored `v2/assets/` and se
 - The embedded room and standalone preview share accessible zoom controls. The embedded view also retains its expand toggle.
 - All existing catalog names now have a 3D model, using licensed assets, reusable room furnishings or custom meshes. Purchased items use existing prices and saved placements. Agadir Beach and Taghazout still use the 2D renderer.
 - Babylon NullEngine checks validate custom mesh geometry, rotation, visibility and removal of navigation obstacles. Control tests cover zoom in, zoom out and expand. Real iPhone Safari verification and action alignment for newly added furniture remain pending.
+
+## Daily-life development checkpoint
+
+- Character taps in the integrated home open anchored, compact menus with personal and partner choices. Added local conversation, laugh, compliment and blow-kiss clips and a bounded queue for finite partner activities.
+- The arm rig derives separate elbow hinges from each imported wrist direction. The private Sofia and Ismail GLBs were checked for skeletons and skin weights. Both avatars retain their original meshes and proportions.
+- Added separate lip and cheek kiss clips and per-avatar surface landmarks for bounded contact correction. Facial contact and foot planting still require animation polish before production release.
+- The kitchen has clickable recipe entry points, two separate dining slots, visible place settings and hand utensils. Existing cooking challenges stay accessible from the stove. Added sink interactions and shared bed and balcony targets.
+- Pending verification and development include fully seated bed and balcony alignment, extended household activities, gift and cat-care interactions, wardrobe/vanity geometry, higher-detail furniture and outdoor environments. Real-time multiplayer remains the final phase.

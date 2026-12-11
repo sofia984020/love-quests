@@ -1,5 +1,5 @@
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=camera6';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=camera6';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=daily1';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -168,34 +168,65 @@ export function mountWorld(root, context) {
     }
   }
 
-  function show3DActions(action) {
+  function show3DActions(action, point, showMenu) {
     const decor = { radio: 'Vintage radio', music: 'Record player', teaTrolley: 'Mint tea trolley',
       flowers: 'Flower arranging table', fireplace: 'Cast-iron fireplace' };
     if (decor[action]) {
       showDecorActions({ item: { name: decor[action] } });
       return true;
     }
-    const stageActions = {
-      ottoman: [['Sit on the ottoman', () => view3d?.action('ottoman')]],
-      accentChair: [['Sit in the accent chair', () => view3d?.action('accentChair')]],
-      sit: [['Sit together', () => view3d?.action('sit')], ['Cuddle', () => view3d?.action('cuddle')]],
-      tv: [['Watch TV together', () => view3d?.action('tv')]],
-      play: [['Play together', context.openArcade], ['Penalty Showdown', context.openPenalties]],
-      cook: [['Cook dinner', cookDinner]],
-      coffee: [['Make coffee', () => view3d?.action('coffee')]],
-      sleep: [['Sleep', () => view3d?.action('sleep')]],
-      eat: [['Eat together', () => view3d?.action('eat')]],
-      cat: [['Pet our cat', () => view3d?.action('cat')]]
+    const act = (label, name, details) => [label, () => view3d?.action(name, details)];
+    const dinner = () => view3d?.action('dinner', state.lastDinner?.recipe);
+    const wardrobe = () => { tab = 'Wardrobe'; render(); drawer.scrollIntoView({ block: 'nearest' }); };
+    const roomActivities = {
+      'Living room': [act('Watch a movie', 'tv'), act('Play PlayStation', 'play'), act('Cuddle', 'cuddle')],
+      Kitchen: [['Have dinner', dinner], act('Drink coffee', 'coffee')],
+      Bedroom: [act('Go to sleep together', 'sleepTogether')],
+      Balcony: [act('Sit together on the balcony', 'viewTogether')]
     };
-    const socials = [['Wave', () => view3d?.action('wave')], ['Hug', () => view3d?.action('hug')],
-      ['Slow dance', () => view3d?.action('slow')], ['Hold hands', () => view3d?.action('hold')]];
-    const available = action === 'sofia' || action === 'ismail' ? socials : stageActions[action];
-    if (!available) return false;
-    interactions.replaceChildren();
-    for (const [label, callback] of available) {
-      if (callback) button(interactions, label, () => { renderInteractions(); callback(); });
+    const character = { sofia: 'Sofia', ismail: 'Ismail' }[action];
+    if (character) {
+      const together = [...(roomActivities[state.room] ?? []), act('Dance', 'dance')];
+      const groups = character === context.name()
+        ? [['Personal', [act('Wave', 'wave'), act('Stop activity', 'stand'), ['Open wardrobe', wardrobe]]],
+           ['Nearby activities', together]]
+        : [['Romantic', [act('Hug', 'hug'), act('Kiss on the lips', 'kiss'), act('Kiss on the cheek', 'cheek'),
+           act('Kiss on the forehead', 'forehead'), act('Hold hands', 'hold'), act('Slow dance', 'slow'),
+           act('Compliment', 'compliment'), act('Blow a kiss', 'blow')]],
+           ['Friendly', [act('Talk', 'talk'), act('Tell a joke', 'laugh'), act('Wave', 'wave'), act('Laugh together', 'laugh')]],
+           ['Activities together', together],
+           ['Queue an interaction', [act('Queue a hug', 'queue', 'hug'), act('Queue a kiss', 'queue', 'kiss'),
+             act('Queue a conversation', 'queue', 'talk')]], [null, [act('Stop activity', 'stand')]]];
+      showMenu(character, groups, point);
+      return true;
     }
-    button(interactions, 'Close', renderInteractions);
+    const cook = (label, recipe) => act(label, 'cook', recipe);
+    const eat = (label, recipe) => act(label, 'dinner', recipe);
+    const contexts = {
+      ottoman: ['Ottoman', [act('Sit on the ottoman', 'ottoman')]],
+      accentChair: ['Accent chair', [act('Sit in the accent chair', 'accentChair')]],
+      sit: ['Sofa', roomActivities['Living room']],
+      tv: ['Television', [act('Watch a movie', 'tv')]],
+      play: ['PlayStation', [act('Play together', 'play'), ['Open the arcade', context.openArcade]]],
+      cook: ['Stove', [cook('Cook breakfast', 'breakfast'), cook('Cook lunch', 'lunch'), cook('Cook dinner', 'dinner'),
+        ['Open recipe challenges', cookDinner]]],
+      fridge: ['Refrigerator', [cook('Prepare breakfast', 'breakfast'), cook('Prepare lunch', 'lunch'),
+        cook('Prepare dinner', 'dinner')]],
+      kitchenSink: ['Kitchen sink', [act('Wash hands', 'wash')]],
+      coffee: ['Coffee machine', [act('Make coffee', 'coffee')]],
+      sleep: ['Bed', [act('Take a nap', 'sleep'), act('Sleep together', 'sleepTogether'), act('Wake up', 'stand')]],
+      eat: ['Dining table', [act('Sit down', 'diningSit'), eat('Have breakfast together', 'breakfast'),
+        eat('Have lunch together', 'lunch'), ['Have dinner together', dinner],
+        act('Drink coffee', 'coffee'), act('Clear the table', 'clearTable')]],
+      unwind: ['Bath and bench', [act('Sit and unwind', 'unwind')]],
+      bathSink: ['Bathroom sink', [act('Wash hands', 'wash')]],
+      bathMirror: ['Mirror', [['Open wardrobe', wardrobe]]],
+      view: ['Balcony seating', [act('Sit together', 'viewTogether'), act('Admire the view', 'view'), act('Talk together', 'talk')]],
+      cat: ['Persian cat', [act('Pet our cat', 'cat')]]
+    };
+    const menu = contexts[action];
+    if (!menu) return false;
+    showMenu(menu[0], [[null, menu[1].filter(([, callback]) => callback)]], point);
     return true;
   }
 

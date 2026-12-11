@@ -3,19 +3,19 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   const stone = material('travertine', '#cbb3a0');
   const walnut = material('room walnut', '#674334');
   const linen = material('warm linen', '#e8d2ba');
-  const tile = material('ceramic', '#92ada6', .4);
+  const tile = material('ceramic', '#f1e8e4', .4);
   const metal = material('brass', '#936341', .36, .4);
   const plum = material('original burgundy velvet', '#65152F',.68);
   const dark = material('cast iron', '#33313a');
   const water = material('bath water', '#7bb7b7', .24);
   const plant = material('foliage', '#49684a');
   const ivory = material('painted ivory', '#f4e5d5');
-  const blush = material('blush velvet', '#c58da5');
+  const blush = material('blush velvet', '#e6b9c9');
   const gold = material('champagne brass', '#c6a46c', .35, .5);
   const rooms = {};
   const B=window.BABYLON;
-  const nightWall=material('original bedroom dark wood','#35202F',.35);
-  const nightCurtain=material('original purple curtains','#692D76',.72);
+  const nightWall=material('bedroom espresso wood','#382d29',.35);
+  const nightCurtain=material('ivory curtains','#f1eae1',.72);
 
   function room(id, label, create) {
     const before = new Set(scene.meshes);
@@ -30,7 +30,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     const ground = put(label + ' floor', 9, .16, 7, 0, -.081, 0, id === 'bedroom' ? nightWall : stone);
     ground.isPickable = true;
     ground.metadata = { isFloor: true };
-    const sideWall = put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, id==='bedroom'?nightWall:stone);
+    const sideWall = put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, id==='bedroom'?ivory:stone);
     create(put, block, stations);
     const meshes = scene.meshes.filter(mesh => !before.has(mesh));
     meshes.forEach(mesh => mesh.setEnabled(false));
@@ -38,14 +38,15 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   }
 
   room('kitchen', 'Kitchen', (put, block, stations) => {
-    const charcoal=material('kitchen charcoal lacquer','#302832',.36);
-    const marble=material('kitchen ivory marble','#f2e4dd',.24);
+    const charcoal=material('kitchen espresso walnut','#342820',.36);
+    const marble=material('kitchen ivory marble','#f8f5ef',.24);
     const glow=material('warm gold light','#ffb66a',.3);
     glow.emissiveColor=glow.albedoColor?.scale(.65) ?? glow.diffuseColor?.scale(.65);
     put('cabinet fronts', 5.6, .87, .67, 0, .44, 2.55, charcoal, 'cook');
     for(let i=0;i<7;i++){
       const x=-2.4+i*.8;
-      put('flat lacquer cabinet door',.77,.78,.045,x,.46,2.19,charcoal,'cook');
+      put('paneled walnut cabinet door',.77,.78,.045,x,.46,2.19,charcoal,'cook');
+      put('recessed cabinet panel',.61,.57,.025,x,.44,2.16,walnut,'cook');
       put('brass handle',.19,.035,.055,x,.72,2.12,gold);
     }
     put('backsplash', 5.6, .95, .1, 0, 1.45, 2.92, marble);
@@ -98,8 +99,8 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     }
     put('island warm light',1.55,.035,.04,.85,.63,-.78,glow);
     for (const x of [.35, 1.35]) {
-      put('chair cushion', .5, .12, .54, x, .42, .47, plum, 'eat');
-      put('chair back', .5, .54, .08, x, .63, .74, plum, 'eat');
+      put('chair cushion', .5, .12, .54, x, .42, .47, ivory, 'eat');
+      put('chair back', .5, .54, .08, x, .63, .74, ivory, 'eat');
     }
     for(const x of [.35,1.35])for(const dx of [-.18,.18])for(const dz of [-.18,.18])
       put('slim brass chair leg',.035,.36,.035,x+dx,.18,.47+dz,gold);
@@ -154,30 +155,57 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     }
     put('gold window header',8.9,.07,.13,0,2.94,3.36,gold);
     put('gold window sill',8.9,.07,.13,0,.08,3.36,gold);
-    put('headboard', 2.9, 1.33, .16, 0, .74, 2.76, plum, 'sleep');
+    put('headboard', 2.9, 1.33, .16, 0, .74, 2.76, ivory, 'sleep');
     for(let i=0;i<9;i++){
       const x=-1.28+i*.32;
-      put('velvet headboard channel',.29,1.13,.085,x,.79,2.65,plum,'sleep');
+      put('velvet headboard channel',.29,1.13,.085,x,.79,2.65,ivory,'sleep');
       for(const y of [.55,.96])put('tuft button',.045,.045,.035,x,y,2.59,gold);
     }
-    put('headboard crown',2.95,.09,.21,0,1.43,2.76,gold);
-    put('bed frame', 2.75, .36, 2.46, 0, .23, 1.43, walnut, 'sleep');
-    put('mattress', 2.68, .24, 2.37, 0, .51, 1.44, plum, 'sleep');
-    put('quilt', 2.66, .055, 1.21, 0, .65, .91, plum, 'sleep');
-    for (const x of [-.65, .65]) put('pillow', .8, .11, .45, x, .68, 2.38, plum, 'sleep');
+    for(let i=0;i<25;i++){
+      const x=-1.44+i*.12;
+      const y=1.43+.25*Math.cos(x/1.44*Math.PI/2);
+      const crest=put('Victorian curved crown',.145,.085,.19,x,y,2.76,gold);
+      crest.rotation.z=-.25*Math.PI/2/1.44*Math.sin(x/1.44*Math.PI/2);
+    }
+    for(const x of [-1.38,1.38]){
+      const finial=B.MeshBuilder.CreateSphere('brass bed finial',{diameter:.15,segments:12},scene);
+      finial.position.set(x,1.48,2.76);finial.material=gold;
+    }
+    for (const x of [-1.39, 1.39]) {
+      put('rounded velvet headboard wing', .19, 1.25, .30, x, .76, 2.63, ivory, 'sleep');
+      put('brass bed foot', .12, .13, .12, x * .87, .065, .32, gold);
+    }
+    put('upholstered footboard', 2.76, .28, .16, 0, .30, .22, ivory, 'sleep');
+    put('brass footboard trim', 2.64, .025, .025, 0, .22, .13, gold);
+    for (const x of [-.65,.65]) {
+      const cushion = put('decorative blush pillow', .46,.19,.29,x,.77,2.12,blush,'sleep');
+      cushion.rotation.y = x < 0 ? -.12 : .12;
+    }
+
+    put('bed frame', 2.75, .36, 2.46, 0, .23, 1.43, ivory, 'sleep');
+    put('mattress', 2.68, .24, 2.37, 0, .51, 1.44, linen, 'sleep');
+    put('quilt', 2.66, .055, 1.21, 0, .65, .91, blush, 'sleep');
+    for (const x of [-.65, .65]) put('pillow', .8, .11, .45, x, .68, 2.38, ivory, 'sleep');
     for (const x of [-2.13, 2.13]) {
-      put('bedside table', .63, .58, .63, x, .29, 2.34, walnut);
+      put('bedside table', .63, .58, .63, x, .29, 2.34, dark);
       put('lamp stem', .045, .33, .045, x, .74, 2.34, metal);
       put('linen shade', .31, .24, .28, x, .96, 2.34, linen);
     }
     for(const x of [-2.13,2.13]){
       for(const y of [.17,.42]){
-        put('ivory nightstand drawer',.56,.20,.035,x,y,2.005,ivory);
+        put('ivory nightstand drawer',.56,.20,.035,x,y,2.005,dark);
         put('drawer pull',.13,.035,.045,x,y,1.97,gold);
       }
     }
-    for(let i=0;i<12;i++){const x=-.85+i*.12;put('velvet throw fold',.13,.065,1.65,x,.71,.77,plum,'sleep');put('hanging throw fold',.13,.48,.065,x,.38,.0,plum,'sleep');}
-    // Original bedroom has exposed flooring.
+    for(let i=0;i<12;i++){const x=-.85+i*.12;put('velvet throw fold',.13,.065,1.65,x,.71,.77,ivory,'sleep');put('hanging throw fold',.13,.48,.065,x,.38,.0,ivory,'sleep');}
+    for(const x of [-3.65,3.65]){
+      for(const y of [.62,1.95]){
+        for(const dx of [-.55,.55])put('wall panel vertical molding',.035,1.05,.035,x+dx,y,3.32,ivory);
+        for(const dy of [-.52,.52])put('wall panel horizontal molding',1.13,.035,.035,x,y+dy,3.32,ivory);
+      }
+    }
+    put('cream bedroom rug',3.7,.018,2.9,0,.012,.28,linen).isPickable=false;
+    // Preserve navigation and sleep stations.
     block(-1.68, 1.68, .04, 3.1);
     block(-2.68, -1.67, 1.8, 2.9);
     block(1.67, 2.68, 1.8, 2.9);
@@ -189,10 +217,10 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
 
   room('bathroom', 'Bathroom', (put, block, stations) => {
     put('tile feature wall', 8.6, 2.85, .14, 0, 1.43, 3.45, tile);
-    put('vanity', 2.3, .88, .56, -2.65, .44, 2.77, walnut);
+    put('vanity', 2.3, .88, .56, -2.65, .44, 2.77, ivory);
     put('vanity top', 2.37, .09, .62, -2.65, .91, 2.77, linen);
     put('mirror', 1.95, .9, .05, -2.65, 1.61, 3.33, metal, 'bathMirror');
-    put('porcelain basin', .56, .06, .35, -2.65, .978, 2.68, tile, 'bathSink');
+    put('porcelain basin', .56, .06, .35, -2.65, .978, 2.68, ivory, 'bathSink');
     put('basin tap', .05, .18, .05, -2.65, 1.06, 2.87, metal, 'bathSink');
     stations.wash = { approach: [-2.65, 1.98], yaw: 0, clip: 'wash', seconds: 3,
       label: 'Washing hands', complete: () => 'Hands washed.' };
@@ -200,6 +228,14 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     for (const z of [1.43, 2.73]) put('tub rim', 2.45, .32, .13, 1.72, .47, z, linen, 'unwind');
     for (const x of [.55, 2.89]) put('tub end', .12, .32, 1.27, x, .47, 2.08, linen, 'unwind');
     put('water', 2.2, .025, 1.12, 1.72, .49, 2.08, water, 'unwind');
+    for(const x of [.77,2.67])for(const z of [1.57,2.59]){
+      const foot=B.MeshBuilder.CreateSphere('rose gold bath foot',{diameter:.17,segments:12},scene);
+      foot.position.set(x,.09,z);foot.scaling.y=1.3;foot.material=gold;
+    }
+    for(const x of [-3.65,-1.65]){
+      put('vanity brass trim',.035,.84,.035,x,.46,2.46,gold);
+    }
+    put('blush bath rug',1.75,.025,.83,1.72,.02,.65,blush).isPickable=false;
     put('bath bench', 1.44, .46, .54, 1.7, .23, -.53, walnut, 'unwind');
     block(.25, 3.18, 1.13, 3);
     block(-4.05, -1.23, 2.21, 3.15);

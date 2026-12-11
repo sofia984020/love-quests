@@ -4,7 +4,7 @@ import { furnishLivingRoom } from './furniture.js';
 import { createWaterfront } from './waterfront.js';
 import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
 import { initLighting } from './lighting.js';
-import { loadActor } from './rig.js?v=sofia-contact1';
+import { loadActor } from './rig.js?v=rest-pose2';
 import { route } from './navigation.js?v=controls5';
 import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';

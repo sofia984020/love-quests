@@ -358,7 +358,7 @@ export function mountArcade(root, { name, saveScore, artURL }) {
 
 function mountRace(root, info, finish, name) {
   let raf=0, stopped=false, running=false, mode='npc', round=0, times=[];
-  const choose=element('div','',root);
+  const choose=element('div','',root);choose.style.cssText='display:grid;gap:12px;padding:20px;background:linear-gradient(145deg,#30243f,#161d30);border-radius:18px;color:white';element('h2','Atlantic Coast Grand Prix',choose);element('p','1.8 KM · SUNSET CIRCUIT · 3 RIVALS',choose);
   button(choose,'Race NPC cars',()=>start('npc'));
   button(choose,'Sofia vs Ismail · time trial',()=>start('duel'));
   info.textContent='Choose your race';
@@ -367,13 +367,13 @@ function mountRace(root, info, finish, name) {
   function cleanup(){cancelAnimationFrame(raf);keys.clear();listeners.splice(0).forEach(fn=>fn());running=false;}
   function start(selected){
     cleanup();mode=selected;root.replaceChildren();
-    const canvas=element('canvas','',root);canvas.width=480;canvas.height=640;
-    canvas.style.cssText='width:100%;max-height:53dvh;object-fit:contain;background:#182436;border-radius:12px;touch-action:none';
+    const canvas=element('canvas','',root);canvas.width=480;canvas.height=640;root.style.cssText='display:flex;flex-direction:column;gap:8px;background:#131925;padding:8px;border-radius:16px;color:#fff';
+    canvas.style.cssText='width:100%;max-height:49dvh;object-fit:contain;background:#182436;border-radius:12px;touch-action:none';
     const ctx=canvas.getContext('2d');
-    const hud=element('p','',root);hud.style.cssText='font-variant-numeric:tabular-nums;text-align:center;margin:4px';
-    const controls=element('div','',root);controls.style.cssText='display:grid;grid-template-columns:repeat(5,1fr);gap:4px;touch-action:none';
-    for(const [label,key] of [['◀','left'],['Brake','brake'],['GO','gas'],['Nitro','boost'],['▶','right']]){
-      const b=button(controls,label,()=>{});b.style.cssText='min-width:0;padding:12px 2px;font-size:12px;touch-action:none;user-select:none';
+    const hud=element('div','',root);hud.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:center;font-variant-numeric:tabular-nums';const meters=['SPEED','TIME','DISTANCE','NITRO'].map(label=>{const tile=element('div','',hud);tile.style.cssText='background:#252e40;border-radius:9px;padding:7px 2px';const small=element('small',label,tile);small.style.cssText='display:block;color:#c2bfd1;font-size:10px;letter-spacing:1px';const val=element('strong','0',tile);val.style.cssText='font-size:15px;color:white';return val;});
+    const controls=element('div','',root);controls.style.cssText='display:grid;grid-template-columns:repeat(6,1fr);gap:7px;touch-action:none';
+    for(const [label,key] of [['◀','left'],['▶','right'],['NITRO','boost'],['BRAKE','brake'],['ACCELERATE','gas']]){
+      const b=button(controls,label,()=>{});b.style.cssText='min-width:0;padding:15px 2px;font-size:13px;font-weight:800;touch-action:none;user-select:none;border:1px solid #ffffff25;border-radius:12px;color:white;background:'+(key==='gas'?'#247d62':key==='brake'?'#a33c53':key==='boost'?'#7153b5':'#35445c')+';grid-column:span '+(key==='gas'?2:1);
       listen(b,'pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(key)});
       for(const ev of ['pointerup','pointercancel','lostpointercapture'])listen(b,ev,()=>keys.delete(key));
     }
@@ -420,7 +420,7 @@ function mountRace(root, info, finish, name) {
           const rank=1+rivals.filter(r=>r.d>distance).length;finish(Math.max(0,50-rank*10),distance>=length?'Finished #'+rank+' · '+time+'s':'Time limit reached');return;
         }
       }
-      hud.textContent=Math.round(speed*3.6)+' km/h · '+elapsed.toFixed(1)+'s · '+Math.round(distance/length*100)+'% · Nitro '+Math.round(nitro)+'%';
+      [Math.round(speed*3.6)+' km/h',elapsed.toFixed(1)+'s',Math.min(100,Math.round(distance/length*100))+'%',Math.round(nitro)+'%'].forEach((v,i)=>meters[i].textContent=v);meters[3].style.color=nitro>25?'#d5baff':'#ff9d9d';
       draw();raf=requestAnimationFrame(tick);
     }
     running=true;raf=requestAnimationFrame(tick);

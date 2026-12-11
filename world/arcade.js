@@ -393,7 +393,7 @@ function mountRace(root, info, finish, name, db) {
     cleanup();mode=selected;root.replaceChildren();
     const canvas=element('canvas','',root);canvas.width=480;canvas.height=640;root.style.cssText='display:flex;flex-direction:column;gap:8px;background:#131925;padding:8px;border-radius:16px;color:#fff';
     canvas.style.cssText='width:100%;max-height:49dvh;object-fit:contain;background:#182436;border-radius:12px;touch-action:none';
-    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=professional-cars1');const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
+    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=neo-miami-carfix2');const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
     const hud=element('div','',root);hud.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:center;font-variant-numeric:tabular-nums';const meters=['SPEED','TIME','DISTANCE','NITRO'].map(label=>{const tile=element('div','',hud);tile.style.cssText='background:#252e40;border-radius:9px;padding:7px 2px';const small=element('small',label,tile);small.style.cssText='display:block;color:#c2bfd1;font-size:10px;letter-spacing:1px';const val=element('strong','0',tile);val.style.cssText='font-size:15px;color:white';return val;});
     const controls=element('div','',root);controls.style.cssText='display:grid;grid-template-columns:repeat(6,1fr);gap:7px;touch-action:none';
     for(const [label,key] of [['◀','left'],['▶','right'],['NITRO','boost'],['BRAKE','brake'],['ACCELERATE','gas']]){
@@ -407,7 +407,7 @@ function mountRace(root, info, finish, name, db) {
     let throttle=true;let x=0,speed=0,distance=0,nitro=100,elapsed=0,prev=performance.now(),count=3,hit=0;
     const length=1800, rivals=[{x:-.65,d:12,v:36,c:'#f6a9c9'},{x:0,d:28,v:40,c:'#f5d279'},{x:.65,d:45,v:43,c:'#7bd9ed'}];
     const driver=mode==='duel'?(round===0?'Sofia':'Ismail'):name();
-    info.textContent=driver+' · Neon Coast · 1.8 km · Auto acceleration';
+    info.textContent=driver+' · Neo Miami · 1.8 km · Auto acceleration';
     function car(cx,cy,w,h,color){
       ctx.save();ctx.translate(cx,cy+h*.55);ctx.scale(w/100,h/100);
       function shape(points,fill){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
@@ -457,7 +457,7 @@ function mountRace(root, info, finish, name, db) {
         }
       }
       [Math.round(speed*3.6)+' km/h',elapsed.toFixed(1)+'s',Math.min(100,Math.round(distance/length*100))+'%',Math.round(nitro)+'%'].forEach((v,i)=>meters[i].textContent=v);meters[3].style.color=nitro>25?'#d5baff':'#ff9d9d';
-      renderer.draw({x,distance,driver,boost:keys.has('boost')&&nitro>0,rivals:mode==='npc'?rivals:mode==='online'&&opponent?[{x:opponent.lane,d:opponent.distance}]:[]});if(count>0)info.textContent='Starting in '+Math.ceil(count)+'…';else info.textContent=driver+' · Neon Coast · '+(mode==='online'?'Online race':'1.8 km');raf=requestAnimationFrame(tick);
+      renderer.draw({x,distance,driver,boost:keys.has('boost')&&nitro>0,rivals:mode==='npc'?rivals:mode==='online'&&opponent?[{x:opponent.lane,d:opponent.distance}]:[]});if(count>0)info.textContent='Starting in '+Math.ceil(count)+'…';else info.textContent=driver+' · Neo Miami · '+(mode==='online'?'Online race':'1.8 km');raf=requestAnimationFrame(tick);
     }
     running=true;raf=requestAnimationFrame(tick);
   }

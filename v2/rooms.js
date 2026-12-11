@@ -320,5 +320,43 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     stations.sunbathe={approach:[-1.7,.35],at:[-1.7,1.6],yaw:0,clip:'sit',height:.42,label:'Relaxing by the pool'};
     stations.grill={approach:[-3.25,-1.55],yaw:Math.PI,clip:'cook',seconds:5,label:'Grilling',complete:()=> 'Barbecue is ready.'};
   });
+  room('gothic', 'Gothic lounge', (put, block, stations) => {
+    const ebony=material('gothic ebony','#211923',.42);
+    const velvet=material('gothic wine velvet','#50152e',.7);
+    const candle=material('candle flame','#ffcb83',.25);
+    candle.emissiveColor=new B.Color3(.8,.35,.08);
+    put('gothic dark floor',8.95,.025,6.95,0,.012,0,ebony).isPickable=false;
+    put('gothic paneled wall',8.9,2.95,.12,0,1.48,3.39,ebony);
+    for(const x of [-3.3,-1.1,1.1,3.3]){
+      for(const dx of [-.94,.94])put('gilded vertical molding',.035,2.35,.04,x+dx,1.48,3.30,gold);
+      for(const y of [.30,2.65])put('gilded horizontal molding',1.9,.035,.04,x,y,3.30,gold);
+    }
+    put('gothic chaise base',2.6,.31,.94,0,.21,2.14,velvet,'view');
+    put('gothic chaise cushion',2.52,.18,.88,0,.43,2.14,velvet,'view');
+    for(let i=0;i<13;i++)put('gothic upholstered back cushion',.21,.73,.22,-1.2+i*.2,.76,2.56,velvet,'view');
+    for(const x of [-1.22,1.22]){
+      put('gothic daybed arm',.25,.42,.89,x,.59,2.14,velvet,'view');
+      for(const z of [1.8,2.48])put('gilded chaise foot',.10,.13,.10,x,.065,z,gold);
+    }
+    const mirror=B.MeshBuilder.CreateDisc('gothic oval mirror',{radius:.65,tessellation:48,sideOrientation:B.Mesh.DOUBLESIDE},scene);
+    mirror.scaling.y=1.3;mirror.position.set(0,1.99,3.28);mirror.material=metal;
+    const rim=B.MeshBuilder.CreateTorus('ornate mirror rim',{diameter:1.34,thickness:.055,tessellation:48},scene);
+    rim.rotation.x=Math.PI/2;rim.scaling.z=1.3;rim.position.copyFrom(mirror.position);rim.material=gold;
+    for(const x of [-2.5,2.5]){
+      put('gothic side table',.65,.58,.65,x,.29,2.2,ebony);
+      for(let i=0;i<3;i++){
+        const xx=x+(i-1)*.16,h=.17+i*.07;
+        const wax=B.MeshBuilder.CreateCylinder('ivory candle',{diameter:.065,height:h,tessellation:12},scene);
+        wax.position.set(xx,.58+h/2,2.2);wax.material=ivory;
+        const flame=B.MeshBuilder.CreateSphere('candle glow',{diameter:.045,segments:8},scene);
+        flame.scaling.y=1.8;flame.position.set(xx,.61+h,2.2);flame.material=candle;flame.isPickable=false;
+      }
+    }
+    put('wine velvet rug',3.4,.018,2.1,0,.03,.1,velvet).isPickable=false;
+    block(-1.55,1.55,1.55,2.85);
+    block(-2.9,-2.1,1.8,2.6);block(2.1,2.9,1.8,2.6);
+    stations.view={approach:[0,1.25],at:[0,2.05],yaw:Math.PI,clip:'sit',height:.52,label:'Relaxing in the gothic lounge'};
+    stations.view.pair=[-.56,.56].map(x=>({...stations.view,pair:undefined,approach:[x,1.25],at:[x,2.05]}));
+  });
   return rooms;
 }

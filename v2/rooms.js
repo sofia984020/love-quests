@@ -3,7 +3,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   const stone = material('travertine', '#cbb3a0');
   const walnut = material('room walnut', '#674334');
   const linen = material('warm linen', '#e8d2ba');
-  const tile = material('ceramic', '#92ada6', .4);
+  const tile = material('ceramic', '#f1e8e4', .4);
   const metal = material('brass', '#936341', .36, .4);
   const plum = material('original burgundy velvet', '#65152F',.68);
   const dark = material('cast iron', '#33313a');
@@ -217,10 +217,10 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
 
   room('bathroom', 'Bathroom', (put, block, stations) => {
     put('tile feature wall', 8.6, 2.85, .14, 0, 1.43, 3.45, tile);
-    put('vanity', 2.3, .88, .56, -2.65, .44, 2.77, walnut);
+    put('vanity', 2.3, .88, .56, -2.65, .44, 2.77, ivory);
     put('vanity top', 2.37, .09, .62, -2.65, .91, 2.77, linen);
     put('mirror', 1.95, .9, .05, -2.65, 1.61, 3.33, metal, 'bathMirror');
-    put('porcelain basin', .56, .06, .35, -2.65, .978, 2.68, tile, 'bathSink');
+    put('porcelain basin', .56, .06, .35, -2.65, .978, 2.68, ivory, 'bathSink');
     put('basin tap', .05, .18, .05, -2.65, 1.06, 2.87, metal, 'bathSink');
     stations.wash = { approach: [-2.65, 1.98], yaw: 0, clip: 'wash', seconds: 3,
       label: 'Washing hands', complete: () => 'Hands washed.' };
@@ -228,6 +228,14 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     for (const z of [1.43, 2.73]) put('tub rim', 2.45, .32, .13, 1.72, .47, z, linen, 'unwind');
     for (const x of [.55, 2.89]) put('tub end', .12, .32, 1.27, x, .47, 2.08, linen, 'unwind');
     put('water', 2.2, .025, 1.12, 1.72, .49, 2.08, water, 'unwind');
+    for(const x of [.77,2.67])for(const z of [1.57,2.59]){
+      const foot=B.MeshBuilder.CreateSphere('rose gold bath foot',{diameter:.17,segments:12},scene);
+      foot.position.set(x,.09,z);foot.scaling.y=1.3;foot.material=gold;
+    }
+    for(const x of [-3.65,-1.65]){
+      put('vanity brass trim',.035,.84,.035,x,.46,2.46,gold);
+    }
+    put('blush bath rug',1.75,.025,.83,1.72,.02,.65,blush).isPickable=false;
     put('bath bench', 1.44, .46, .54, 1.7, .23, -.53, walnut, 'unwind');
     block(.25, 3.18, 1.13, 3);
     block(-4.05, -1.23, 2.21, 3.15);

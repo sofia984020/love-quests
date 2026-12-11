@@ -161,10 +161,21 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
       for(const y of [.55,.96])put('tuft button',.045,.045,.035,x,y,2.59,gold);
     }
     put('headboard crown',2.95,.09,.21,0,1.43,2.76,gold);
-    put('bed frame', 2.75, .36, 2.46, 0, .23, 1.43, walnut, 'sleep');
-    put('mattress', 2.68, .24, 2.37, 0, .51, 1.44, plum, 'sleep');
+    for (const x of [-1.39, 1.39]) {
+      put('rounded velvet headboard wing', .19, 1.25, .30, x, .76, 2.63, plum, 'sleep');
+      put('brass bed foot', .12, .13, .12, x * .87, .065, .32, gold);
+    }
+    put('upholstered footboard', 2.76, .28, .16, 0, .30, .22, plum, 'sleep');
+    put('brass footboard trim', 2.64, .025, .025, 0, .22, .13, gold);
+    for (const x of [-.65,.65]) {
+      const cushion = put('decorative blush pillow', .46,.19,.29,x,.77,2.12,blush,'sleep');
+      cushion.rotation.y = x < 0 ? -.12 : .12;
+    }
+
+    put('bed frame', 2.75, .36, 2.46, 0, .23, 1.43, plum, 'sleep');
+    put('mattress', 2.68, .24, 2.37, 0, .51, 1.44, linen, 'sleep');
     put('quilt', 2.66, .055, 1.21, 0, .65, .91, plum, 'sleep');
-    for (const x of [-.65, .65]) put('pillow', .8, .11, .45, x, .68, 2.38, plum, 'sleep');
+    for (const x of [-.65, .65]) put('pillow', .8, .11, .45, x, .68, 2.38, ivory, 'sleep');
     for (const x of [-2.13, 2.13]) {
       put('bedside table', .63, .58, .63, x, .29, 2.34, walnut);
       put('lamp stem', .045, .33, .045, x, .74, 2.34, metal);

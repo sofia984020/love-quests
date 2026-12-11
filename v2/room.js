@@ -1,5 +1,5 @@
 import { mountCameraControls } from './camera-controls.js';
-import { createPlacedFurniture } from './placed-furniture.js?v=camera6';
+import { createPlacedFurniture } from './placed-furniture.js?v=direct-edit1';
 import { furnishLivingRoom } from './furniture.js';
 import { createWaterfront } from './waterfront.js';
 import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
@@ -640,7 +640,8 @@ async function start(host = {}) {
     const surface = hit.pickedMesh.metadata?.isFloor ? hit.pickedPoint
       : scene.pick(x, y, mesh => mesh.isEnabled() && mesh.metadata?.isFloor)?.pickedPoint;
     if (surface && host.onFloor?.(surface.x, surface.z)) return;
-    const { action, character } = hit.pickedMesh.metadata ?? {};
+    const { action, character, furnitureName } = hit.pickedMesh.metadata ?? {};
+    if (furnitureName && host.onContext?.('furniture:' + furnitureName, event)) return;
     if (character !== undefined && host.onContext) {
       host.onContext(character === 0 ? 'sofia' : 'ismail', event);
     } else if (action) {

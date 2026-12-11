@@ -86,7 +86,7 @@ function button(root, label, onClick) {
   return control;
 }
 
-export function mountArcade(root, { name, saveScore, artURL }) {
+export function mountArcade(root, { name, saveScore, artURL, db }) {
   const hub = element("section", "", root);
   hub.className = "arcade-hub";
   element("h2", "The Doll & The Don Arcade", hub);
@@ -187,7 +187,7 @@ export function mountArcade(root, { name, saveScore, artURL }) {
 
       if (game === "Love Racing") {
         grid.className = "arcade-action";
-        stop = mountRace(grid, info, finish, name);
+        stop = mountRace(grid, info, finish, name, db);
       } else if (
         ["Love Rush", "Penalty Showdown", "The Doll vs The Don"].includes(game)
       ) {
@@ -356,13 +356,37 @@ export function mountArcade(root, { name, saveScore, artURL }) {
   }
 }
 
-function mountRace(root, info, finish, name) {
+function mountRace(root, info, finish, name, db) {
   let raf=0, stopped=false, running=false, mode='npc', round=0, times=[];
   const choose=element('div','',root);choose.style.cssText='display:grid;gap:12px;padding:20px;background:linear-gradient(145deg,#30243f,#161d30);border-radius:18px;color:white';element('h2','Atlantic Coast Grand Prix',choose);element('p','1.8 KM · SUNSET CIRCUIT · 3 RIVALS',choose);
   button(choose,'Race NPC cars',()=>start('npc'));
-  button(choose,'Sofia vs Ismail · time trial',()=>start('duel'));
+  button(choose,'Race Together · Online',join);button(choose,'Sofia vs Ismail · time trial',()=>start('duel'));
   info.textContent='Choose your race';
-  let keys=new Set(), listeners=[];
+  let keys=new Set(), listeners=[], online=null, poll=0, busy=false, opponent=null, raceStart=0, local={distance:0,lane:0,finished:null};
+  async function join(){
+    if(online||stopped)return;
+    choose.replaceChildren();element('h2','Waiting for your partner…',choose);const status=element('p','Connecting securely',choose);
+    try{
+      const {data,error}=await db.auth.getUser();if(error||!data.user)throw Error('Sign in first');
+      const id=data.user.id,ticket=crypto.randomUUID(),joined=new Date().toISOString();
+      online={player_id:id,ticket,joined_at:joined};
+      const result=await db.from('lq_race_presence').upsert({...online,heartbeat:joined,...local});if(result.error)throw result.error;
+      if(stopped){await db.from('lq_race_presence').delete().eq('player_id',id).eq('ticket',ticket);return;}
+      async function sync(){
+        if(stopped||busy)return;busy=true;
+        try{
+          const write=await db.from('lq_race_presence').update({...local,heartbeat:new Date().toISOString()}).eq('player_id',id).eq('ticket',ticket);if(write.error)throw write.error;
+          const read=await db.from('lq_race_presence').select('*').neq('player_id',id).gt('heartbeat',new Date(Date.now()-3500).toISOString());if(read.error)throw read.error;
+          const peer=read.data[0];if(peer){
+            if(!raceStart){raceStart=Math.max(Date.parse(joined),Date.parse(peer.joined_at))+7000;opponent=peer;start('online');}
+            else if(peer.ticket===opponent.ticket)opponent=peer;
+          }else if(!raceStart)status.textContent='Ask your partner to open Race Together on their phone.';
+          if(local.finished!==null&&opponent?.finished!=null){const win=local.finished<opponent.finished;finish(win?40:20,'You '+local.finished.toFixed(2)+'s · Partner '+opponent.finished.toFixed(2)+'s · '+(win?'You win':local.finished===opponent.finished?'Draw':'Partner wins'));}
+        }catch(e){status.textContent=e.message||'Connection interrupted';}finally{busy=false;}
+      }
+      poll=setInterval(sync,250);sync();
+    }catch(e){status.textContent=e.message;online=null;button(choose,'Retry',join);}
+  }
   function listen(target,event,fn){target.addEventListener(event,fn);listeners.push(()=>target.removeEventListener(event,fn));}
   function cleanup(){cancelAnimationFrame(raf);keys.clear();listeners.splice(0).forEach(fn=>fn());running=false;}
   function start(selected){
@@ -401,21 +425,22 @@ function mountRace(root, info, finish, name) {
         if(Math.floor(distance/8+i/4)%2){ctx.fillStyle='#fff9dd';for(const lane of [-1/3,1/3])ctx.fillRect(center+w*lane-1.5*t,y,3*t,yy-y+1);}
       }
       if(mode==='npc')for(const rival of [...rivals].sort((a,b)=>b.d-a.d)){const gap=rival.d-distance;if(gap< -15||gap>180)continue;const t=Math.max(.08,1-gap/180),y=210+t*t*340;car(240+Math.sin(distance/230+t*2)*35*t+rival.x*(18+t*200),y,18+40*t,28+58*t,rival.c);}
+      if(mode==='online'&&opponent){const gap=opponent.distance-distance;if(gap>=-15&&gap<=180){const t=Math.max(.08,1-gap/180);car(240+Math.sin(distance/230+t*2)*35*t+opponent.lane*(18+t*200),210+t*t*340,18+40*t,28+58*t,'#65eaff');}}
       car(240+Math.sin(distance/230+2)*35+x*190,535,62,92,driver==='Sofia'?'#ff54bb':'#4bdcff');
       if(keys.has('boost')&&nitro>0&&speed>5){ctx.fillStyle='#65eaff';ctx.shadowColor='#65eaff';ctx.shadowBlur=18;const px=240+Math.sin(distance/230+2)*35+x*190;ctx.fillRect(px-19,623,9,15);ctx.fillRect(px+10,623,9,15);ctx.shadowBlur=0;}if(count>0){ctx.fillStyle='#fff';ctx.font='bold 72px sans-serif';ctx.textAlign='center';ctx.fillText(Math.ceil(count),240,350);}
     }
     function tick(now){
       if(stopped||!running)return;
       const dt=Math.min(.05,(now-prev)/1000);prev=now;
-      if(count>0)count-=dt;else{
+      if(mode==='online'&&raceStart>Date.now())count=(raceStart-Date.now())/1000;else if(count>0){count=mode==='online'?0:count-dt;}else{
         elapsed+=dt;const boosting=keys.has('boost')&&nitro>0&&speed>5;
         speed=Math.max(0,Math.min(boosting?76:57,speed+(keys.has('brake')?-42:keys.has('gas')||boosting?22:-9)*dt));
         if(boosting){speed=Math.min(76,speed+30*dt);nitro=Math.max(0,nitro-30*dt);}else nitro=Math.min(100,nitro+5*dt);
         x=Math.max(-.88,Math.min(.88,x+((keys.has('right')?1:0)-(keys.has('left')?1:0))*dt*1.55));
-        distance+=speed*dt;hit=Math.max(0,hit-dt);
+        distance+=speed*dt;if(mode==='online'){local.distance=Math.min(length,distance);local.lane=x;}hit=Math.max(0,hit-dt);
         if(mode==='npc')for(const rival of rivals){rival.d+=rival.v*dt;if(hit===0&&Math.abs(rival.d-distance)<6&&Math.abs(rival.x-x)<.24){speed*=.58;hit=1;}}
         if(distance>=length||elapsed>=100){
-          cleanup();const time=elapsed.toFixed(2);
+          cleanup();const time=elapsed.toFixed(2);if(mode==='online'){local.finished=distance>=length?elapsed:100;root.replaceChildren();element('h3','Waiting for your partner to finish…',root);return;}
           if(mode==='duel'){times.push(elapsed);if(round===0){round=1;root.replaceChildren();info.textContent='Sofia: '+time+'s · Pass the phone to Ismail';button(root,'Start Ismail’s race',()=>start('duel'));return;}finish(Math.max(0,Math.round(100-Math.min(...times))), 'Sofia '+times[0].toFixed(2)+'s · Ismail '+times[1].toFixed(2)+'s · '+(times[0]<times[1]?'Sofia wins':times[1]<times[0]?'Ismail wins':'Draw'));return;}
           const rank=1+rivals.filter(r=>r.d>distance).length;finish(Math.max(0,50-rank*10),distance>=length?'Finished #'+rank+' · '+time+'s':'Time limit reached');return;
         }
@@ -425,5 +450,5 @@ function mountRace(root, info, finish, name) {
     }
     running=true;raf=requestAnimationFrame(tick);
   }
-  return ()=>{stopped=true;cleanup()};
+  return ()=>{stopped=true;cleanup();clearInterval(poll);if(online)db.from('lq_race_presence').delete().eq('player_id',online.player_id).eq('ticket',online.ticket).then(()=>{});};
 }

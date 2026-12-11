@@ -17,6 +17,7 @@ export function mountCameraControls(host, handle, { standalone = false, onEdit, 
   }
   addControl('Zoom in', '+', () => handle.zoom(.8));
   addControl('Zoom out', '−', () => handle.zoom(1.25));
+  if (handle.viewHouse) addControl('View whole house', 'House', () => handle.viewHouse()).style.fontSize='11px';
   const expand = standalone ? null : addControl('Expand 3D room', '⛶', () => setExpanded(!expanded));
   if (onPartner) {
     const partner = addControl('Partner actions', '♡', () => onPartner(partner));

@@ -7,6 +7,7 @@ export const rooms = {
   Beach: "beach",
   Taghazout: "taghazout",
   "Gothic lounge": "bedroom",
+  "Garden & pool": "hotel-balcony",
 };
 
 export const furniture = [

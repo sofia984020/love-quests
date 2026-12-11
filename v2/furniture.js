@@ -1,19 +1,22 @@
 // Original scans from Poly Haven. The glTF manifests pin the published 1K maps.
 const catalog = {
   sofa: { file: 'sofa_02', center: [0, .04, 2.2], size: [3.24, .79, 1.13],
-    heading: Math.PI, action: 'sit', tint: [.95, .87, .79] },
+    heading: Math.PI, action: 'sit', tint: [1, 1, 1] },
   table: { file: 'modern_coffee_table_02', center: [0, 0, .06], size: [1.69, .475, .77] },
   pillows: { file: 'throw_pillows_01', center: [0, .46, 2.51], size: [1.43, .3, .29],
-    heading: Math.PI, action: 'sit', tint: [.94, .70, .78] },
+    heading: Math.PI, action: 'sit', tint: [.78, .52, .7] },
   leftPlant: { file: 'potted_plant_04', center: [-3.37, 0, 2.58], size: [.56, .88, .55] },
   rightPlant: { file: 'potted_plant_04', center: [3.45, 0, 2.44], size: [.49, .72, .48] },
-  console: { file: 'gaming_console', center: [.68, .52, -2.73], size: [.38, .11, .29], action: 'play' }
 };
 
 async function loadManifest(file) {
   const response = await fetch(new URL('./furniture/' + file + '.gltf', import.meta.url));
   if (!response.ok) throw new Error('Missing furniture manifest: ' + file);
-  return response.text();
+  const manifest = await response.json();
+  for (const image of manifest.images ?? []) {
+    if (image.uri) image.uri = new URL(image.uri, response.url).href;
+  }
+  return JSON.stringify(manifest);
 }
 
 export async function furnishLivingRoom(B, scene, shadows, living, specs = catalog, prefix = "living prop ") {

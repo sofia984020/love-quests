@@ -2,15 +2,15 @@ import { furnishLivingRoom } from './furniture.js';
 import { createCatalogDecor } from './catalog-decor.js';
 
 const details = {
-  'Velvet sofa': { file: 'sofa_02', size: [3.24,.79,1.13], heading: Math.PI, tint: [.68,.43,.60] },
+  'Velvet sofa': { file: 'sofa_02', size: [3.24,.79,1.13], heading: Math.PI, tint: [1,1,1] },
   'Beach parasol': { size: [2.1,2.25,2.1] },
   'Gold lamp': { size: [1,2,.52] },
   'Marble table': { size: [1.72,.55,.77] },
   'Burgundy bed': { size: [2.95,1.48,2.85] },
   'Monstera': { file: 'potted_plant_04', size: [.57,.88,.57] },
   'Wicker lounge': { size: [2.48,.91,.99] },
-  'PlayStation setup': { size: [2.9,1.82,.55] },
-  'Record player': { size: [.78,1.3,.58], action: 'music' },
+  'PlayStation setup': { size: [2.38,1.76,.62] },
+  'Record player': { size: [1.86,1.25,.62], action: 'music' },
   'Marble dining table': { size: [1.8,1.03,1.8] },
   'Coffee machine': { size: [.69,1.22,.66] },
   'Luxury vanity': { size: [2.37,2.06,1.2] },
@@ -20,9 +20,8 @@ const details = {
   'Flower arranging table': { size: [.84,1.28,.55], action: 'flowers' },
   'Cast-iron fireplace': { size: [.94,1.05,.59], action: 'fireplace' },
   'Cream ottoman': { file: 'Ottoman_01', size: [.70, .46, .65], tint: [1, .87, .73], action: 'ottoman' },
-  'Velvet accent chair': { file: 'modern_arm_chair_01', size: [.78, .94, .79],
-    tint: [.75, .38, .49], heading: Math.PI, action: 'accentChair' },
-  'Bookshelf': { file: 'wooden_bookshelf_worn', size: [.95, 1.7, .38], action: 'bookshelf' },
+  'Velvet accent chair': { size: [.91,1.01,.87], action: 'accentChair' },
+  'Bookshelf': { size: [.95, 1.7, .38], action: 'bookshelf' },
   'Vintage radio': { file: 'vintage_radio_transceiver', size: [.64, .36, .35], action: 'radio' }
 };
 
@@ -30,20 +29,21 @@ export function canRotatePlacedFurniture(name) {
   return Object.hasOwn(details, name);
 }
 
-export function createPlacedFurniture(B, scene, shadows, currentRoom, rooms, shouldInstantiate = () => true) {
+export function createPlacedFurniture(B, scene, shadows, rooms, shouldInstantiate = () => true, showpieces, screenMaterial) {
   const sources = { 'Burgundy bed': rooms.bedroom, 'Wicker lounge': rooms.balcony,
     'Marble dining table': rooms.kitchen, 'Coffee machine': rooms.kitchen, 'Luxury vanity': rooms.bathroom };
-  const build = createCatalogDecor(B, scene, name => (sources[name] ?? rooms.living).meshes);
+  const build = createCatalogDecor(B, scene, name => (sources[name] ?? rooms.living).meshes, showpieces, screenMaterial);
   const entries = new Map();
   let save;
   let disposed = false;
   const refresh = (data = save) => {
     save = data;
     if (!save || disposed) return;
-    const room = currentRoom();
-    const wanted = new Map((save.furniture ?? [])
-      .filter(item => item.room === room.label && canRotatePlacedFurniture(item.name) && shouldInstantiate(item.name))
-      .map(item => [item.name, item]));
+    const wanted = new Map((save.furniture ?? []).flatMap(item => {
+      const room = Object.values(rooms).find(space => space.label === item.room);
+      return room && canRotatePlacedFurniture(item.name) && shouldInstantiate(item.name, room)
+        ? [[item.name, { item, room }]] : [];
+    }));
     for (const [name, entry] of entries) {
       if (entry.footprint) {
         const index = entry.room.obstacles.indexOf(entry.footprint);
@@ -52,7 +52,8 @@ export function createPlacedFurniture(B, scene, shadows, currentRoom, rooms, sho
       }
       entry.model?.setEnabled(false);
       if (!wanted.has(name) || !entry.model) continue;
-      const item = wanted.get(name);
+      const { item, room } = wanted.get(name);
+      entry.model.parent = room.anchor;
       const spec = details[name];
       const turns = Number.isInteger(item.turns) ? ((item.turns % 4) + 4) % 4 : 0;
       const halfX = spec.size[turns % 2 ? 2 : 0] / 2 + .16;
@@ -77,7 +78,7 @@ export function createPlacedFurniture(B, scene, shadows, currentRoom, rooms, sho
         for (const mesh of anchor.getChildMeshes()) {
           mesh.receiveShadows = true;
           mesh.isPickable = true;
-          mesh.metadata = { action: spec.action, furnitureName: name };
+          mesh.metadata = { ...mesh.metadata, action: mesh.metadata?.action ?? spec.action, furnitureName: name };
           shadows.addShadowCaster(mesh);
         }
         entry.model = anchor;
@@ -93,8 +94,11 @@ export function createPlacedFurniture(B, scene, shadows, currentRoom, rooms, sho
           const anchor = new B.TransformNode('furniture placement ' + name, scene);
           normalized.parent = anchor;
           normalized.setEnabled(true);
+          for (const mesh of anchor.getChildMeshes()) {
+            mesh.isPickable = true;
+            mesh.metadata = { ...mesh.metadata, furnitureName: name };
+          }
           entry.model = anchor;
-          for (const mesh of anchor.getChildMeshes()) { mesh.isPickable = true; mesh.metadata = { ...mesh.metadata, action: spec.action, furnitureName: name }; }
           refresh();
         });
     }

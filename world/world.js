@@ -1,5 +1,5 @@
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=camera6';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=gothic1';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=open-house1';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -10,7 +10,7 @@ import {
   outfitRow,
   catalogItem,
   worldStorage,
-} from "./save.js?v=gothic1";
+} from "./save.js?v=open-house1";
 
 const assets = "world/assets/";
 const extraFurniture = [
@@ -157,6 +157,10 @@ export function mountWorld(root, context) {
         tab = 'Furniture';
         render();
         drawer.scrollIntoView({ block: 'nearest' });
+      }, room => {
+        if (!state || state.room === room || !Object.hasOwn(rooms,room)) return;
+        selected=undefined;
+        void change(save => { save.room=room; }, room);
       });
       if (!visible || open.token !== token || !supports3DRoom(state?.room)) { view.dispose(); return; }
       view3d = view;
@@ -164,7 +168,7 @@ export function mountWorld(root, context) {
       game?.loop.sleep();
       view3d.refresh(state);
       renderInteractions();
-      status('Drag to rotate, pinch to zoom, and tap the floor to walk.');
+      status('Tap a room’s floor to walk there. Drag to orbit or pinch to zoom.');
     } catch (error) {
       status('3D unavailable: ' + error.message);
     } finally {
@@ -182,7 +186,7 @@ export function mountWorld(root, context) {
         const item = save.furniture.find(item => item.name === name && item.room === save.room);
         if (item) item.turns = ((item.turns || 0) + delta + 4) % 4;
       }, name + ' rotated.');
-      const use = {'Cream ottoman':'ottoman','Velvet accent chair':'accentChair','Vintage radio':'radio','Record player':'music','Mint tea trolley':'teaTrolley','Flower arranging table':'flowers','Cast-iron fireplace':'fireplace'}[name];
+      const use = {'Cream ottoman':'ottoman','Velvet accent chair':'accentChair','Vintage radio':'radio','Record player':'music','Mint tea trolley':'teaTrolley','Flower arranging table':'flowers','Cast-iron fireplace':'fireplace','PlayStation setup':'play'}[name];
       const choices = [];
       if (use) choices.push(['Use furniture', () => view3d?.context(use)]);
       choices.push(['Move', () => { selected = name; status('Tap the floor to move ' + name + '.'); }],

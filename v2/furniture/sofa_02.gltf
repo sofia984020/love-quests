@@ -103,7 +103,7 @@
     {
       "mimeType": "image/jpeg",
       "name": "sofa_02_diff",
-      "uri": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_diff_1k.jpg"
+      "uri": "./sofa-burgundy.jpg"
     },
     {
       "mimeType": "image/jpeg",

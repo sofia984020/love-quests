@@ -14,3 +14,5 @@ The relative buffer and image paths were replaced with the public CDN URLs retur
 | Accent chair | [Modern Arm Chair 01](https://polyhaven.com/a/modern_arm_chair_01) |
 | Bookshelf | [Wooden Bookshelf Worn](https://polyhaven.com/a/wooden_bookshelf_worn) |
 | Vintage radio | [Vintage Radio Transceiver](https://polyhaven.com/a/vintage_radio_transceiver) |
+
+The living-room sofa uses a burgundy albedo derived from the same CC0 Poly Haven sofa_02 diffuse map. Its geometry, normal map and combined material map are retained. The PlayStation cabinet, accent chair, record console and bookshelf are original scene geometry authored to match the shop artwork.

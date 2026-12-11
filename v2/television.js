@@ -27,8 +27,12 @@ export function createTelevision(B, scene, material, controls, scoreLabel) {
       scoreLabel.textContent = '0 – 0';
       serve(-1);
     }
-    material.emissiveTexture = mode === 'off' ? null : texture;
-    material.emissiveColor = mode === 'off' ? B.Color3.Black() : B.Color3.White();
+    material.emissiveTexture = texture;
+    material.emissiveColor = mode === 'off' ? new B.Color3(.64,.59,.71) : B.Color3.White();
+    if (mode === 'off') {
+      stadium();
+      texture.update();
+    }
     frame = 1;
   }
 
@@ -49,6 +53,43 @@ export function createTelevision(B, scene, material, controls, scoreLabel) {
     button.addEventListener('keyup', release);
     button.addEventListener('blur', release);
   });
+
+  function stadium() {
+    const sky = ctx.createLinearGradient(0,0,0,height);
+    sky.addColorStop(0,'#17102f');
+    sky.addColorStop(.52,'#382171');
+    sky.addColorStop(1,'#131c29');
+    ctx.fillStyle=sky;
+    ctx.fillRect(0,0,width,height);
+    for(let row=0;row<4;row++){
+      ctx.strokeStyle=['#513186','#603994','#6e489e','#3d2c61'][row];
+      ctx.lineWidth=10;
+      ctx.beginPath();
+      ctx.ellipse(width/2,90+row*11,217,49,0,0,2*Math.PI);
+      ctx.stroke();
+    }
+    for(let i=0;i<30;i++){
+      const x=14+i*12.2,y=49+17*Math.sin(i*Math.PI/29);
+      const light=ctx.createRadialGradient(x,y,0,x,y,11);
+      light.addColorStop(0,'#fff5ff');
+      light.addColorStop(.24,'#eabeff');
+      light.addColorStop(1,'rgba(154,75,255,0)');
+      ctx.fillStyle=light;
+      ctx.fillRect(x-11,y-11,22,22);
+    }
+    const field = ctx.createLinearGradient(0,111,0,216);
+    field.addColorStop(0,'#91ae50');
+    field.addColorStop(1,'#3b652d');
+    ctx.fillStyle=field;
+    ctx.beginPath();
+    ctx.moveTo(124,115);ctx.lineTo(260,115);ctx.lineTo(381,205);ctx.lineTo(3,205);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#cde3b8';ctx.lineWidth=1.4;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(192,115);ctx.lineTo(192,205);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(192,157,35,15,0,0,2*Math.PI);ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(101,132);ctx.lineTo(146,132);ctx.lineTo(120,186);ctx.lineTo(29,186);
+    ctx.moveTo(283,132);ctx.lineTo(238,132);ctx.lineTo(264,186);ctx.lineTo(355,186);ctx.stroke();
+  }
 
   function channel() {
     const gradient = ctx.createLinearGradient(0, 0, 0, 130);
@@ -112,6 +153,7 @@ export function createTelevision(B, scene, material, controls, scoreLabel) {
     ctx.fillText(scores.join(' : '), width / 2 - 26, 29);
   }
 
+  setMode('off');
   return {
     setMode,
     update(dt) {

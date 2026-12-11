@@ -1,6 +1,6 @@
 import { roundedFurniture } from './interior-art.js';
 
-export function createCatalogDecor(B, scene, sources) {
+export function createCatalogDecor(B, scene, sources, showpieces, screenMaterial) {
   const materials = {};
   for (const [name, hex, metallic, roughness] of [
     ['gold', '#a5743d', .72, .32], ['wood', '#493026', .05, .4],
@@ -20,7 +20,6 @@ export function createCatalogDecor(B, scene, sources) {
     'Marble table': [/^(original marble block table|table gold plinth|gold marble vein|coffee table book)/, [0, 0, .06]],
     'Burgundy bed': [/^(headboard|velvet headboard channel|tuft button|bed frame|mattress|quilt|pillow|velvet throw fold|hanging throw fold)$/i, [0, 0, 1.43]],
     'Wicker lounge': [/^(daybed |wicker back weave|accent pillow)/, [0, 0, 2.25]],
-    'PlayStation setup': [/^(media console|game console|console inset panel|console brass pull|console turned foot|fluted console door|open console shelf|TV frame|TV display)/, [0, 0, -2.82]],
     'Marble dining table': [/^(dining surface|waterfall island|island recessed panel|marble vein|island warm light|chair cushion|chair back|slim brass chair leg)/, [.85, 0, -.12]],
     'Coffee machine': [/^coffee (machine|cup)/, [.52, .96, 2.64]],
     'Luxury vanity': [/^(vanity|vanity top|mirror)$/, [-2.65, 0, 2.77]]
@@ -33,6 +32,10 @@ export function createCatalogDecor(B, scene, sources) {
       return template;
     }) }]));
   return (name, parent) => {
+    if (['PlayStation setup','Record player','Velvet accent chair','Bookshelf'].includes(name)) {
+      showpieces(name, parent, screenMaterial);
+      return;
+    }
     const add = (mesh, surface, x, y, z) => {
       mesh.parent = parent;
       mesh.material = materials[surface];
@@ -84,13 +87,6 @@ export function createCatalogDecor(B, scene, sources) {
         } else for (const z of [-.25,.25]) cylinder('wood',.07,.39,x*.83,.2,z);
       }
       if (swing) cylinder('gold',.07,1.8,0,1.84,0).rotation.z=Math.PI/2;
-    } else if (name === 'Record player') {
-      box('wood',[.78,.14,.58],[0,.73,0]);
-      for (const x of [-.33,.33]) for (const z of [-.23,.23]) cylinder('wood',.06,.65,x,.33,z,.036);
-      cylinder('iron',.42,.03,-.09,.82,0);
-      cylinder('cream',.096,.005,-.09,.839,0);
-      cylinder('gold',.028,.26,.25,.85,.022).rotation.x=Math.PI/2;
-      box('glass',[.72,.018,.52],[0,1.02,.20]).rotation.x=-1.0;
     } else if (name === 'Persian cat bed') {
       cylinder('cloth',.72,.14,0,.074,0,.63).scaling.z=.77;
       cylinder('cream',.57,.082,0,.14,0).scaling.z=.77;

@@ -1,5 +1,7 @@
+import { housePlan, roomPath, passageCandidates } from './house-plan.js';
 import { mountCameraControls } from './camera-controls.js';
-import { createPlacedFurniture } from './placed-furniture.js?v=direct-edit1';
+import { createPlacedFurniture } from './placed-furniture.js?v=showpieces1';
+import { createShowpieces } from './catalog-showpieces.js';
 import { furnishLivingRoom } from './furniture.js';
 import { createWaterfront } from './waterfront.js';
 import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
@@ -8,8 +10,8 @@ import { loadActor } from './rig.js?v=rest-pose2';
 import { route } from './navigation.js?v=controls5';
 import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=gothic1';
-import { createTelevision } from './television.js';
+import { buildRooms } from './rooms.js?v=open-house1';
+import { createTelevision } from './television.js?v=showpieces1';
 
 async function start(host = {}) {
   const root = host.root ?? document;
@@ -39,7 +41,7 @@ async function start(host = {}) {
   scene.useRightHandedSystem = true;
   scene.clearColor = new B.Color4(.62, .45, .54, 1);
   const V = (x, y, z) => new B.Vector3(x, y, z);
-  const overview = { alpha: -.72, beta: 1.43, radius: 9.1, target: V(0, 1.12, .75) };
+  const overview = { alpha: -.72, beta: 1.08, radius: 30, target: V(2.5, .4, -2.6) };
   const camera = new B.ArcRotateCamera('camera', overview.alpha, overview.beta, overview.radius, overview.target.clone(), scene);
   camera.attachControl(canvas, true);
   camera.lowerRadiusLimit = 2.5;
@@ -48,7 +50,7 @@ async function start(host = {}) {
   camera.wheelDeltaPercentage = .035;
   camera.inertia = .72;
   camera.lowerBetaLimit = .48;
-  camera.upperRadiusLimit = 17;
+  camera.upperRadiusLimit = 49;
   camera.upperBetaLimit = 1.47;
   camera.panningSensibility = 0;
   canvas.style.touchAction = 'none';
@@ -85,7 +87,7 @@ async function start(host = {}) {
   const bronze = material('brushed bronze', '#C69748', .32, .75);
   const walnut = material('walnut', '#38202B');
   const slate = material('woven blush rug', '#E6B9C9');
-  const pillow = material('rose velvet cushions', '#E6B9C9');
+  const pillow = material('rose velvet cushions', '#9B284D');
   const glass = material('warm glazing', '#DBCBD8', .18, .15);
   glass.alpha = .14;
   const bezel = material('TV bezel', '#171721', .42);
@@ -110,6 +112,7 @@ async function start(host = {}) {
   box('walnut wall panel', .045, 2.95, 2.7, -4.414, 1.49, 1.76, walnut);
   for (let i = 0; i < 11; i++) box('wall slat', .055, 2.88, .052, -4.378, 1.49, .54 + i * .24, oak);
   box('skirting board', .085, .14, 6.95, -4.41, .07, 0, bronze);
+  const trimStart = scene.meshes.length;
   box('window sill', 9, .17, .2, 0, .085, 3.5, bronze);
   box('window header', 9, .15, .2, 0, 3, 3.5, bronze);
   box('glazing', 9, 2.85, .02, 0, 1.52, 3.52, glass);
@@ -119,6 +122,7 @@ async function start(host = {}) {
     const fold=B.MeshBuilder.CreateCylinder('velvet curtain fold',{height:2.85,diameter:.14,tessellation:12},scene);
     fold.position.set(edge*(4.42-i*.105),1.5,3.34);fold.material=curtain;fold.isPickable=false;
   }
+  const windowTrim = scene.meshes.slice(trimStart);
   const waterfront = createWaterfront(B, scene, sea);
   addReferenceInterior(B, scene, { box, bronze, walnut });
   const amber = material('amber ceiling trim', '#EB844F', .5);
@@ -193,11 +197,14 @@ async function start(host = {}) {
       leaf.material = foliage; leaf.isPickable = false;
     }
   }
-  furniture('tv', box('media console', 2.9, .48, .51, 0, .28, -2.82, walnut));
-  furniture('tv', box('TV frame', 2.28, 1.25, .08, 0, 1.19, -2.86, bezel));
-  furniture('tv', box('TV display', 2.19, 1.15, .015, 0, 1.2, -2.81, screen));
-  furniture('play', box('game console', .13, .38, .24, 1.3, .71, -2.72, bouclé));
-  box('game console centre', .058, .36, .249, 1.3, .71, -2.72, bezel);
+  const showpieces = createShowpieces(B, scene);
+  const mediaCenter = new B.TransformNode('living room PlayStation setup', scene);
+  showpieces('PlayStation setup', mediaCenter, screen);
+  mediaCenter.position.z = -2.82;
+  for (const mesh of mediaCenter.getChildMeshes()) {
+    mesh.receiveShadows = true;
+    shadows.addShadowCaster(mesh);
+  }
 
   // Decorative Victorian details, kept within the existing room footprint.
   const ivory = material('ivory trim', '#F5EAE0', .64);
@@ -208,17 +215,6 @@ async function start(host = {}) {
     for (const dz of [-.675,.675]) box('wall panel vertical molding',.035,2.42,.055,-4.405,1.44,z+dz,ivory);
   }
   box('gold picture rail',.055,.045,6.8,-4.37,2.79,0,antiqueGold);
-  // Low-profile decorative console panels, clear of the TV display.
-  for(const x of [-.94,.94]){
-    box('console inset panel',.84,.32,.025,x,.28,-2.55,walnut);
-    box('console brass pull',.19,.035,.045,x,.34,-2.52,antiqueGold);
-  }
-  for(const x of [-1.28,1.28]) for(const z of [-3.02,-2.62]){
-    const foot=B.MeshBuilder.CreateCylinder('console turned foot',{height:.13,diameterTop:.09,diameterBottom:.055,tessellation:12},scene);
-    foot.position.set(x,.065,z);foot.material=antiqueGold;foot.isPickable=false;
-  }
-  for(const x of [-.94,.94])for(let i=0;i<13;i++)box('fluted console door',.018,.29,.018,x-.36+i*.06,.28,-2.53,bronze);
-  box('open console shelf',.82,.045,.44,0,.24,-2.8,walnut);
   // A small floral arrangement on the coffee table.
   const vase=B.MeshBuilder.CreateCylinder('porcelain vase',{height:.20,diameterTop:.09,diameterBottom:.14,tessellation:20},scene);
   vase.position.set(.45,.575,.06);vase.material=antiqueGold;vase.isPickable=false;
@@ -244,16 +240,44 @@ async function start(host = {}) {
   const living = { label: 'Living room', obstacles: livingObstacles, stations: {},
     meshes: scene.meshes.filter(mesh => !waterfront.includes(mesh)) };
   const rooms = { living, ...buildRooms({ scene, box, soft, material, furniture }) };
+  const deckMaterial = material('floating house limestone fascia', '#9a7262', .55);
+  box('continuous floating house foundation', 37.55,.53,14.96,4.74,-.415,-3.74,deckMaterial);
+  box('floating house brass reveal', 37.56,.035,14.97,4.74,-.24,-3.74,bronze);
+  for(const [key,space] of Object.entries(rooms)){
+    const [x,z]=housePlan[key];
+    space.key=key;
+    space.anchor=new B.TransformNode(key+' room anchor',scene);
+    for(const mesh of space.meshes){
+      if(!mesh.parent)mesh.parent=space.anchor;
+      mesh.setEnabled(true);
+    }
+    space.anchor.position.set(x,0,z);
+  }
+  const actorLayer = new B.TransformNode('active occupants',scene);
+  const thresholds = new Set();
+  for(const [key,space] of Object.entries(rooms)){
+    const [x,z]=housePlan[key];
+    for(const adjacent of Object.keys(rooms)){
+      if(roomPath(key,adjacent).length!==2)continue;
+      const [nx,nz]=housePlan[adjacent];
+      const tag=[key,adjacent].sort().join('/');
+      if(thresholds.has(tag))continue;
+      thresholds.add(tag);
+      if (nx!==x) box('brass-trimmed timber threshold',.51,.16,7,(x+nx)/2,-.081,z,oak);
+      else box('brass-trimmed timber threshold',9,.16,.51,x,-.081,(z+nz)/2,oak);
+    }
+  }
   const placeholders = {
     sofa: mesh => sofaFallback.includes(mesh) && mesh.name !== 'throw cushion',
     table: mesh => /^(original marble block table|table gold plinth|gold marble vein)$/.test(mesh.name),
     pillows: mesh => mesh.name === 'throw cushion',
     leftPlant: mesh => /^(floor planter|rubber plant leaf)$/.test(mesh.name) && mesh.position.x < 0,
     rightPlant: mesh => /^(floor planter|rubber plant leaf)$/.test(mesh.name) && mesh.position.x > 0,
-    console: () => false
+
   };
   const props = furnishLivingRoom(B, scene, shadows, living);
   const cat = makePersian(B, scene, material, shadows);
+  cat.root.parent = actorLayer;
   cat.root.position.set(3.05, 0, .62);
   cat.root.rotation.y = -1.28;
   cat.root.getChildMeshes().forEach(mesh => mesh.setEnabled(false));
@@ -261,7 +285,7 @@ async function start(host = {}) {
   let catAdopted = !host.db;
   let disposed = false;
   let room = living;
-  const placedFurniture = createPlacedFurniture(B, scene, shadows, () => room, rooms, name => room !== living || !layout.has(name));
+  const placedFurniture = createPlacedFurniture(B, scene, shadows, rooms, (name, space) => space !== living || (name !== 'PlayStation setup' && !layout.has(name)), showpieces, screen);
   const actors = [];
   let active = 0;
   let running = false;
@@ -286,7 +310,8 @@ async function start(host = {}) {
     if (mode !== 'off' || wasWatching) {
       cameraMove = mode === 'off'
         ? overview
-        : { alpha: 1.16, beta: 1.30, radius: 5.4, target: V(0, 1.05, -2.8) };
+        : { alpha: 1.16 + mediaCenter.rotation.y, beta: 1.30, radius: 5.4,
+          target: living.anchor.position.add(V(mediaCenter.position.x, 1.12, mediaCenter.position.z)) };
     }
   };
 
@@ -442,22 +467,24 @@ async function start(host = {}) {
     }
   }
 
-  function changeRoom(key) {
+  function changeRoom(key, arrivals) {
     const next = rooms[key];
     if (!next || room === next) return;
     activityId++;
     activityQueue.length = 0;
     cancelDance();
     setMedia('off');
-    room.meshes.forEach(mesh => mesh.setEnabled(false));
     room = next;
+    actorLayer.position.copyFrom(room.anchor.position);
     placedFurniture.refresh();
-    room.meshes.forEach(mesh => mesh.setEnabled(true));
+    cameraMove = { ...overview, radius: arrivals ? 17 : 23.8,
+      target: room.anchor.position.add(V(0, 1.12, .1)) };
     cat.root.position.set(3.05, 0, room.label === 'Bathroom' ? -.14 : .62);
     actors.forEach((actor, i) => {
       stand(actor);
-      actor.root.position.set(i === 0 ? -2 : 2.65, 0, -1.64);
-      actor.root.rotation.y = 0;
+      const landing = arrivals?.[i];
+      actor.root.position.set(landing?.x ?? (i === 0 ? -2 : 2.65), 0, landing?.z ?? -1.64);
+      if (!landing) actor.root.rotation.y = 0;
     });
     root.querySelector('#room-title').textContent =
       room === living ? 'Oceanview Living Room' : room.label;
@@ -477,6 +504,7 @@ async function start(host = {}) {
 
   function useStation(action, choice) {
     const station = room.stations[action];
+    if (!station) return;
     if (station.check && !station.check()) {
       say('Cook a meal first.');
       return;
@@ -543,7 +571,7 @@ async function start(host = {}) {
     approachSharedSpots(party, seats, eat ? 'Heading to the table together…' : 'Heading to the dining chair…', actor => {
       if (eat) {
         if (recipe) table.serve(recipe);
-        cameraMove = { alpha: -1.24, beta: 1.20, radius: 4.65, target: V(.85, .81, .05) };
+        cameraMove = { alpha: -1.24, beta: 1.20, radius: 4.65, target: room.anchor.position.add(V(.85, .81, .05)) };
         for (const person of party) person.state = 'eat';
         actor.station.done = false;
         actor.station.elapsed = 0;
@@ -593,13 +621,14 @@ async function start(host = {}) {
       if (!prop?.isEnabled()) return;
       const actor = actors[active];
       const { x, z } = prop.position;
-      const heading = prop.rotation.y + Math.PI;
-      const approach = [x + Math.sin(heading) * .66, z + Math.cos(heading) * .66];
+      const heading = prop.rotation.y + (action === 'accentChair' ? 0 : Math.PI);
+      const distance = action === 'accentChair' ? .72 : .66;
+      const approach = [x + Math.sin(heading) * distance, z + Math.cos(heading) * distance];
       if (!walkTo(actor, { x: approach[0], z: approach[1] }, () => {
         actor.root.rotation.y = heading;
         actor.state = 'sit';
         actor.station = { approach, start: approach, elapsed: 0, done: true,
-          definition: { at: [x, z], height: action === 'ottoman' ? .43 : .45,
+          definition: { at: [x, z], height: action === 'ottoman' ? .43 : .51,
             prop, yaw: prop.rotation.y } };
         say(`${actor.name} is sitting.`);
       })) say('There is no clear path to this seat.');
@@ -630,6 +659,46 @@ async function start(host = {}) {
     }
   }
 
+  function walkBetweenRooms(destination, point, onArrival) {
+    const keys = roomPath(room.key, destination.key);
+    if (keys.length < 2) return;
+    const next = rooms[keys[1]];
+    const leader = actors[active];
+    const direction = next.anchor.position.subtract(room.anchor.position);
+    const crossing = passageCandidates(room.key, next.key).find(({ exit, entry }) =>
+      route(entry, {x:entry.x*.79,z:entry.z*.78}, next.obstacles)
+      && actors.every(actor => {
+        const start = actor.station?.approach ?? (actor.seat
+          ? [actor.seat.x, actor.seat.approach] : [actor.root.position.x,actor.root.position.z]);
+        return route({x:start[0],z:start[1]},exit,room.obstacles);
+      }));
+    if (!crossing) { say('There is no clear path through this doorway.'); return; }
+    activityQueue.length=0;
+    cancelDance();
+    const trip = ++activityId;
+    let reached=0;
+    const arrive = () => {
+      if (trip!==activityId || ++reached!==actors.length) return;
+      changeRoom(next.key, actors.map(actor => ({
+        x:actor.root.position.x-direction.x,z:actor.root.position.z-direction.z
+      })));
+      if (next!==destination) { walkBetweenRooms(destination,point,onArrival); return; }
+      host.onRoomWalk?.(destination.label);
+      if (!walkTo(leader, point, onArrival)) onArrival?.();
+      const partner=actors.find(actor=>actor!==leader);
+      if (partner) walkTo(partner,{x:crossing.entry.x*.79,z:crossing.entry.z*.78});
+    };
+    actors.forEach(actor=>{
+      const trailing=actor===leader?0:.28;
+      if (!walkTo(actor,crossing.exit,arrive)) return;
+      const across = {x:crossing.entry.x+direction.x, z:crossing.entry.z+direction.z};
+      if(Math.abs(direction.x)>0) across.z+=across.z>1.6?-trailing:trailing;
+      else across.x+=across.x>2.8?-trailing:trailing;
+      actor.path.push(across);
+    });
+    say('Walking to the '+destination.label.toLowerCase()+'…');
+  }
+
   scene.onPointerObservable.add(({ type, pickInfo, event }) => {
     if (!actors.length || type !== B.PointerEventTypes.POINTERTAP) return;
     const rect = canvas.getBoundingClientRect();
@@ -639,8 +708,21 @@ async function start(host = {}) {
     if (!hit?.hit) return;
     const surface = hit.pickedMesh.metadata?.isFloor ? hit.pickedPoint
       : scene.pick(x, y, mesh => mesh.isEnabled() && mesh.metadata?.isFloor)?.pickedPoint;
-    if (surface && host.onFloor?.(surface.x, surface.z)) return;
     const { action, character, furnitureName } = hit.pickedMesh.metadata ?? {};
+    const pickedRoom = character !== undefined ? room : Object.values(rooms).find(space =>
+      Math.abs(hit.pickedPoint.x-space.anchor.position.x)<=4.53 && Math.abs(hit.pickedPoint.z-space.anchor.position.z)<=3.53);
+    const localPoint = hit.pickedPoint.subtract((pickedRoom ?? room).anchor.position);
+    if (pickedRoom && pickedRoom !== room) {
+      host.onContext?.(null,event);
+      const destination = localPoint;
+      destination.x=Math.max(-4.08,Math.min(4.08,destination.x));
+      destination.z=Math.max(-2.9,Math.min(3.1,destination.z));
+      walkBetweenRooms(pickedRoom,destination,action ? () => {
+        if (!host.onContext?.(action,event)) selectAction(action);
+      } : undefined);
+      return;
+    }
+    if (surface && host.onFloor?.(surface.x-room.anchor.position.x, surface.z-room.anchor.position.z)) return;
     if (furnitureName && host.onContext?.('furniture:' + furnitureName, event)) return;
     if (character !== undefined && host.onContext) {
       host.onContext(character === 0 ? 'sofia' : 'ismail', event);
@@ -650,7 +732,7 @@ async function start(host = {}) {
       host.onContext?.(null, event);
       activityQueue.length = 0;
       cancelDance();
-      if (!walkTo(actors[active], hit.pickedPoint)) return;
+      if (!walkTo(actors[active], localPoint)) return;
       activityId++;
       actors.forEach((actor, index) => { if (index !== active) actor.arrival = null; });
       if (media !== 'off') setMedia('off');
@@ -816,11 +898,16 @@ async function start(host = {}) {
       camera.beta += (cameraMove.beta - camera.beta) * delta;
       camera.radius += (cameraMove.radius - camera.radius) * delta;
       camera.target = B.Vector3.Lerp(camera.target, cameraMove.target, delta);
-      if (Math.abs(camera.radius - cameraMove.radius) < .01) cameraMove = null;
+      if (Math.abs(camera.radius - cameraMove.radius) < .01 && B.Vector3.Distance(camera.target,cameraMove.target)<.03) cameraMove = null;
     }
+    rooms.kitchen.stations.cook.effects?.(seconds, room===rooms.kitchen ? actors.map(actor=>actor.station?.definition) : []);
     updateLighting(seconds);
     cat.update(seconds);
-    if (room.sideWall) room.sideWall.isVisible = camera.position.x > -4.35;
+    for (const trim of windowTrim) trim.isVisible = camera.position.z < 3.42 && camera.radius < 19;
+    for(const space of Object.values(rooms)){
+      if(space.sideWall)space.sideWall.isVisible=camera.radius<19 && camera.position.x>space.anchor.position.x-4.35
+        && !Object.values(rooms).some(other=>other.anchor.position.x===space.anchor.position.x-9.48 && other.anchor.position.z===space.anchor.position.z);
+    }
     television.update(seconds);
     scene.render();
   });
@@ -846,7 +933,7 @@ async function start(host = {}) {
         root.scaling.setAll(scale);
         root.position.set(x-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,.47-(bounds.min.z+bounds.max.z)*scale/2);
         asset.addAllToScene();
-        for(const mesh of asset.meshes){if(mesh.getTotalVertices()>0)furniture('eat',mesh);mesh.setEnabled(room===kitchen);}
+        for(const mesh of asset.meshes){if(mesh.getTotalVertices()>0)furniture('eat',mesh);if(!mesh.parent)mesh.parent=kitchen.anchor;mesh.setEnabled(true);}
       }
       kitchen.meshes=kitchen.meshes.filter(m=>!fallback.includes(m)).concat(loaded.flatMap(a=>a.meshes));
       fallback.forEach(m=>m.dispose());
@@ -870,6 +957,7 @@ async function start(host = {}) {
       throw loaded.find(result => result.status === 'rejected').reason;
     }
     actors.push(...loaded.map(result => result.value));
+    for (const actor of actors) actor.root.parent = actorLayer;
     actors.forEach((actor, index) => {
       actor.root.rotation.y = Math.PI;
       for (const mesh of actor.root.getChildMeshes()) {
@@ -887,7 +975,8 @@ async function start(host = {}) {
     for (const { key, root: prop } of delivered) {
       for (const mesh of living.meshes.filter(placeholders[key])) mesh.dispose();
       living.meshes = living.meshes.filter(mesh => !mesh.isDisposed());
-      prop.setEnabled(room === living);
+      prop.parent = living.anchor;
+      prop.setEnabled(true);
     }
     const livingProp = key => delivered.find(prop => prop.key === key)?.root;
     const tableDecor = living.meshes.filter(mesh => /^(coffee table book|porcelain vase|flower stem|rose petal)/.test(mesh.name));
@@ -976,7 +1065,7 @@ async function start(host = {}) {
       root.rotation.y=Math.PI;
       root.position.set((bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,2.12+(bounds.min.z+bounds.max.z)*scale/2);
       asset.addAllToScene();
-      for(const mesh of asset.meshes){if(mesh.getTotalVertices()>0)furniture('view',mesh);mesh.setEnabled(room===balcony);}
+      for(const mesh of asset.meshes){if(mesh.getTotalVertices()>0)furniture('view',mesh);if(!mesh.parent)mesh.parent=balcony.anchor;mesh.setEnabled(true);}
       balcony.stations.view.height=.72;
       balcony.meshes=balcony.meshes.filter(m=>!fallback.includes(m)).concat(asset.meshes);
       fallback.forEach(m=>m.dispose());
@@ -986,6 +1075,23 @@ async function start(host = {}) {
   function setWorldState(save) {
     if (!save) return;
     placedFurniture.refresh(save);
+    const mediaPlacement = save.furniture?.find(entry => entry.name === 'PlayStation setup');
+    const mediaHere = mediaPlacement?.room === living.label;
+    const turns = mediaHere && Number.isInteger(mediaPlacement.turns) ? (mediaPlacement.turns % 4 + 4) % 4 : 0;
+    const halfX = turns % 2 ? .46 : 1.35;
+    const halfZ = turns % 2 ? 1.35 : .46;
+    const mx = mediaHere ? Math.max(-4.15 + halfX, Math.min(4.15 - halfX, (450 - mediaPlacement.x) / 83)) : 0;
+    const mz = mediaHere ? Math.max(-2.95 + halfZ, Math.min(3.15 - halfZ, (430 - mediaPlacement.y) / 24)) : -2.82;
+    mediaCenter.position.set(mx, 0, mz);
+    mediaCenter.rotation.y = turns * Math.PI / 2;
+    const mediaVisible = !mediaPlacement || mediaHere;
+    for(const mesh of mediaCenter.getChildMeshes()) {
+      mesh.isVisible = mediaVisible;
+      if (mesh.metadata) mesh.metadata.furnitureName = mediaHere ? 'PlayStation setup' : undefined;
+    }
+    livingObstacles[4] = mediaVisible
+      ? {minX:mx-halfX,maxX:mx+halfX,minZ:mz-halfZ,maxZ:mz+halfZ}
+      : {minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity};
     for (const actor of actors) {
       const station = actor.station?.definition;
       const prop = station?.prop;
@@ -1019,6 +1125,9 @@ async function start(host = {}) {
   return {
     scene, camera, engine, actors,
     changeRoom, selectAction, useStation, setWorldState,
+    viewHouse() {
+      cameraMove={alpha:-1.33,beta:.65,radius:37,target:V(3.3,.35,-3.1)};
+    },
     resize() { engine.resize(); },
     zoom(factor) {
       cameraMove = null;

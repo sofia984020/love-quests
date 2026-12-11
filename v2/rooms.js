@@ -140,6 +140,55 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     block(-3, 3, 1.9, 3.1);
     block(-.28, 1.98, -1.26, .11);
     block(-.02, 1.72, .16, .93);
+    // Countertop details and moving kitchen props share the room transform.
+    const porcelain=material('kitchen porcelain','#f3e3d4',.24);
+    const terracotta=material('copper cookware','#a86447',.35,.51);
+    const espresso=material('coffee stream','#714034',.3);
+    const steamMat=new B.StandardMaterial('soft kitchen steam',scene);
+    steamMat.diffuseColor=B.Color3.FromHexString('#f2dbcd');
+    steamMat.emissiveColor=B.Color3.FromHexString('#4e3226');
+    steamMat.alpha=.20;
+    steamMat.disableLighting=true;
+    function vessel(name, diameter, height, x, y, z, mat, bottom=diameter) {
+      const mesh=B.MeshBuilder.CreateCylinder(name,{diameterTop:diameter,diameterBottom:bottom,height,tessellation:24},scene);
+      mesh.position.set(x,y,z);mesh.material=mat;mesh.isPickable=false;return mesh;
+    }
+    vessel('copper saute pan',.31,.052,-1.48,1.05,2.44,terracotta,.265);
+    vessel('pan dark interior',.273,.008,-1.48,1.08,2.44,dark);
+    const panHandle=put('copper pan handle',.235,.024,.035,-1.245,1.067,2.44,metal,'cook');
+    panHandle.rotation.y=.25;
+    const board=put('walnut chopping board',.42,.035,.26,-.54,.982,2.43,walnut,'cook');
+    board.rotation.y=-.16;
+    for(let i=0;i<5;i++){
+      const x=-.68+i*.061,z=2.43+(i%2)*.056;
+      vessel('tomato slices',.059,.015,x,1.009,z,plum);
+    }
+    vessel('ivory utensils crock',.18,.23,-2.38,1.082,2.56,porcelain,.15);
+    for(let i=0;i<4;i++){
+      const tool=vessel('wooden utensil handle',.017,.26,-2.44+i*.045,1.28,2.56,walnut);
+      tool.rotation.z=(i-1.5)*.14;
+    }
+    vessel('ceramic herb planter',.24,.16,2.42,1.041,2.6,porcelain,.19);
+    for(let i=0;i<7;i++){
+      const a=i*2.4;
+      const leaf=B.MeshBuilder.CreateSphere('fresh herb leaf',{diameter:1,segments:8},scene);
+      leaf.material=plant;leaf.isPickable=false;leaf.scaling.set(.055,.025,.095);
+      leaf.position.set(2.42+.098*Math.cos(a),1.19+i*.016,2.6+.083*Math.sin(a));
+      leaf.rotation.set(.72,a,.35);
+    }
+    for(let i=0;i<3;i++){
+      const x=-2.7+i*.128;
+      vessel('pressed-glass pantry jar',.091,.16,x,1.046,2.75,porcelain,.088);
+      vessel('brass pantry jar lid',.10,.017,x,1.13,2.75,gold);
+    }
+    const puffs=Array.from({length:5},(_,i)=>{
+      const p=B.MeshBuilder.CreateSphere('rising cookware steam '+i,{diameter:1,segments:7},scene);
+      p.material=steamMat;p.isPickable=false;p.isVisible=false;return p;
+    });
+    const flow=vessel('running sink water',.014,.174,1.54,1.073,2.54,water);
+    const drip=vessel('espresso pouring',.012,.096,.52,1.12,2.345,espresso);
+    flow.isVisible=drip.isVisible=false;
+    let effectClock=0;
     stations.cook = { approach: [-1.3, 1.64], yaw: 0, clip: 'cook', seconds: 4, label: 'Cooking' };
     stations.eat = { approach: [.35, 1.13], at: [.35, .5], yaw: Math.PI,
       clip: 'eat', height: .48, seconds: 5, label: 'Eating' };
@@ -178,6 +227,23 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
         cup.isVisible = true;
         return 'Fresh coffee is ready on the counter.';
       } };
+    stations.cook.effects=(dt, active)=>{
+      effectClock+=dt;
+      const cooking=active.includes(stations.cook);
+      const coffee=active.includes(stations.coffee);
+      flow.isVisible=active.includes(stations.wash);
+      drip.isVisible=coffee;
+      if(coffee)cup.isVisible=true;
+      for(let i=0;i<puffs.length;i++){
+        const p=puffs[i];
+        p.isVisible=cooking||coffee;
+        if(!p.isVisible)continue;
+        const phase=(effectClock*.86+i/puffs.length)%1;
+        p.position.set((cooking?-1.48:.52)+Math.sin(phase*6+i)*.036,
+          (cooking?1.10:1.11)+phase*.39,cooking?2.44:2.34);
+        p.scaling.set(.046+phase*.044,.055+phase*.040,.046+phase*.044);
+      }
+    };
   });
 
   room('bedroom', 'Bedroom', (put, block, stations) => {
@@ -296,10 +362,13 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
 
   room('balcony', 'Balcony', (put, block, stations) => {
     for (const x of [-4.3, -2.2, 0, 2.2, 4.3]) put('railing post', .07, 1.17, .07, x, .59, 3.39, metal);
-    put('handrail', 8.8, .075, .085, 0, 1.16, 3.39, metal);
-    put('lower rail', 8.8, .055, .065, 0, .22, 3.39, metal);
+    put('handrail east',5.28,.075,.085,1.76,1.16,3.39,metal);
+    put('handrail west',2.09,.075,.085,-3.35,1.16,3.39,metal);
+    put('lower rail east',5.28,.055,.065,1.76,.22,3.39,metal);
+    put('lower rail west',2.09,.055,.065,-3.35,.22,3.39,metal);
     for(let i=0;i<35;i++){
       const x=-4.25+i*.25;
+      if (x > -2.3 && x < -.88) continue;
       put('slender balcony baluster',.035,.89,.035,x,.69,3.39,metal);
     }
     put('daybed cushion', 2.45, .16, .85, 0, .41, 2.12, linen, 'view');

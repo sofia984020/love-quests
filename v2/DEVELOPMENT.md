@@ -77,3 +77,9 @@ For a local preview, place both originals in the Git-ignored `v2/assets/` and se
 - The embedded room has explicit zoom buttons and an expanded view that also works without native fullscreen.
 - Purchasable furniture with supported models uses the original inventory transaction. Four additional items can be bought, placed, moved, rotated and stored in the production 3D view.
 - The arcade rewards migration pays 100 Love Coins per completed round across all eight games. Existing awards are retained and round retries are idempotent.
+
+## Camera and catalog follow-up
+
+- The embedded room and standalone preview share accessible zoom controls. The embedded view also retains its expand toggle.
+- All existing catalog names now have a 3D model, using licensed assets, reusable room furnishings or custom meshes. Purchased items use existing prices and saved placements. Agadir Beach and Taghazout still use the 2D renderer.
+- Babylon NullEngine checks validate custom mesh geometry, rotation, visibility and removal of navigation obstacles. Control tests cover zoom in, zoom out and expand. Real iPhone Safari verification and action alignment for newly added furniture remain pending.

@@ -1,5 +1,5 @@
-import { canRotatePlacedFurniture } from '../v2/placed-furniture.js';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=controls5';
+import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=camera6';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=camera6';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -169,8 +169,10 @@ export function mountWorld(root, context) {
   }
 
   function show3DActions(action) {
-    if (action === 'radio') {
-      showDecorActions({ item: { name: 'Vintage radio' } });
+    const decor = { radio: 'Vintage radio', music: 'Record player', teaTrolley: 'Mint tea trolley',
+      flowers: 'Flower arranging table', fireplace: 'Cast-iron fireplace' };
+    if (decor[action]) {
+      showDecorActions({ item: { name: decor[action] } });
       return true;
     }
     const stageActions = {

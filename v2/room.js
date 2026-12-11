@@ -1,4 +1,5 @@
-import { createPlacedFurniture } from './placed-furniture.js';
+import { mountCameraControls } from './camera-controls.js';
+import { createPlacedFurniture } from './placed-furniture.js?v=camera6';
 import { furnishLivingRoom } from './furniture.js';
 import { createWaterfront } from './waterfront.js';
 import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
@@ -259,7 +260,7 @@ async function start(host = {}) {
   let catAdopted = !host.db;
   let disposed = false;
   let room = living;
-  const placedFurniture = createPlacedFurniture(B, scene, shadows, () => room);
+  const placedFurniture = createPlacedFurniture(B, scene, shadows, () => room, rooms, name => room !== living || !layout.has(name));
   const actors = [];
   let active = 0;
   let running = false;
@@ -915,7 +916,9 @@ export function mountHome(options) {
 
 const standaloneCanvas = document.querySelector('#world');
 if (standaloneCanvas && !window.__LQ_EMBEDDED__) {
-  const launch = () => start().catch(error => {
+  const launch = () => start().then(handle => {
+    if (handle) mountCameraControls(document.body, handle, { standalone: true });
+  }).catch(error => {
     document.querySelector('#status').textContent = error.message || 'The living room could not start.';
   });
   if (document.readyState !== 'loading') launch();

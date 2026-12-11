@@ -1,20 +1,20 @@
 import { mountCameraControls } from './camera-controls.js';
 import { createPlacedFurniture } from './placed-furniture.js?v=camera6';
-import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js?v=switch2';
+import { furnishLivingRoom } from './furniture.js';
+import { createWaterfront } from './waterfront.js';
+import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
 import { initLighting } from './lighting.js';
-import { loadActor } from './rig.js?v=couple4';
+import { loadActor } from './rig.js?v=daily1';
 import { route } from './navigation.js?v=controls5';
-import { avatarUrls, catUrl } from './avatar-access.js?v=switch2';
+import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=switch2';
+import { buildRooms } from './rooms.js?v=home-edit1';
 import { createTelevision } from './television.js';
 
-let root = document;
-let canvas = root.querySelector('#world');
-let status = root.querySelector('#status');
-let hostHandle = null;
-
 async function start(host = {}) {
+  const root = host.root ?? document;
+  const canvas = host.canvas ?? root.querySelector('#world');
+  const status = host.status ?? root.querySelector('#status');
   const B = window.BABYLON;
   if (!B?.SceneLoader) throw new Error('The 3D engine could not start.');
   const basicGraphics = new URLSearchParams(location.search).get('graphics') === 'basic';
@@ -39,7 +39,7 @@ async function start(host = {}) {
   scene.useRightHandedSystem = true;
   scene.clearColor = new B.Color4(.62, .45, .54, 1);
   const V = (x, y, z) => new B.Vector3(x, y, z);
-  const overview = { alpha: -2.15, beta: 1.10, radius: 11.8, target: V(0, .91, 0) };
+  const overview = { alpha: -.72, beta: 1.43, radius: 9.1, target: V(0, 1.12, .75) };
   const camera = new B.ArcRotateCamera('camera', overview.alpha, overview.beta, overview.radius, overview.target.clone(), scene);
   camera.attachControl(canvas, true);
   camera.lowerRadiusLimit = 2.5;
@@ -79,7 +79,7 @@ async function start(host = {}) {
     mat.roughness = roughness;
     return mat;
   };
-  const oak = material('glazed espresso parquet', '#563047', .24);
+  const oak = material('glazed espresso parquet', '#563047', .48);
   const bouclé = material('aubergine upholstery', '#68162F', .65);
   const plaster = material('mulberry wall', '#30202D');
   const bronze = material('brushed bronze', '#C69748', .32, .75);
@@ -104,6 +104,7 @@ async function start(host = {}) {
     return mesh;
   };
   const floor = box('floor', 9, .16, 7, 0, -.081, 0, oak);
+  floor.metadata = { isFloor: true };
   floor.isPickable = true;
   box('side wall', .13, 3, 7, -4.5, 1.5, 0, plaster);
   box('walnut wall panel', .045, 2.95, 2.7, -4.414, 1.49, 1.76, walnut);
@@ -118,7 +119,7 @@ async function start(host = {}) {
     const fold=B.MeshBuilder.CreateCylinder('velvet curtain fold',{height:2.85,diameter:.14,tessellation:12},scene);
     fold.position.set(edge*(4.42-i*.105),1.5,3.34);fold.material=curtain;fold.isPickable=false;
   }
-  const ocean = addOceanView(B, scene);
+  const waterfront = createWaterfront(B, scene, sea);
   addReferenceInterior(B, scene, { box, bronze, walnut });
   const amber = material('amber ceiling trim', '#EB844F', .5);
   amber.emissiveColor = B.Color3.FromHexString('#943725');
@@ -134,7 +135,10 @@ async function start(host = {}) {
   const soft = (name, dims, position, surface, radius) =>
     roundedFurniture(B, scene, name, dims, position, surface, radius);
   let seatTop = .46;
-  let seatDepth = 1.94;
+  const seatDepth = 1.94;
+  const sofaApproach = 1.35;
+  const layout = new Map();
+  const sofaOffset = { x: 0, z: 0 };
   const sofaFallbackStart = scene.meshes.length;
   furniture('sit', soft('sofa base', [3.24, .27, 1.04], [0, .24, 2.2], bouclé, .11));
   furniture('sit', soft('sofa back', [3.24, .72, .24], [0, .62, 2.68], bouclé, .11));
@@ -157,37 +161,6 @@ async function start(host = {}) {
   }
   box('gold sofa front rail',3.15,.065,.065,0,.14,1.69,bronze);
   const sofaFallback = scene.meshes.slice(sofaFallbackStart);
-  // CC0 Victorian Sofa by Kirill Sannikov / Poly Haven, GLB hosted by Mint.
-  async function upgradeSofa() {
-    let asset;
-    try {
-      asset = await B.SceneLoader.LoadAssetContainerAsync(
-        'https://mint.gg/examples/library-imports/', 'victorian-sofa.glb', scene);
-      const root = asset.createRootMesh();
-      const bounds = root.getHierarchyBoundingVectors(true);
-      const size = bounds.max.subtract(bounds.min);
-      if (!(size.x > 0 && size.y > 0 && size.z > 0)) throw Error('Invalid sofa bounds');
-      const scale = 3.24 / size.x;
-      // Imported sofa cushion is substantially higher than the fallback.
-      seatTop = .94;
-      seatDepth = 1.65;
-      root.scaling.setAll(scale);
-      root.rotation.y = Math.PI;
-      root.position.set((bounds.min.x+bounds.max.x)*scale/2, -bounds.min.y*scale, 2.2+(bounds.min.z+bounds.max.z)*scale/2);
-      asset.addAllToScene();
-      for (const mesh of asset.meshes) {
-        if (mesh.getTotalVertices() > 0) furniture('sit', mesh);
-      }
-      const index = living.meshes.indexOf(sofaFallback[0]);
-      living.meshes = living.meshes.filter(mesh => !sofaFallback.includes(mesh));
-      living.meshes.push(...asset.meshes);
-      for (const mesh of sofaFallback) mesh.dispose();
-      if (room !== living) asset.meshes.forEach(mesh => mesh.setEnabled(false));
-    } catch (error) {
-      asset?.dispose();
-      console.warn('Victorian sofa unavailable; retaining original seating.', error);
-    }
-  }
   shadows.addShadowCaster(soft('original marble block table',[1.72,.43,.72],[0,.245,.06],marble,.035));
   box('table gold plinth',1.62,.055,.64,0,.035,.06,bronze);
   for(let i=0;i<9;i++){
@@ -269,13 +242,26 @@ async function start(host = {}) {
     { minX: -1.65, maxX: 1.65, minZ: -3.1, maxZ: -2.38 }
   ];
   const living = { label: 'Living room', obstacles: livingObstacles, stations: {},
-    meshes: scene.meshes.filter(mesh => mesh !== ocean) };
+    meshes: scene.meshes.filter(mesh => !waterfront.includes(mesh)) };
   const rooms = { living, ...buildRooms({ scene, box, soft, material, furniture }) };
+  const placeholders = {
+    sofa: mesh => sofaFallback.includes(mesh) && mesh.name !== 'throw cushion',
+    table: mesh => /^(original marble block table|table gold plinth|gold marble vein)$/.test(mesh.name),
+    pillows: mesh => mesh.name === 'throw cushion',
+    leftPlant: mesh => /^(floor planter|rubber plant leaf)$/.test(mesh.name) && mesh.position.x < 0,
+    rightPlant: mesh => /^(floor planter|rubber plant leaf)$/.test(mesh.name) && mesh.position.x > 0,
+    console: () => false
+  };
+  const props = furnishLivingRoom(B, scene, shadows, living);
   const cat = makePersian(B, scene, material, shadows);
   cat.root.position.set(3.05, 0, .62);
   cat.root.rotation.y = -1.28;
+  cat.root.getChildMeshes().forEach(mesh => mesh.setEnabled(false));
+  let catLoaded = false;
+  let catAdopted = !host.db;
+  let disposed = false;
   let room = living;
-  const purchasedFurniture = createPlacedFurniture(B, scene, shadows, () => room, rooms);
+  const placedFurniture = createPlacedFurniture(B, scene, shadows, () => room, rooms, name => room !== living || !layout.has(name));
   const actors = [];
   let active = 0;
   let running = false;
@@ -283,6 +269,13 @@ async function start(host = {}) {
   let activityId = 0;
   let cameraMove = null;
   let dance = null;
+  const activityQueue = [];
+  const utensils = ['Sofia', 'Ismail'].map(name => {
+    const utensil = box(name + ' dinner utensil', .026,.014,.15, 0,0,0, bronze);
+    utensil.isPickable = false;
+    utensil.setEnabled(false);
+    return utensil;
+  });
   const television = createTelevision(B, scene, screen, root.querySelector('#arcade'),
     root.querySelector('#arcade-score'));
   const say = message => { status.textContent = message; };
@@ -307,7 +300,7 @@ async function start(host = {}) {
       actor.station = null;
     }
     if (actor.seat) {
-      actor.root.position.set(actor.seat.x, 0, 1.35);
+      actor.root.position.set(actor.seat.x, 0, actor.seat.approach);
       actor.seat = null;
       actor.seating = null;
     }
@@ -315,7 +308,7 @@ async function start(host = {}) {
 
   function walkTo(actor, point, arrival = null) {
     const [x, z] = actor.station?.approach ?? [actor.root.position.x, actor.root.position.z];
-    const start = actor.seat ? { x: actor.seat.x, z: 1.35 } : { x, z };
+    const start = actor.seat ? { x: actor.seat.x, z: actor.seat.approach } : { x, z };
     const path = route(start, point, room.obstacles);
     if (!path) return false;
     stand(actor);
@@ -339,10 +332,10 @@ async function start(host = {}) {
   }
 
   function useSofa(mode) {
-    dance = null;
+    cancelDance();
     const activity = ++activityId;
     const { gap, poses } = sofaActions[mode];
-    if (actors.every(actor => actor.seat && !actor.seating && Math.abs(actor.seat.x) === gap)) {
+    if (actors.every(actor => actor.seat && !actor.seating && Math.abs(Math.abs(actor.seat.x - sofaOffset.x) - gap) < .001)) {
       for (const [index, actor] of actors.entries()) {
         actor.seat.activity = activity;
         actor.state = poses[index];
@@ -353,10 +346,11 @@ async function start(host = {}) {
     setMedia('off');
     say('Heading to the sofa…');
     actors.forEach((actor, index) => {
-      const x = index === 0 ? -gap : gap;
-      walkTo(actor, { x, z: 1.35 }, () => {
+      const x = sofaOffset.x + (index === 0 ? -gap : gap);
+      const approach = sofaApproach + sofaOffset.z;
+      walkTo(actor, { x, z: approach }, () => {
         if (activity !== activityId) return;
-        actor.seat = { x, activity };
+        actor.seat = { x, activity, approach, depth: seatDepth + sofaOffset.z };
         actor.seating = { elapsed: 0, yaw: actor.root.rotation.y, mode, activity, clip: poses[index] };
       });
     });
@@ -367,13 +361,19 @@ async function start(host = {}) {
     dance: { label: 'Dancing together.', poses: ['dance', 'dancePartner'], gap: .30 },
     slow: { label: 'Slow dancing.', poses: ['slow', 'slowPartner'], gap: .29 },
     hug: { label: 'Sharing a hug.', poses: ['hug', 'hug'], gap: .19, duration: 3.15 },
-    forehead: { label: 'A forehead kiss.', poses: ['hug', 'forehead'], gap: .19, duration: 2.86 }
+    talk: { label: 'Talking together.', poses: ['talk', 'idle'], gap: .54, duration: 4 },
+    laugh: { label: 'Laughing together.', poses: ['laugh', 'laugh'], gap: .54, duration: 3 },
+    compliment: { label: 'Sharing a compliment.', poses: ['talk', 'laugh'], gap: .54, duration: 3.8 },
+    blow: { label: 'Blowing a kiss.', poses: ['blow', 'idle'], gap: .56, duration: 2.7 },
+    kiss: { label: 'Sharing a kiss.', poses: ['kissReceive', 'kiss'], gap: .24, duration: 3.1, contact: 'lips' },
+    cheek: { label: 'A kiss on the cheek.', poses: ['cheekReceive', 'cheek'], gap: .23, duration: 3.1, contact: 'cheek' },
+    forehead: { label: 'A forehead kiss.', poses: ['hug', 'forehead'], gap: .19, duration: 2.86, contact: 'forehead' }
   };
 
   function startDance(mode) {
     const interaction = coupleActions[mode];
     if (actors.length !== 2) return;
-    const closing = mode === 'hug' || mode === 'forehead';
+    const closing = mode === 'hug' || mode === 'forehead' || interaction.contact;
     const gap = closing ? .34 : interaction.gap;
     const currentPositions = actors.map(actor => actor.station
       ? { x: actor.station.approach[0], z: actor.station.approach[1] }
@@ -392,7 +392,8 @@ async function start(host = {}) {
     cancelDance();
     const activity = ++activityId;
     setMedia('off');
-    dance = { activity, elapsed: 0, ready: new Set(), arrived: new Set(), stage, gap, closing, ...interaction };
+    const poses = active === 1 && ['talk','compliment','blow'].includes(mode) ? [...interaction.poses].reverse() : interaction.poses;
+    dance = { activity, elapsed: 0, ready: new Set(), arrived: new Set(), stage, gap, closing, ...interaction, poses };
     say('Moving together…');
     actors.forEach((actor, index) => {
       walkTo(actor, stage.points[index], () => {
@@ -424,7 +425,9 @@ async function start(host = {}) {
     dance.elapsed += seconds;
     if (dance.duration && dance.elapsed >= dance.duration) {
       cancelDance();
-      say('Tap the floor to move.');
+      const next = activityQueue.shift();
+      if (next) startDance(next);
+      else say('Tap the floor to move.');
     }
   }
 
@@ -433,7 +436,8 @@ async function start(host = {}) {
     const poses = dance.poses;
     dance = null;
     for (const actor of actors) {
-      if (poses.includes(actor.state)) actor.state = 'idle';
+      if (poses.includes(actor.state) || actor.path.length) actor.state = 'idle';
+      actor.path = [];
       actor.arrival = null;
     }
   }
@@ -442,11 +446,12 @@ async function start(host = {}) {
     const next = rooms[key];
     if (!next || room === next) return;
     activityId++;
+    activityQueue.length = 0;
     cancelDance();
     setMedia('off');
     room.meshes.forEach(mesh => mesh.setEnabled(false));
     room = next;
-    purchasedFurniture.refresh();
+    placedFurniture.refresh();
     room.meshes.forEach(mesh => mesh.setEnabled(true));
     cat.root.position.set(3.05, 0, room.label === 'Bathroom' ? -.14 : .62);
     actors.forEach((actor, i) => {
@@ -463,13 +468,14 @@ async function start(host = {}) {
       button.hidden = !room.stations[button.dataset.station];
     }
     root.querySelector('#recipe').hidden = key !== 'kitchen';
-    for (const action of [...Object.keys(sofaActions), ...Object.keys(coupleActions)]) {
-      root.querySelector(`[data-action="${action}"]`).hidden = room !== living;
+    for (const action of Object.keys(sofaActions)) {
+      const button = root.querySelector(`[data-action="${action}"]`);
+      if (button) button.hidden = room !== living;
     }
     say(`${room.label}. Tap the floor or select a furniture action.`);
   }
 
-  function useStation(action) {
+  function useStation(action, choice) {
     const station = room.stations[action];
     if (station.check && !station.check()) {
       say('Cook a meal first.');
@@ -480,8 +486,9 @@ async function start(host = {}) {
       say('Your partner is using this spot.');
       return;
     }
-    const recipe = action === 'cook' ? root.querySelector('#recipe').value : null;
+    const recipe = action === 'cook' ? (choice ?? root.querySelector('#recipe').value) : null;
     const [x, z] = station.approach;
+    cancelDance();
     const activity = ++activityId;
     if (!walkTo(actor, { x, z }, () => {
       if (activity !== activityId) return;
@@ -494,8 +501,82 @@ async function start(host = {}) {
     else say(`${actor.name} is heading over…`);
   }
 
-  function selectAction(action) {
-    if (action === 'cat') {
+  function approachSharedSpots(party, seats, message, arrived) {
+    const points = seats.map(seat => ({ x: seat.approach[0], z: seat.approach[1] }));
+    const reachable = party.every((actor, index) => {
+      const start = actor.station?.approach ?? (actor.seat
+        ? [actor.seat.x, actor.seat.approach] : [actor.root.position.x, actor.root.position.z]);
+      return route({ x: start[0], z: start[1] }, points[index], room.obstacles);
+    });
+    if (!reachable) { say('A path to the furniture is blocked.'); return; }
+    cancelDance();
+    const activity = ++activityId;
+    let ready = 0;
+    say(message);
+    party.forEach((actor, index) => {
+      const definition = { ...seats[index] };
+      walkTo(actor, points[index], () => {
+        if (activity !== activityId) return;
+        actor.station = { definition, approach: definition.approach, elapsed: 0, done: true,
+          start: definition.approach, startYaw: actor.root.rotation.y };
+        actor.state = definition.clip ?? 'sit';
+        if (++ready === party.length) arrived(actor);
+      });
+    });
+  }
+
+  function useSharedFurniture(action) {
+    const seats = room.stations[action]?.pair;
+    if (!seats || actors.length !== seats.length) return;
+    approachSharedSpots(actors, seats, 'Heading over together…', () =>
+      say(action === 'sleep' ? 'Resting together.' : 'Relaxing on the balcony together.'));
+  }
+
+  function useDining(mode, recipe) {
+    const station = room.stations.eat;
+    if (!station?.table) return;
+    const { table } = station;
+    const eat = mode === 'dinner';
+    if (eat && !table.served() && !recipe) { say('Cook a meal at the stove first.'); return; }
+    const party = eat ? actors : [actors[active]];
+    const seats = party.map(actor => ({ ...table.seats[actors.indexOf(actor)], dining: true }));
+    approachSharedSpots(party, seats, eat ? 'Heading to the table together…' : 'Heading to the dining chair…', actor => {
+      if (eat) {
+        if (recipe) table.serve(recipe);
+        cameraMove = { alpha: -1.24, beta: 1.20, radius: 4.65, target: V(.85, .81, .05) };
+        for (const person of party) person.state = 'eat';
+        actor.station.done = false;
+        actor.station.elapsed = 0;
+        actor.station.definition.seconds = 7;
+        actor.station.definition.complete = () => {
+          for (const person of party) if (person.state === 'eat') person.state = 'sit';
+          return station.complete();
+        };
+      }
+      say(eat ? 'Eating together.' : `${actor.name} is sitting at the table.`);
+    });
+  }
+
+  function selectAction(action, details) {
+    if (action === 'queue') {
+      if (!coupleActions[details]?.duration) return;
+      if (!dance?.duration) { startDance(details); return; }
+      if (activityQueue.length >= 4) { say('The activity queue is full.'); return; }
+      activityQueue.push(details);
+      say(`Added to the activity queue · ${activityQueue.length} waiting.`);
+      return;
+    }
+    activityQueue.length = 0;
+    if (action === 'sleepTogether' || action === 'viewTogether') {
+      useSharedFurniture(action === 'sleepTogether' ? 'sleep' : 'view');
+    } else if (action === 'dinner' || action === 'diningSit') {
+      useDining(action, details);
+    } else if (action === 'clearTable') {
+      for (const actor of actors) if (actor.station?.definition.dining) stand(actor);
+      room.stations.eat?.table?.serve(null);
+      say('The table is clear.');
+    } else if (action === 'cat') {
+      if (!catLoaded || !catAdopted) { say('Your Persian cat is unavailable here.'); return; }
       const actor = actors[active];
       const { x, z } = cat.root.position;
       cancelDance();
@@ -508,7 +589,7 @@ async function start(host = {}) {
       })) say(`${actor.name} is going to see the cat…`);
       else say('The cat is out of reach.');
     } else if (action === 'ottoman' || action === 'accentChair') {
-      const prop = purchasedFurniture.get(action === 'ottoman' ? 'Cream ottoman' : 'Velvet accent chair');
+      const prop = placedFurniture.get(action === 'ottoman' ? 'Cream ottoman' : 'Velvet accent chair');
       if (!prop?.isEnabled()) return;
       const actor = actors[active];
       const { x, z } = prop.position;
@@ -523,7 +604,7 @@ async function start(host = {}) {
         say(`${actor.name} is sitting.`);
       })) say('There is no clear path to this seat.');
     } else if (room.stations[action]) {
-      useStation(action);
+      useStation(action, details);
     } else if (action === 'run') {
       running = !running;
       root.querySelector('[data-action="run"]').setAttribute('aria-pressed', running);
@@ -549,14 +630,26 @@ async function start(host = {}) {
     }
   }
 
-  scene.onPointerObservable.add(({ type, pickInfo }) => {
-    if (!actors.length || type !== B.PointerEventTypes.POINTERTAP || !pickInfo?.hit) return;
-    if (pickInfo.pickedPoint && host.onFloor?.(pickInfo.pickedPoint.x, pickInfo.pickedPoint.z)) return;
-    const action = pickInfo.pickedMesh.metadata?.action;
-    if (action) {
-      if (!host.onContext?.(action)) selectAction(action);
-    } else if (walkTo(actors[active], pickInfo.pickedPoint)) {
+  scene.onPointerObservable.add(({ type, pickInfo, event }) => {
+    if (!actors.length || type !== B.PointerEventTypes.POINTERTAP) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = Number.isFinite(event?.clientX) ? event.clientX - rect.left : scene.pointerX;
+    const y = Number.isFinite(event?.clientY) ? event.clientY - rect.top : scene.pointerY;
+    const hit = event?.pointerType === 'touch' ? scene.pick(x, y) : pickInfo;
+    if (!hit?.hit) return;
+    const surface = hit.pickedMesh.metadata?.isFloor ? hit.pickedPoint
+      : scene.pick(x, y, mesh => mesh.isEnabled() && mesh.metadata?.isFloor)?.pickedPoint;
+    if (surface && host.onFloor?.(surface.x, surface.z)) return;
+    const { action, character } = hit.pickedMesh.metadata ?? {};
+    if (character !== undefined && host.onContext) {
+      host.onContext(character === 0 ? 'sofia' : 'ismail', event);
+    } else if (action) {
+      if (!host.onContext?.(action, event)) selectAction(action);
+    } else {
+      host.onContext?.(null, event);
+      activityQueue.length = 0;
       cancelDance();
+      if (!walkTo(actors[active], hit.pickedPoint)) return;
       activityId++;
       actors.forEach((actor, index) => { if (index !== active) actor.arrival = null; });
       if (media !== 'off') setMedia('off');
@@ -567,7 +660,7 @@ async function start(host = {}) {
   engine.runRenderLoop(() => {
     const seconds = Math.min(.05, engine.getDeltaTime() / 1000);
     updateCouple(seconds);
-    actors.forEach(actor => {
+    actors.forEach((actor, index) => {
       if (actor.waveTime > 0) {
         actor.waveTime -= seconds;
         if (actor.waveTime <= 0) {
@@ -610,6 +703,9 @@ async function start(host = {}) {
         if (definition.at) {
           const fraction = Math.min(1, station.elapsed / .34);
           const ease = fraction * fraction * (3 - 2 * fraction);
+          if (station.startYaw !== undefined) {
+            actor.root.rotation.y = station.startYaw + turnAngle(station.startYaw, definition.yaw) * ease;
+          }
           const [fromX, fromZ] = station.start;
           const [toX, toZ] = definition.at;
           actor.root.position.set(fromX + (toX - fromX) * ease, 0, fromZ + (toZ - fromZ) * ease);
@@ -629,7 +725,7 @@ async function start(host = {}) {
         const turn = Math.min(1, transition.elapsed / .36);
         const slide = Math.min(1, Math.max(0, (transition.elapsed - .24) / .65));
         actor.root.rotation.y = transition.yaw + (Math.PI - transition.yaw) * turn;
-        actor.root.position.z = 1.35 + (seatDepth - 1.35) * slide * slide * (3 - 2 * slide);
+        actor.root.position.z = actor.seat.approach + (actor.seat.depth - actor.seat.approach) * slide * slide * (3 - 2 * slide);
         actor.state = slide > .2 ? transition.clip : 'idle';
         seatOffset *= slide * slide * (3 - 2 * slide);
         if (slide === 1) {
@@ -639,6 +735,15 @@ async function start(host = {}) {
       }
       const time = dance?.ready.size === actors.length ? dance.elapsed : null;
       actor.rig.update(actor.state, seconds, seatOffset, time);
+      const utensil = utensils[actors.indexOf(actor)];
+      const hand = actor.state === 'eat' ? actor.rig.handPosition('Right') : null;
+      utensil.setEnabled(Boolean(hand));
+      if (hand) {
+        utensil.position.copyFrom(hand);
+        utensil.rotation.set(-.30, actor.root.rotation.y, 0);
+        utensil.position.x += .06 * Math.sin(actor.root.rotation.y);
+        utensil.position.z += .06 * Math.cos(actor.root.rotation.y);
+      }
     });
     if (actors.length===2 && dance?.ready.size===2 && actors[0].state==='holdLeft' && actors[1].state==='holdRight') {
       const a=actors[0].rig,b=actors[1].rig;
@@ -646,13 +751,27 @@ async function start(host = {}) {
       if(p&&q){const target=B.Vector3.Lerp(p,q,.5);a.reachHand('Left',target);b.reachHand('Right',target);}
     }
     if(actors.length===2 && dance?.ready.size===2){
-      if(actors.every(a=>a.state==='hug'||a.state==='forehead')){
+      if(dance.closing){
         const t=Math.max(0,Math.min(1,dance.elapsed/.65,(dance.duration-dance.elapsed)/.55));
         const ease=t*t*(3-2*t);
         actors.forEach((actor, i) => {
           actor.root.position.x = dance.stage.x + (i === 0 ? -1 : 1) *
-            (dance.gap + (dance.gap * .58 - dance.gap) * ease);
+            (dance.gap + (dance.gap * (dance.contact ? .64 : .58) - dance.gap) * ease);
         });
+      }
+      if (dance.contact) {
+        const receiver = actors[0];
+        const giver = actors[1];
+        const target = receiver.rig.facePoint(dance.contact);
+        const lip = giver.rig.facePoint('lips');
+        const weight = Math.max(0, Math.min(1, (dance.elapsed - .32) / .56,
+          (dance.duration - dance.elapsed - .28) / .55));
+        if (target && lip && weight > 0) {
+          giver.rig.alignFace('lips', target, weight);
+          const adjusted = giver.rig.facePoint('lips');
+          const difference = target.x - adjusted.x;
+          giver.root.position.x += Math.max(-.095, Math.min(.06, difference)) * weight;
+        }
       }
       const romantic=['hug','forehead','slow','slowPartner'];
       if(actors.every(a=>romantic.includes(a.state))){
@@ -692,7 +811,7 @@ async function start(host = {}) {
     }
     if (cameraMove) {
       const delta = Math.min(1, seconds * 5);
-      camera.alpha += (cameraMove.alpha - camera.alpha) * delta;
+      camera.alpha += turnAngle(camera.alpha, cameraMove.alpha) * delta;
       camera.beta += (cameraMove.beta - camera.beta) * delta;
       camera.radius += (cameraMove.radius - camera.radius) * delta;
       camera.target = B.Vector3.Lerp(camera.target, cameraMove.target, delta);
@@ -700,6 +819,7 @@ async function start(host = {}) {
     }
     updateLighting(seconds);
     cat.update(seconds);
+    if (room.sideWall) room.sideWall.isVisible = camera.position.x > -4.35;
     television.update(seconds);
     scene.render();
   });
@@ -737,7 +857,7 @@ async function start(host = {}) {
   });
   // Load decorative assets only after the character downloads finish.
   say('Loading Sofia and Ismail…');
-  async function loadCharacters() {
+  try {
     const urls = await avatarUrls(host.db);
 
     const loaded = await Promise.allSettled([
@@ -748,24 +868,44 @@ async function start(host = {}) {
       for (const result of loaded) if (result.status === 'fulfilled') result.value.root.dispose();
       throw loaded.find(result => result.status === 'rejected').reason;
     }
-    return loaded.map(result => result.value);
-  }
-  let loadingTimeout;
-  try {
-    const deadline = new Promise((_, reject) => {
-      loadingTimeout = setTimeout(() => reject(new Error('Avatar download timed out')), 35000);
+    actors.push(...loaded.map(result => result.value));
+    actors.forEach((actor, index) => {
+      actor.root.rotation.y = Math.PI;
+      for (const mesh of actor.root.getChildMeshes()) {
+        if (!mesh.getTotalVertices() || !host.onContext) continue;
+        mesh.isPickable = true;
+        mesh.metadata = { character: index };
+      }
     });
-    const loaded = await Promise.race([loadCharacters(), deadline]);
-    actors.push(...loaded);
-    actors.forEach(actor => { actor.root.rotation.y = Math.PI; });
     portraitFill.includedOnlyMeshes = actors.flatMap(actor => actor.root.getChildMeshes());
     portraitFill.setEnabled(true);
+    const delivered = await props;
+    if (host.db && delivered.length !== Object.keys(placeholders).length) {
+      throw new Error('Some 3D furniture could not load.');
+    }
+    for (const { key, root: prop } of delivered) {
+      for (const mesh of living.meshes.filter(placeholders[key])) mesh.dispose();
+      living.meshes = living.meshes.filter(mesh => !mesh.isDisposed());
+      prop.setEnabled(room === living);
+    }
+    const livingProp = key => delivered.find(prop => prop.key === key)?.root;
+    const tableDecor = living.meshes.filter(mesh => /^(coffee table book|porcelain vase|flower stem|rose petal)/.test(mesh.name));
+    const addLayoutItem = (name, key, children, center, extents, obstacle) => {
+      const prop = livingProp(key);
+      if (!prop) return;
+      const parts = [prop, ...children.filter(Boolean)].map(node => ({ node, home: node.position.clone() }));
+      const bounds = { ...livingObstacles[obstacle] };
+      layout.set(name, { parts, center, extents, bounds, obstacle, previous: { x: 0, z: 0 } });
+    };
+    addLayoutItem('Velvet sofa', 'sofa', [livingProp('pillows')], [0, 2.2], [1.79, .78], 2);
+    addLayoutItem('Marble table', 'table', tableDecor, [0, .06], [1.05, .59], 3);
   } catch (error) {
+    console.error('Avatar load failed', error.name);
     resizeObserver?.disconnect();
     window.removeEventListener('resize', onResize);
     engine.dispose();
-    throw new Error('Could not load the private avatars. Check your connection and try again.');
-  } finally { clearTimeout(loadingTimeout); }
+    throw new Error((error?.message || 'Could not load the 3D room.') + ' The 2D world is still available.');
+  }
   root.querySelectorAll('[data-station]').forEach(button => {
     button.disabled = false;
     button.addEventListener('click', () => {
@@ -786,10 +926,39 @@ async function start(host = {}) {
     });
   });
   say('Tap the floor to move. Select furniture to interact.');
-    (async()=>{try{const url=await catUrl(host.db);const asset=await B.SceneLoader.LoadAssetContainerAsync('',url,scene,undefined,'.glb');const model=asset.createRootMesh();const bounds=model.getHierarchyBoundingVectors(true);const size=bounds.max.subtract(bounds.min);const scale=.55/size.y;if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid cat bounds');const old=cat.root.getChildMeshes();asset.addAllToScene();model.parent=cat.root;model.scaling.scaleInPlace(scale);model.position.set(-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,-(bounds.min.z+bounds.max.z)*scale/2);for(const mesh of asset.meshes){mesh.metadata={action:'cat'};if(mesh.getTotalVertices()>0)shadows.addShadowCaster(mesh);}for(const mesh of old)mesh.setEnabled(false);}catch(error){console.warn('Custom cat unavailable',error);}})();
+  async function loadPrivateCat() {
+    let asset;
+    try {
+      const url = await catUrl(host.db);
+      if (disposed) return;
+      asset = await B.SceneLoader.LoadAssetContainerAsync('', url, scene, undefined, '.glb');
+      if (disposed) { asset.dispose(); return; }
+      const model = asset.createRootMesh();
+      const bounds = model.getHierarchyBoundingVectors(true);
+      const scale = .50 / (bounds.max.y - bounds.min.y);
+      if (!Number.isFinite(scale) || scale <= 0) throw new Error('Invalid cat model bounds');
+      asset.addAllToScene();
+      model.parent = cat.root;
+      model.scaling.scaleInPlace(scale);
+      model.position.set(-(bounds.min.x + bounds.max.x) * scale / 2,
+        -bounds.min.y * scale, -(bounds.min.z + bounds.max.z) * scale / 2);
+      for (const mesh of asset.meshes) {
+        if (!mesh.getTotalVertices()) continue;
+        mesh.metadata = { action: 'cat' };
+        mesh.isPickable = true;
+        shadows.addShadowCaster(mesh);
+      }
+      catLoaded = true;
+      cat.root.setEnabled(catAdopted);
+    } catch (error) {
+      asset?.dispose();
+      if (!disposed) console.warn('The private Persian cat could not be loaded.');
+    }
+  }
+  void loadPrivateCat();
   // Original Little World burgundy velvet sofa, not the unrelated Victorian import.
   // Defer secondary room assets until the initial scene is responsive.
-  setTimeout(()=>void upgradeDiningChairs(),2500);
+  const chairTimer = setTimeout(() => { if (!disposed) void upgradeDiningChairs(); }, 2500);
   // Reuse the Victorian sofa asset already proven to render in the living room.
   async function upgradeBalconyDaybed(){
     const balcony=rooms.balcony;
@@ -813,10 +982,42 @@ async function start(host = {}) {
     }catch(error){asset?.dispose();console.warn('Balcony furniture fallback retained',error);}
   }
   // Retain the original-style balcony furniture.
-  const handle = {
+  function setWorldState(save) {
+    if (!save) return;
+    placedFurniture.refresh(save);
+    for (const actor of actors) {
+      const station = actor.station?.definition;
+      const prop = station?.prop;
+      if (!prop) continue;
+      if (!prop.isEnabled() || prop.position.x !== station.at[0] ||
+        prop.position.z !== station.at[1] || prop.rotation.y !== station.yaw) stand(actor);
+    }
+    catAdopted = Boolean(save.pet);
+    cat.root.setEnabled(catLoaded && catAdopted);
+    for (const [name, item] of layout) {
+      const stored = save.furniture?.find(item => item.room === 'Living room' && item.name === name);
+      const [cx, cz] = item.center;
+      const [halfX, halfZ] = item.extents;
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+      const x = stored ? clamp((450 - stored.x) / 83, -4.15 + halfX, 4.15 - halfX) - cx : 0;
+      const z = stored ? clamp((430 - stored.y) / 24, -2.95 + halfZ, 3.15 - halfZ) - cz : 0;
+      if (x === item.previous.x && z === item.previous.z) continue;
+      if (name === 'Velvet sofa') {
+        if (room === living) { activityId++; actors.forEach(stand); }
+        Object.assign(sofaOffset, { x, z });
+      }
+      for (const { node, home } of item.parts) node.position.set(home.x + x, home.y, home.z + z);
+      livingObstacles[item.obstacle] = {
+        minX: item.bounds.minX + x, maxX: item.bounds.maxX + x,
+        minZ: item.bounds.minZ + z, maxZ: item.bounds.maxZ + z
+      };
+      item.previous = { x, z };
+    }
+  }
+
+  return {
     scene, camera, engine, actors,
-    changeRoom, selectAction, useStation,
-    setWorldState(save) { purchasedFurniture.refresh(save); },
+    changeRoom, selectAction, useStation, setWorldState,
     resize() { engine.resize(); },
     zoom(factor) {
       cameraMove = null;
@@ -825,33 +1026,36 @@ async function start(host = {}) {
     },
     get active() { return active; },
     setActive(i) { active = i; },
-    walk(x, z) { if (actors[active] && walkTo(actors[active], { x, z })) { cancelDance(); activityId++; } },
+    walk(x, z) {
+      cancelDance();
+      activityQueue.length = 0;
+      if (actors[active] && walkTo(actors[active], { x, z })) activityId++;
+    },
     roomKey: () => Object.keys(rooms).find(k => rooms[k] === room),
     dispose() {
-      purchasedFurniture.dispose();
+      disposed = true;
+      placedFurniture.dispose();
+      clearTimeout(chairTimer);
       resizeObserver?.disconnect();
-      window.removeEventListener('resize', onResize);
+    window.removeEventListener('resize', onResize);
       engine.stopRenderLoop();
       scene.dispose();
       engine.dispose();
     }
   };
-  if (!host.onFloor && root === document) mountCameraControls(document.body, handle, { standalone: true });
-  return handle;
 }
 
-export async function mountHome(options) {
-  root = options.root ?? document;
-  canvas = options.canvas;
-  status = options.status;
+export function mountHome(options) {
   return start(options);
 }
 
-if (canvas && !window.__LQ_EMBEDDED__) {
-  if (document.readyState !== 'loading') start().catch(showError);
-  else document.addEventListener('DOMContentLoaded', () => start().catch(showError), { once: true });
-}
-
-function showError(error) {
-  status.textContent = error.message || 'The living room could not start.';
+const standaloneCanvas = document.querySelector('#world');
+if (standaloneCanvas && !window.__LQ_EMBEDDED__) {
+  const launch = () => start().then(handle => {
+    if (handle) mountCameraControls(document.body, handle, { standalone: true });
+  }).catch(error => {
+    document.querySelector('#status').textContent = error.message || 'The living room could not start.';
+  });
+  if (document.readyState !== 'loading') launch();
+  else document.addEventListener('DOMContentLoaded', launch, { once: true });
 }

@@ -51,3 +51,50 @@ Babylon tries WebGL 2 first and can fall back to WebGL 1. The `?graphics=basic` 
 | Browser QA | Local Chromium at desktop and iPhone 13 emulated viewports loaded both textured assets and passed sit, TV, console input, stand-up, wave and paired-dance checks, including hand-holding and sofa cuddle controls. Physical iOS Safari and hosted private asset delivery remain pending. |
 
 For a local preview, place both originals in the Git-ignored `v2/assets/` and serve the repository over HTTP on localhost. Use `python v2/verify-glb.py v2/assets/sofia.glb v2/assets/ismail.glb` with Pillow installed to repeat the asset check. The remote preview uses the existing Supabase session and the private `lq-v2-avatars` bucket. The bucket expects object keys `v2/assets/sofia.glb` and `v2/assets/ismail.glb`. Both originals are stored at those lowercase keys.
+
+## Integrated 3D conversion review
+
+- [x] Reviewed both branches and continued from Claude's embedded renderer. The staging entry remains the existing **Switch 2D / 3D** in Our Little World.
+- [x] Replaced the living-room window plane and the bedroom and balcony backdrop crops with shared 3D waterfront geometry. Preserved the original portrait artwork and room palette.
+- [x] Added six scanned living-room prop instances with 1K texture maps: sofa, coffee table, cushions, two planters and a console. Existing modeled television, trim, lighting and interactive furniture remain in place.
+- [x] Routed contextual taps back to the existing game's activity area. The original save transaction still owns furniture purchasing and placement. Saved living-room sofa and coffee-table positions are reflected in 3D.
+- [x] Confirmed that only the two approved Supabase identities can see all three private model objects. The integrated renderer signs assets using the existing game's client. The 3D Persian model is gated on saved adoption.
+- [ ] Exercise actual hosted signed downloads with both users, the latest Sofia model and the private Persian cat. Browser tests here use local avatar files and a simulated signed-storage response.
+- [ ] Accent-level polish for all rooms, complete the full furniture catalog with functional anchors, add 3D rotation/removal and reduce dependence on external CDN downloads.
+- [ ] Finish Agadir Beach and Taghazout as full 3D environments. These rooms use the original 2D renderer in staging.
+- [ ] Finish rigged wardrobe, vanity, cat animation and care, animation contact and foot placement, and validate real iPhone Safari.
+- [ ] Make 3D the default and retire the separate home link after acceptance. Then implement real-time sync and run two-account regression testing.
+
+## Purchased 3D furnishings
+
+- The Cream ottoman, Velvet accent chair, Bookshelf and Vintage radio load detailed textured meshes when an existing saved placement is present. Placement, rotation and putting them away use the same revision-checked inventory save. The room updates walkable footprints when furniture moves.
+- The two seats have a walk-up and sit interaction. The radio opens the original station controls. The bookshelf is decoration at this stage.
+- Other catalog models still need their asset and interaction pass.
+
+## Local play, camera controls and arcade rewards
+
+- Paired activities use both local avatars. No partner connection is required.
+- The embedded room has explicit zoom buttons and an expanded view that also works without native fullscreen.
+- Purchasable furniture with supported models uses the original inventory transaction. Four additional items can be bought, placed, moved, rotated and stored in the production 3D view.
+- The arcade rewards migration pays 100 Love Coins per completed round across all eight games. Existing awards are retained and round retries are idempotent.
+
+## Camera and catalog follow-up
+
+- The embedded room and standalone preview share accessible zoom controls. The embedded view also retains its expand toggle.
+- All existing catalog names now have a 3D model, using licensed assets, reusable room furnishings or custom meshes. Purchased items use existing prices and saved placements. Agadir Beach and Taghazout still use the 2D renderer.
+- Babylon NullEngine checks validate custom mesh geometry, rotation, visibility and removal of navigation obstacles. Control tests cover zoom in, zoom out and expand. Real iPhone Safari verification and action alignment for newly added furniture remain pending.
+
+## Daily-life development checkpoint
+
+- Character taps in the integrated home open anchored, compact menus with personal and partner choices. Added local conversation, laugh, compliment and blow-kiss clips and a bounded queue for finite partner activities.
+- The arm rig derives separate elbow hinges from each imported wrist direction. The private Sofia and Ismail GLBs were checked for skeletons and skin weights. Both avatars retain their original meshes and proportions.
+- Added separate lip and cheek kiss clips and per-avatar surface landmarks for bounded contact correction. Facial contact and foot planting still require animation polish before production release.
+- The kitchen has clickable recipe entry points, two separate dining slots, visible place settings and hand utensils. Existing cooking challenges stay accessible from the stove. Added sink interactions and shared bed and balcony targets.
+- Pending verification and development include fully seated bed and balcony alignment, extended household activities, gift and cat-care interactions, wardrobe/vanity geometry, higher-detail furniture and outdoor environments. Real-time multiplayer remains the final phase.
+
+## 3D Home entry and furniture editing
+
+- Open 3D Home and old 3D bookmarks use the authenticated Our Little World editor. The in-room toolbar opens the furniture catalog and offers a partner-menu shortcut.
+- A placement ray resolves the room floor behind furniture and preserves the existing Love Coin and inventory transactions. Existing room selection and 2D outdoor locations remain supported.
+- The kitchen now renders shaped porcelain, separate ingredients, pasta strands, and garnishes for two. The shared meal camera frames the table, and the side wall cuts away from exterior camera angles.
+- Remaining work includes contact polish for couple poses, complete 3D outdoor scenes, and broader household activity and customization coverage.

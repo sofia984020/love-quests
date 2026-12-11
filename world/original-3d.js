@@ -1,4 +1,5 @@
-import { mountCameraControls } from '../v2/camera-controls.js';
+import { createInteractionMenu } from '../v2/interaction-menu.js?v=home-edit2';
+import { mountCameraControls } from '../v2/camera-controls.js?v=home-edit1';
 // Our Little World 3D renderer.
 // Mounts the full Babylon.js home (v2: skeletal Sofia/Ismail, interiors, lighting, cat)
 // inside the original game's stage and keeps it in sync with the world's room tabs and activities.
@@ -7,7 +8,7 @@ const ROOM_KEYS = {
   Bathroom: 'bathroom', Balcony: 'balcony', 'Hotel balcony': 'balcony'
 };
 const ACTION_MAP = {
-  hug: 'hug', dance: 'dance', slow: 'slow', kiss: 'forehead', forehead: 'forehead',
+  hug: 'hug', dance: 'dance', slow: 'slow', kiss: 'kiss', cheek: 'cheek', talk: 'talk', laugh: 'laugh', compliment: 'compliment', blow: 'blow', dinner: 'dinner', diningSit: 'diningSit', clearTable: 'clearTable', queue: 'queue', wash: 'wash', sleepTogether: 'sleepTogether', viewTogether: 'viewTogether', unwind: 'unwind', view: 'view', forehead: 'forehead',
   holdHands: 'hold', hold: 'hold', cuddle: 'cuddle', wave: 'wave', run: 'run', idle: 'stand', stand: 'stand',
   ottoman: 'ottoman', accentChair: 'accentChair', sleep: 'sleep', dine: 'eat', eat: 'eat', cook: 'cook', coffee: 'coffee', sit: 'sit', tv: 'tv', play: 'play', cat: 'cat'
 };
@@ -43,7 +44,11 @@ const CONTROLS = `
   <option value="sunset">Sunset</option><option value="night">Night</option>
 </select>`;
 
-export async function mountOriginal3D(stage, context, state, onFloor, onContext) {
+export function supports3DRoom(room) {
+  return Object.hasOwn(ROOM_KEYS, room);
+}
+
+export async function mountOriginal3D(stage, context, state, onFloor, onContext, onEdit) {
   if (!window.BABYLON) await loadScript('https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js');
   const B = window.BABYLON;
   if (!B.SceneLoader.IsPluginForExtensionAvailable('.glb')) {
@@ -57,38 +62,49 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext)
   host.innerHTML = CONTROLS + '<canvas style="width:100%;height:100%;display:block;touch-action:none"></canvas><p class="lq3d-status" role="status">Loading the 3D room…</p>';
   const style = document.createElement('style');
   style.textContent = '.lq3d-light{position:absolute;z-index:4;width:auto;max-width:45%;top:8px;right:8px;font:12px system-ui;color:#fff;background:#2b1d2fcc;border:1px solid #7d5a72;border-radius:8px;padding:4px 6px}' +
-    '.lq3d-status{position:absolute;left:8px;bottom:6px;right:8px;margin:0;font:12px system-ui;color:#f4d6e4;text-shadow:0 1px 3px #000;pointer-events:none}.lq3d-hidden{display:none}';
+    '.lq3d-status{position:absolute;left:8px;bottom:6px;right:8px;margin:0;font:12px system-ui;color:#f4d6e4;text-shadow:0 1px 3px #000;pointer-events:none}.lq3d-hidden{display:none}@media(max-width:540px){.lq3d-light{top:56px}}';
   host.append(style);
   stage.append(host);
   const canvas = host.querySelector('canvas');
   const status = host.querySelector('.lq3d-status');
 
+  const menu = createInteractionMenu(host, canvas);
   let handle;
-  const selectActor = () => handle.setActive(context.name() === 'Ismail' ? 1 : 0);
   try {
-    const { mountHome } = await import('../v2/room.js?v=camera6');
-    handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onContext });
-    if (!handle) throw new Error(status.textContent || 'This browser could not start 3D.');
-    selectActor();
+    const { mountHome } = await import('../v2/room.js?v=home-edit1');
+    handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onContext(action, point) {
+      menu.close();
+      return onContext(action, point, menu.show);
+    } });
   } catch (error) {
-    handle?.dispose();
     host.remove();
     throw error;
   }
+  if (!handle) { host.remove(); throw new Error("This browser could not start 3D."); }
+  const selectActor = () => handle.setActive(context.name() === 'Ismail' ? 1 : 0);
+  selectActor();
   const syncRoom = save => {
     const key = ROOM_KEYS[save?.room];
-    if (key && handle.roomKey() !== key) handle.changeRoom(key);
+    if (key && handle.roomKey() !== key) { menu.close(); handle.changeRoom(key); }
+    handle.setWorldState(save);
   };
   syncRoom(state);
-  handle.setWorldState?.(state);
-  const removeCameraControls = mountCameraControls(host, handle);
+  const removeCameraControls = mountCameraControls(host, handle, {
+    onEdit() { menu.close(); onEdit(); },
+    onPartner(anchor) {
+      const bounds = anchor.getBoundingClientRect();
+      onContext(context.name() === 'Sofia' ? 'ismail' : 'sofia',
+        { clientX: bounds.left, clientY: bounds.bottom + 30 }, menu.show);
+    }
+  });
 
   return {
-    refresh(save) { selectActor(); syncRoom(save); handle.setWorldState?.(save); },
-    action(name) {
+    refresh(save) { selectActor(); syncRoom(save); },
+    context(action) { onContext(action, null, menu.show); },
+    action(name, details) {
       selectActor();
       const mapped = ACTION_MAP[name];
-      if (mapped) { try { handle.selectAction(mapped); } catch (e) { console.warn('3D action unavailable here', name, e.message); } }
+      if (mapped) { try { handle.selectAction(mapped, details); } catch (e) { console.warn('3D action unavailable here', name, e.message); } }
     },
     walk() { /* floor taps are handled directly by the 3D scene */ },
     dispose() {

@@ -1,4 +1,4 @@
-export function mountCameraControls(host, handle, { standalone = false } = {}) {
+export function mountCameraControls(host, handle, { standalone = false, onEdit, onPartner } = {}) {
   const toolbar = document.createElement('div');
   toolbar.setAttribute('aria-label', '3D camera');
   toolbar.setAttribute('role', 'group');
@@ -18,6 +18,13 @@ export function mountCameraControls(host, handle, { standalone = false } = {}) {
   addControl('Zoom in', '+', () => handle.zoom(.8));
   addControl('Zoom out', '−', () => handle.zoom(1.25));
   const expand = standalone ? null : addControl('Expand 3D room', '⛶', () => setExpanded(!expanded));
+  if (onPartner) {
+    const partner = addControl('Partner actions', '♡', () => onPartner(partner));
+  }
+  if (onEdit) addControl('Edit furniture', 'Edit', () => {
+    if (expanded) setExpanded(false);
+    onEdit();
+  }).style.fontSize = '12px';
   function setExpanded(value) {
     expanded = value;
     host.style.cssText = value

@@ -1,3 +1,4 @@
+import { createDiningSetting } from './dining-food.js';
 export function buildRooms({ scene, box, soft, material, furniture }) {
   const stone = material('travertine', '#cbb3a0');
   const walnut = material('room walnut', '#674334');
@@ -15,12 +16,6 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   const B=window.BABYLON;
   const nightWall=material('original bedroom dark wood','#35202F',.35);
   const nightCurtain=material('original purple curtains','#692D76',.72);
-  function originalView(name,file,crop,width,height,x,y,z){
-    const m=new B.StandardMaterial(name,scene);m.disableLighting=true;m.emissiveColor=B.Color3.White();
-    const tex=new B.DynamicTexture(name,{width:1024,height:512},scene,true);m.emissiveTexture=tex;
-    const img=new Image();img.onload=()=>{if(!tex.getContext())return;tex.getContext().drawImage(img,...crop,0,0,1024,512);tex.update();};img.src=new URL('../world/assets/'+file,import.meta.url).href;
-    const p=B.MeshBuilder.CreatePlane(name,{width,height,sideOrientation:B.Mesh.DOUBLESIDE},scene);p.position.set(x,y,z);p.material=m;p.isPickable=false;return p;
-  }
 
   function room(id, label, create) {
     const before = new Set(scene.meshes);
@@ -34,11 +29,12 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     const block = (minX, maxX, minZ, maxZ) => obstacles.push({ minX, maxX, minZ, maxZ });
     const ground = put(label + ' floor', 9, .16, 7, 0, -.081, 0, id === 'bedroom' ? nightWall : stone);
     ground.isPickable = true;
-    put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, id==='bedroom'?nightWall:stone);
+    ground.metadata = { isFloor: true };
+    const sideWall = put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, id==='bedroom'?nightWall:stone);
     create(put, block, stations);
     const meshes = scene.meshes.filter(mesh => !before.has(mesh));
     meshes.forEach(mesh => mesh.setEnabled(false));
-    rooms[id] = { label, obstacles, stations, meshes };
+    rooms[id] = { label, obstacles, stations, meshes, sideWall };
   }
 
   room('kitchen', 'Kitchen', (put, block, stations) => {
@@ -63,8 +59,8 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     put('coffee machine tray', .38, .035, .23, .52, .978, 2.37, dark, 'coffee');
     const cup = put('coffee cup', .105, .10, .1, .52, 1.045, 2.34, linen);
     cup.isVisible = false;
-    put('sink', .8, .018, .48, 1.54, .966, 2.48, metal);
-    put('tap', .045, .34, .048, 1.54, 1.11, 2.72, metal);
+    put('sink', .8, .018, .48, 1.54, .966, 2.48, metal, 'kitchenSink');
+    put('tap', .045, .34, .048, 1.54, 1.11, 2.72, metal, 'kitchenSink');
     for(let i=0;i<5;i++){
       const x=-2.24+i*1.12;
       put('upper cabinet',1.06,.68,.34,x,2.35,2.77,charcoal);
@@ -86,7 +82,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     put('toe kick warm light',5.5,.035,.045,0,.075,2.17,glow);
     put('extractor chimney',.48,.62,.32,-1.3,2.39,2.69,dark);
     put('extractor hood',1.02,.10,.55,-1.3,2.05,2.51,dark);
-    put('stainless fridge',.86,2.05,.69,3.48,1.025,2.55,metal);
+    put('stainless fridge',.86,2.05,.69,3.48,1.025,2.55,metal,'fridge');
     put('fridge door seam',.82,.018,.025,3.48,.65,2.19,dark);
     put('fridge handle',.045,.62,.06,3.19,1.36,2.15,gold);
     block(2.95,4.02,1.95,3.05);
@@ -113,26 +109,36 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     stations.cook = { approach: [-1.3, 1.64], yaw: 0, clip: 'cook', seconds: 4, label: 'Cooking' };
     stations.eat = { approach: [.35, 1.13], at: [.35, .5], yaw: Math.PI,
       clip: 'eat', height: .48, seconds: 5, label: 'Eating' };
-    const plate = put('ceramic serving plate', .33, .022, .3, .35, .801, -.12, linen, 'eat');
-    const recipes = {
-      breakfast: { label: 'Strawberry toast', meal: put('toast', .21, .037, .15, .35, .831, -.12, plum, 'eat') },
-      lunch: { label: 'Garden salad', meal: put('salad', .23, .045, .17, .35, .835, -.12, plant, 'eat') },
-      dinner: { label: 'Tomato pasta', meal: put('pasta', .23, .045, .17, .35, .835, -.12, metal, 'eat') }
+    const settings = [.35, 1.35].map(x => {
+      const { plate, rim, portions } = createDiningSetting(B, scene, x, material);
+      const glass = B.MeshBuilder.CreateCylinder('dining glass',
+        { diameterTop: .075, diameterBottom: .054, height: .105, tessellation: 18 }, scene);
+      glass.position.set(x + .22, .841, -.21);
+      glass.material = water;
+      glass.isPickable = false;
+      const fork = put('dining utensil', .019, .009, .14, x - .185, .795, -.09, metal);
+      return { props: [plate, rim, glass, fork], portions };
+    });
+    const labels = { breakfast: 'Strawberry toast', lunch: 'Garden salad', dinner: 'Tomato pasta' };
+    let served = null;
+    const serve = key => {
+      served = Object.hasOwn(labels, key) ? key : null;
+      for (const { props, portions } of settings) {
+        for (const prop of props) prop.isVisible = Boolean(served);
+        for (const [recipe, portion] of Object.entries(portions)) portion.isVisible = recipe === served;
+      }
     };
-    plate.isVisible = false;
-    for (const { meal } of Object.values(recipes)) meal.isVisible = false;
+    serve(null);
     stations.cook.complete = key => {
-      const recipe = recipes[key] ?? recipes.breakfast;
-      for (const { meal } of Object.values(recipes)) meal.isVisible = meal === recipe.meal;
-      plate.isVisible = true;
-      return `${recipe.label} is served.`;
+      serve(key ?? 'breakfast');
+      return `${labels[served]} is served for two.`;
     };
-    stations.eat.check = () => plate.isVisible;
-    stations.eat.complete = () => {
-      plate.isVisible = false;
-      for (const { meal } of Object.values(recipes)) meal.isVisible = false;
-      return 'Meal finished.';
-    };
+    stations.eat.check = () => Boolean(served);
+    stations.eat.complete = () => { serve(null); return 'Meal finished.'; };
+    stations.eat.table = { serve, served: () => served,
+      seats: [.35, 1.35].map(x => ({ approach: [x, 1.15], at: [x, .49], height: .48, yaw: Math.PI })) };
+    stations.wash = { approach: [1.54, 1.55], yaw: 0, clip: 'wash', seconds: 3,
+      label: 'Washing hands', complete: () => 'Hands washed.' };
     stations.coffee = { approach: [.52, 1.55], yaw: 0, clip: 'cook', seconds: 2.5,
       label: 'Brewing coffee', complete: () => {
         cup.isVisible = true;
@@ -141,7 +147,6 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   });
 
   room('bedroom', 'Bedroom', (put, block, stations) => {
-    originalView('Original moonlit bedroom skyline','room-bedroom.webp',[264,51,452,263],8.7,2.85,0,1.5,3.49);
     for(const x of [-4.35,-2.18,0,2.18,4.35])put('dark window frame',.075,2.9,.10,x,1.5,3.4,nightWall);
     for(const edge of [-1,1])for(let i=0;i<8;i++){
       const x=edge*(4.35-i*.105);
@@ -178,13 +183,19 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     block(1.67, 2.68, 1.8, 2.9);
     stations.sleep = { approach: [-1.88, .95], at: [-.65, 1.56], yaw: 0, clip: 'sleep',
       height: .72, label: 'Resting' };
+    stations.sleep.pair = [-1, 1].map(side => ({ ...stations.sleep, pair: undefined,
+      approach: [side * 1.88, .95], at: [side * .65, 1.56] }));
   });
 
   room('bathroom', 'Bathroom', (put, block, stations) => {
     put('tile feature wall', 8.6, 2.85, .14, 0, 1.43, 3.45, tile);
     put('vanity', 2.3, .88, .56, -2.65, .44, 2.77, walnut);
     put('vanity top', 2.37, .09, .62, -2.65, .91, 2.77, linen);
-    put('mirror', 1.95, .9, .05, -2.65, 1.61, 3.33, metal);
+    put('mirror', 1.95, .9, .05, -2.65, 1.61, 3.33, metal, 'bathMirror');
+    put('porcelain basin', .56, .06, .35, -2.65, .978, 2.68, tile, 'bathSink');
+    put('basin tap', .05, .18, .05, -2.65, 1.06, 2.87, metal, 'bathSink');
+    stations.wash = { approach: [-2.65, 1.98], yaw: 0, clip: 'wash', seconds: 3,
+      label: 'Washing hands', complete: () => 'Hands washed.' };
     put('tub base', 2.45, .35, 1.28, 1.72, .19, 2.08, linen, 'unwind');
     for (const z of [1.43, 2.73]) put('tub rim', 2.45, .32, .13, 1.72, .47, z, linen, 'unwind');
     for (const x of [.55, 2.89]) put('tub end', .12, .32, 1.27, x, .47, 2.08, linen, 'unwind');
@@ -198,7 +209,6 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   });
 
   room('balcony', 'Balcony', (put, block, stations) => {
-    originalView('Original Agadir balcony coast','room-hotel-balcony.webp',[350,0,550,275],15,7.5,0,3.5,7);
     for (const x of [-4.3, -2.2, 0, 2.2, 4.3]) put('railing post', .07, 1.17, .07, x, .59, 3.39, metal);
     put('handrail', 8.8, .075, .085, 0, 1.16, 3.39, metal);
     put('lower rail', 8.8, .055, .065, 0, .22, 3.39, metal);
@@ -224,6 +234,8 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     block(3.05, 4, 1.95, 3);
     stations.view = { approach: [0, 1.25], at: [0, 2.05], yaw: Math.PI,
       clip: 'sit', height: .49, label: 'Relaxing on the balcony' };
+    stations.view.pair = [-.56, .56].map(x => ({ ...stations.view, pair: undefined,
+      approach: [x, 1.23], at: [x, 2.05] }));
   });
 
   room('garden', 'Garden & pool', (put, block, stations) => {

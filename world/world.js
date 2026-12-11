@@ -1,5 +1,5 @@
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=camera6';
-import {mountOriginal3D} from './original-3d.js?v=camera6';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=home-edit1';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -126,52 +126,113 @@ export function mountWorld(root, context) {
     toggle.setAttribute('aria-pressed', String(Boolean(view3d)));
   }
 
+  function returnTo2D() {
+    view3d?.dispose();
+    view3d = null;
+    stage.querySelectorAll('canvas').forEach(canvas => { canvas.style.display = ''; });
+    game?.loop.wake();
+    updateSwitch();
+    renderInteractions();
+  }
+
   async function toggle3d() {
     if (pending3d) return;
-    if (view3d) {
-      view3d.dispose();
-      view3d = null;
-      stage.querySelectorAll('canvas').forEach(canvas => { canvas.style.display = ''; });
-      game?.loop.wake();
-      updateSwitch();
-      renderInteractions();
-      status('2D view. Tap the floor to walk.');
-      return;
-    }
-    if (!['Living room', 'Kitchen', 'Bedroom', 'Bathroom', 'Balcony'].includes(state?.room)) {
-      status('This location is available in 2D.');
+    if (view3d) { returnTo2D(); return; }
+    if (!supports3DRoom(state?.room)) {
+      status('This location is available in 2D while its 3D environment is being built.');
       return;
     }
     pending3d = true;
     updateSwitch();
     status('Loading the 3D room and both avatars…');
-    const previous = [...stage.querySelectorAll('canvas')];
     const token = open.token;
+    const previous = [...stage.querySelectorAll('canvas')];
     try {
       const view = await mountOriginal3D(stage, context, state, (x, z) => {
         if (!selected) return false;
-        floor(450 - x * 83, 430 - z * 24);
+        floor(450 - x * 83, 430 - z * 24, true);
         return true;
-      }, action => {
-        const decor = { radio: 'Vintage radio', music: 'Record player', teaTrolley: 'Mint tea trolley',
-          flowers: 'Flower arranging table', fireplace: 'Cast-iron fireplace' };
-        if (!decor[action]) return false;
-        showDecorActions({ item: { name: decor[action] } });
-        return true;
+      }, show3DActions, () => {
+        selected = undefined;
+        tab = 'Furniture';
+        render();
+        drawer.scrollIntoView({ block: 'nearest' });
       });
-      if (!visible || open.token !== token) { view.dispose(); return; }
+      if (!visible || open.token !== token || !supports3DRoom(state?.room)) { view.dispose(); return; }
       view3d = view;
-      view3d.refresh(state);
-      renderInteractions();
       previous.forEach(canvas => { canvas.style.display = 'none'; });
       game?.loop.sleep();
-      status('3D view. Drag to rotate or pinch to zoom.');
+      view3d.refresh(state);
+      renderInteractions();
+      status('Drag to rotate, pinch to zoom, and tap the floor to walk.');
     } catch (error) {
-      status('3D unavailable: ' + error.message + ' The 2D room is still available.');
+      status('3D unavailable: ' + error.message);
     } finally {
       pending3d = false;
       updateSwitch();
     }
+  }
+
+  function show3DActions(action, point, showMenu) {
+    const decor = { radio: 'Vintage radio', music: 'Record player', teaTrolley: 'Mint tea trolley',
+      flowers: 'Flower arranging table', fireplace: 'Cast-iron fireplace' };
+    if (decor[action]) {
+      showDecorActions({ item: { name: decor[action] } });
+      return true;
+    }
+    const act = (label, name, details) => [label, () => view3d?.action(name, details)];
+    const dinner = () => view3d?.action('dinner', state.lastDinner?.recipe);
+    const wardrobe = () => { tab = 'Wardrobe'; render(); drawer.scrollIntoView({ block: 'nearest' }); };
+    const roomActivities = {
+      'Living room': [act('Watch a movie', 'tv'), act('Play PlayStation', 'play'), act('Cuddle', 'cuddle')],
+      Kitchen: [['Have dinner', dinner], act('Drink coffee', 'coffee')],
+      Bedroom: [act('Go to sleep together', 'sleepTogether')],
+      Balcony: [act('Sit together on the balcony', 'viewTogether')]
+    };
+    const character = { sofia: 'Sofia', ismail: 'Ismail' }[action];
+    if (character) {
+      const together = [...(roomActivities[state.room] ?? []), act('Dance', 'dance')];
+      const groups = character === context.name()
+        ? [['Personal', [act('Wave', 'wave'), act('Stop activity', 'stand'), ['Open wardrobe', wardrobe]]],
+           ['Nearby activities', together]]
+        : [['Romantic', [act('Hug', 'hug'), act('Kiss on the lips', 'kiss'), act('Kiss on the cheek', 'cheek'),
+           act('Kiss on the forehead', 'forehead'), act('Hold hands', 'hold'), act('Slow dance', 'slow'),
+           act('Compliment', 'compliment'), act('Blow a kiss', 'blow')]],
+           ['Friendly', [act('Talk', 'talk'), act('Tell a joke', 'laugh'), act('Wave', 'wave'), act('Laugh together', 'laugh')]],
+           ['Activities together', together],
+           ['Queue an interaction', [act('Queue a hug', 'queue', 'hug'), act('Queue a kiss', 'queue', 'kiss'),
+             act('Queue a conversation', 'queue', 'talk')]], [null, [act('Stop activity', 'stand')]]];
+      showMenu(character, groups, point);
+      return true;
+    }
+    const cook = (label, recipe) => act(label, 'cook', recipe);
+    const eat = (label, recipe) => act(label, 'dinner', recipe);
+    const contexts = {
+      ottoman: ['Ottoman', [act('Sit on the ottoman', 'ottoman')]],
+      accentChair: ['Accent chair', [act('Sit in the accent chair', 'accentChair')]],
+      sit: ['Sofa', roomActivities['Living room']],
+      tv: ['Television', [act('Watch a movie', 'tv')]],
+      play: ['PlayStation', [act('Play together', 'play'), ['Open the arcade', context.openArcade]]],
+      cook: ['Stove', [cook('Cook breakfast', 'breakfast'), cook('Cook lunch', 'lunch'), cook('Cook dinner', 'dinner'),
+        ['Open recipe challenges', cookDinner]]],
+      fridge: ['Refrigerator', [cook('Prepare breakfast', 'breakfast'), cook('Prepare lunch', 'lunch'),
+        cook('Prepare dinner', 'dinner')]],
+      kitchenSink: ['Kitchen sink', [act('Wash hands', 'wash')]],
+      coffee: ['Coffee machine', [act('Make coffee', 'coffee')]],
+      sleep: ['Bed', [act('Take a nap', 'sleep'), act('Sleep together', 'sleepTogether'), act('Wake up', 'stand')]],
+      eat: ['Dining table', [act('Sit down', 'diningSit'), eat('Have breakfast together', 'breakfast'),
+        eat('Have lunch together', 'lunch'), ['Have dinner together', dinner],
+        act('Drink coffee', 'coffee'), act('Clear the table', 'clearTable')]],
+      unwind: ['Bath and bench', [act('Sit and unwind', 'unwind')]],
+      bathSink: ['Bathroom sink', [act('Wash hands', 'wash')]],
+      bathMirror: ['Mirror', [['Open wardrobe', wardrobe]]],
+      view: ['Balcony seating', [act('Sit together', 'viewTogether'), act('Admire the view', 'view'), act('Talk together', 'talk')]],
+      cat: ['Persian cat', [act('Pet our cat', 'cat')]]
+    };
+    const menu = contexts[action];
+    if (!menu) return false;
+    showMenu(menu[0], [[null, menu[1].filter(([, callback]) => callback)]], point);
+    return true;
   }
 
   const radio = roomRadio();
@@ -290,7 +351,10 @@ export function mountWorld(root, context) {
         button(interactions, label, () => view3d?.action(action));
       button(interactions, 'Stop activity', () => view3d?.action('stand'));
       if (state.room === 'Bedroom') button(interactions, 'Sleep', () => view3d?.action('sleep'));
-      if (state.room === 'Kitchen') button(interactions, 'Cook dinner', cookDinner);
+      if (state.room === 'Kitchen') {
+        button(interactions, 'Cook dinner', cookDinner);
+        button(interactions, 'Dining table', () => view3d?.context('eat'));
+      }
       if (context.openPenalties && (state.room === 'Beach' ||
           scene.props.some(({ item }) => item.name === 'PlayStation setup'))) {
         button(interactions, 'Penalty Showdown', context.openPenalties);
@@ -377,6 +441,7 @@ export function mountWorld(root, context) {
     tools.replaceChildren();
     button(tools, 'Switch to 3D', toggle3d).dataset.rendererSwitch = '';
     updateSwitch();
+    if (view3d && !supports3DRoom(state.room)) returnTo2D();
     view3d?.refresh(state);
     for (const name of ["Wardrobe", "Furniture", "Cat"])
       button(
@@ -480,7 +545,7 @@ export function mountWorld(root, context) {
             : owned
               ? clothes
                 ? "Wear"
-                : "Place"
+                : state.furniture.some(prop => prop.name === item.name && prop.room === state.room) ? "Move or edit" : "Place"
               : item.price + " coins",
           () => {
             if (clothes && item.name === "Swimwear") return;
@@ -490,7 +555,6 @@ export function mountWorld(root, context) {
                 save.outfits[context.name()] = item.name;
               }, item.label + " equipped.");
             else {
-              if (view3d && !canRotatePlacedFurniture(item.name)) void toggle3d();
               scene?.stopActivity(false);
               selected = item.name;
               render();
@@ -671,7 +735,7 @@ export function mountWorld(root, context) {
       });
     });
   }
-  function floor(x, y) {
+  function floor(x, y, in3d = Boolean(view3d)) {
     if (!state) return;
     if (!selected) {
       if (
@@ -720,7 +784,7 @@ export function mountWorld(root, context) {
       if (y >= 336) scene.walk(x, y);
       return;
     }
-    if (y < 336) return status("Tap the floor below the furniture preview.");
+    if (!in3d && y < 336) return status("Tap the floor below the furniture preview.");
     const name = selected;
     change(
       (save) => {
@@ -732,7 +796,7 @@ export function mountWorld(root, context) {
           name,
           room: save.room,
           x: Math.max(90, Math.min(810, x)),
-          y: Math.min(510, y),
+          y: in3d ? Math.max(354, Math.min(501, y)) : Math.min(510, y),
         });
       },
       () => {
@@ -1518,7 +1582,7 @@ export function mountWorld(root, context) {
       key = "";
     }
     if (key && key === accountKey && game) {
-      game?.loop.wake();
+      if (!view3d) game?.loop.wake();
       game?.scale.refresh();
       try {
         const latest = await transact();
@@ -1568,6 +1632,12 @@ export function mountWorld(root, context) {
   }
   return {
     open,
+    async open3D() {
+      await open();
+      if (!visible || !state) return;
+      shell.scrollIntoView({ block: 'start' });
+      if (!view3d) await toggle3d();
+    },
     close: () => {
       visible = false;
       view3d?.dispose();view3d=null;

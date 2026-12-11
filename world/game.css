@@ -587,3 +587,15 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+
+.world-entry {
+  display: block;
+  width: fit-content;
+  margin: 0 0 14px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  color: #2b1d2f;
+  background: #f4a2c6;
+  font-weight: 750;
+  text-decoration: none;
+}

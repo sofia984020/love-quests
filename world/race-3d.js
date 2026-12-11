@@ -14,6 +14,23 @@ export async function createRaceScene(canvas){
  for(const x of [-.91,.91])for(const z of [-1.24,1.24]){const tire=B.MeshBuilder.CreateCylinder('tire',{diameter:.73,height:.31,tessellation:20},scene);tire.rotation.z=Math.PI/2;tire.position.set(x,.37,z);tire.material=dark;tire.parent=root;const rim=B.MeshBuilder.CreateCylinder('rim',{diameter:.46,height:.33,tessellation:12},scene);rim.rotation.z=Math.PI/2;rim.position.copyFrom(tire.position);rim.material=silver;rim.parent=root;}
  box('underglow',1.6,.04,2.9,0,.19,0,color==='#ff42a9'?pink:blue,root);return root;}
  const player=car('player','#ff42a9'),others=[car('rival1','#42cfff'),car('rival2','#ffbd45'),car('rival3','#b08cff')];
+ // Car Concept: Eric Chadwick / Darmstadt Graphics Group GmbH, CC BY 4.0.
+ const cars=[player,...others];
+ try{
+ if(!B.SceneLoader.IsPluginForExtensionAvailable('.glb'))await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js';script.onload=resolve;script.onerror=reject;document.head.append(script)});
+ const asset=await B.SceneLoader.LoadAssetContainerAsync('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/','CarConcept.glb',scene);
+ const colors=['#f83b9c','#29bdf1','#ffb642','#a987ff'];
+ for(let i=0;i<cars.length;i++){
+ const host=cars[i],fallback=host.getChildMeshes(),model=new B.TransformNode('concept car '+i,scene);
+ const instance=asset.instantiateModelsToScene(n=>'race '+i+' '+n,true,{doNotInstantiate:true});
+ for(const node of instance.rootNodes)node.parent=model;
+ const bounds=model.getHierarchyBoundingVectors(true),size=bounds.max.subtract(bounds.min),center=bounds.min.add(bounds.max).scale(.5),scale=4.4/Math.max(size.x,size.z);
+ model.scaling.setAll(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ const pivot=new B.TransformNode('car orientation '+i,scene);model.parent=pivot;pivot.parent=host;if(size.x>size.z)pivot.rotation.y=Math.PI/2;
+ for(const mesh of model.getChildMeshes()){const m=mesh.material;if(m&&/paint 1|paint 2/i.test(m.name)&&m.albedoColor){m.albedoColor=B.Color3.FromHexString(colors[i]);m.metallic=.65;m.roughness=.23;}}
+ fallback.forEach(m=>m.setEnabled(false));
+ }
+ }catch(error){console.warn('Professional car asset unavailable; using fallback',error);}
  const road=box('road',12,.12,220,0,-.08,90,asphalt);const strips=[],scenery=[];const buildingMats=['#25203c','#34304e','#1c2941'].map((c,i)=>mat('tower'+i,c));
  for(let i=0;i<35;i++){const z=i*6;for(const x of [-2,2])strips.push({mesh:box('lane',.10,.015,2.8,x,.01,z,stripe),z});for(const x of [-6,6])strips.push({mesh:box('edge',.12,.04,5.8,x,.03,z,x<0?pink:blue),z});}
  for(let i=0;i<18;i++){const z=i*12;const group=new B.TransformNode('street block',scene);group.position.z=z;for(const side of [-1,1]){const x=side*(10+(i%3)*2),h=6+(i*7%17);box('tower',5,h,8,x,h/2,0,buildingMats[i%3],group);for(let j=1;j<h;j+=2)for(let k=-2;k<=2;k+=2)box('window',.65,.65,.03,x+k,j,-4.02,(i+j)%2?pink:blue,group);box('lamp post',.10,4,.10,side*7,2,0,silver,group);box('lamp',.8,.12,.35,side*6.7,4,0,blue,group);}scenery.push({mesh:group,z});}

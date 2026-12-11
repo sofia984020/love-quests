@@ -3,49 +3,49 @@ const games = [
     "Kiss Attack",
     "Reflex",
     "Catch the moving target in 20 seconds.",
-    "kiss-attack.webp",
+    "world/assets/arcade/kiss-attack-couple.webp",
   ],
   [
     "Tic-Tac-Love",
     "Two players",
     "Take turns on the same phone.",
-    "tic-tac-love.webp",
+    "world/assets/arcade/tic-tac-love-couple.webp",
   ],
   [
     "Know Your Partner",
     "Two players",
     "Guess what your partner would choose.",
-    "couple.webp",
+    "world/assets/arcade/know-your-partner-couple.webp",
   ],
   [
     "Love Racing",
     "Racing",
     "Race rival cars or challenge your partner in a timed coastal sprint.",
-    "race-cover.svg",
+    "world/assets/arcade/love-racing-couple.webp",
   ],
   [
     "Love Rush",
     "Runner",
     "Switch lanes, jump and collect hearts.",
-    "love-rush.webp",
+    "world/assets/arcade/love-rush-couple.webp",
   ],
   [
     "Who’s More Likely To?",
     "Two players",
     "Find out how often you agree.",
-    "wedding.webp",
+    "world/assets/arcade/more-likely-couple.webp",
   ],
   [
     "Penalty Showdown",
     "Sports",
     "Beat the keeper in five shots.",
-    "penalty-showdown.webp",
+    "world/assets/arcade/penalty-showdown-couple.webp",
   ],
   [
     "The Doll vs The Don",
     "Fighting",
     "Win a sparring match against the computer.",
-    "fight-concept.webp",
+    "world/assets/arcade/doll-vs-don-couple.webp",
   ],
 ];
 
@@ -102,50 +102,12 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
     stop();
     dialog.replaceChildren();
   });
-  const scenery={
-    "Kiss Attack":['#77bce5','#ffe3ad','#416d52','park'],
-    "Tic-Tac-Love":['#91c9e8','#f8e2b5','#9c785a','cafe'],
-    "Know Your Partner":['#5d87bb','#ffd4a5','#36445f','roof'],
-    "Love Rush":['#63c8e8','#d9f5e5','#258b79','track'],
-    "Who’s More Likely To?":['#d5c5ac','#fff1d6','#746052','room'],
-    "Penalty Showdown":['#68b5e7','#d9f0ff','#39834d','stadium'],
-    "The Doll vs The Don":['#172d50','#625c85','#282b40','arena']
-  };
-  function backdrop(game){
-    const [sky,horizon,ground,type]=scenery[game];let detail='';
-    if(type==='stadium'||type==='arena'){detail='<path d="M0 130Q400 235 800 130V300H0Z" fill="#26364c"/><path d="M0 155Q400 250 800 155M0 180Q400 275 800 180" fill="none" stroke="#b9c7d4" stroke-width="12" stroke-dasharray="9 5"/><path d="M260 280V210H540V280M260 210L540 280M540 210L260 280" fill="none" stroke="white" stroke-width="3" opacity=".7"/>';}
-    else if(type==='room'){detail='<rect x="60" y="40" width="250" height="190" rx="8" fill="#b8d5e1" stroke="#fff0d7" stroke-width="12"/><path d="M185 40V230M60 135H310" stroke="#fff0d7" stroke-width="8"/><rect x="420" y="190" width="320" height="110" rx="25" fill="#a88c73"/><rect x="450" y="165" width="120" height="75" rx="14" fill="#c4a98b"/>';}
-    else if(type==='roof'){detail=Array.from({length:12},(_,i)=>'<rect x="'+(i*70)+'" y="'+(120+(i*37)%100)+'" width="58" height="160" fill="#536b85"/>').join('')+'<path d="M0 265H800" stroke="#e4c8a9" stroke-width="12"/>';}
-    else {detail=[65,180,640,745].map((x,i)=>'<path d="M'+x+' 280l8-150 8 150" fill="#695749"/><ellipse cx="'+(x+8)+'" cy="125" rx="'+(type==='track'?50:64)+'" ry="45" fill="'+(i%2?'#4a8866':'#36775b')+'"/>').join('');if(type==='cafe')detail+='<path d="M80 185l85-55 85 55zM550 185l85-55 85 55z" fill="#e9c5a0"/><path d="M165 185v100M635 185v100" stroke="#765d4b" stroke-width="5"/>';if(type==='track')detail+='<path d="M330 250H470L760 450H40Z" fill="#a97b70"/><path d="M400 250V450" stroke="#fff" stroke-width="4" stroke-dasharray="12 8"/>';}
-    const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="'+sky+'"/><stop offset="1" stop-color="'+horizon+'"/></linearGradient></defs><rect width="800" height="450" fill="url(#g)"/><circle cx="650" cy="85" r="45" fill="#fff4d4" opacity=".7"/><path d="M0 270H800V450H0Z" fill="'+ground+'"/>'+detail+'</svg>';return 'data:image/svg+xml,'+encodeURIComponent(svg);
-  }
-  const coverCache=new Map();
-  function themedCover(node,game,art){
-    if(!scenery[game])return;
-    const url=new URL(art,document.baseURI).href;
-    if(!coverCache.has(game))coverCache.set(game,new Promise(resolve=>{
-      const img=new Image();img.onload=()=>{try{
-        const c=document.createElement('canvas');const scale=Math.min(1,900/img.width);c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);const im=ctx.getImageData(0,0,c.width,c.height),d=im.data,w=c.width,h=c.height,seen=new Uint8Array(w*h),queue=new Int32Array(w*h);let head=0,tail=0;
-        function add(i){if(seen[i])return;seen[i]=1;const k=i*4,r=d[k],g=d[k+1],b=d[k+2];if(d[k+3]<20||(r>125&&r-g>15&&b-g>5&&r>b*.9&&g>55)){queue[tail++]=i;}}
-        for(let x=0;x<w;x++){add(x);add((h-1)*w+x);}for(let y=0;y<h;y++){add(y*w);add(y*w+w-1);}
-        while(head<tail){const i=queue[head++];d[i*4+3]=0;const x=i%w;if(x>0)add(i-1);if(x<w-1)add(i+1);if(i>=w)add(i-w);if(i<w*(h-1))add(i+w);}
-        if(tail<w*h*.025||tail>w*h*.7){resolve(null);return;}ctx.putImageData(im,0,0);resolve(c.toDataURL('image/png'));
-      }catch{resolve(null);}};img.onerror=()=>resolve(null);img.src=url;
-    }));
-    coverCache.get(game).then(fg=>{if(fg){node.style.setProperty('--arcade-art','url("'+fg+'"), url("'+backdrop(game)+'")');}});
-  }
-  function racingCover(node){
-    const layer=element("span","",node);layer.setAttribute("aria-hidden","true");layer.style.cssText="position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;background:linear-gradient(0deg,#160c24 0%,transparent 38%)";
-    for(const [who,left] of [["sofia","24%"],["ismail","52%"]]){const img=element("img","",layer);img.alt="";img.src=artURL(who+"-0-0.webp")||artURL(who+".webp")||"";img.style.cssText="position:absolute;left:"+left+";bottom:12%;width:29%;height:82%;object-fit:contain;object-position:bottom;filter:drop-shadow(3px 5px 4px #160c24aa)";}
-    node.style.position="relative";node.style.isolation="isolate";
-  }
   for (const [game, genre, description, art] of games) {
     const card = button(menu, "", () => open(game, genre, description, art));
     card.style.setProperty(
       "--arcade-art",
       `url("${new URL(art, document.baseURI).href}")`,
     );
-    if(game==="Love Racing")racingCover(card);else themedCover(card,game,art);
     for(const label of [element("small", genre, card),element("strong", game, card)]){label.style.position="relative";label.style.zIndex="1";}
   }
   return {
@@ -176,7 +138,6 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
       arena.replaceChildren();
       const cover = element("div", "", arena);
       cover.className = "arcade-cover";
-      if(game==="Love Racing")racingCover(cover);else themedCover(dialog,game,art);
       for(const label of [element("small", genre, cover),element("p", description, cover),button(cover, "Start game", play)]){label.style.position="relative";label.style.zIndex="1";}cover.querySelector("button").focus();
     }
 
@@ -236,7 +197,7 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
 
       if (game === "Love Racing") {
         grid.className = "arcade-action";
-        stop = mountRace(grid, info, finish, name, db, artURL);
+        stop = mountRace(grid, info, finish, name, db, art);
       } else if (
         ["Love Rush", "Penalty Showdown", "The Doll vs The Don"].includes(game)
       ) {
@@ -405,9 +366,9 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
   }
 }
 
-function mountRace(root, info, finish, name, db, artURL) {
+function mountRace(root, info, finish, name, db, art) {
   let renderer=null, trackSlope=()=>0, generation=0;let raf=0, stopped=false, running=false, mode='npc', round=0, times=[];
-  const choose=element('div','',root);choose.style.cssText='display:grid;gap:12px;padding:16px;background:linear-gradient(145deg,#263e60,#121b2b);border-radius:18px;color:white';const hero=element('div','',choose);hero.style.cssText='position:relative;overflow:hidden;aspect-ratio:16/10;border-radius:14px;background:linear-gradient(0deg,#10182755,transparent),url(race-cover.svg?v=10) center/cover';for(const [who,left] of [['sofia','18%'],['ismail','48%']]){const img=element('img','',hero);img.alt=who;img.src=artURL(who+'-0-0.webp')||artURL(who+'.webp')||'';img.style.cssText='position:absolute;bottom:0;left:'+left+';width:34%;height:95%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 5px 7px #1118)';}element('h2','Atlantic Coast Grand Prix',choose);element('p','1.8 KM · SUNSET CIRCUIT · 3 RIVALS',choose);
+  const choose=element('div','',root);choose.style.cssText='display:grid;gap:12px;padding:16px;background:linear-gradient(145deg,#263e60,#121b2b);border-radius:18px;color:white';const hero=element('div','',choose);hero.style.cssText='position:relative;overflow:hidden;aspect-ratio:16/10;border-radius:14px;background:linear-gradient(0deg,#10182755,transparent),url("'+new URL(art,document.baseURI).href+'") center/cover';element('h2','Atlantic Coast Grand Prix',choose);element('p','1.8 KM · SUNSET CIRCUIT · 3 RIVALS',choose);
   button(choose,'Start · Solo race',()=>start('npc'));
   button(choose,'Multiplayer · Race together',join);button(choose,'Sofia vs Ismail · time trial',()=>start('duel'));
   info.textContent='Choose your race';

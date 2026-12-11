@@ -8,7 +8,7 @@ const ROOM_KEYS = {
   Bathroom: 'bathroom', Balcony: 'balcony', 'Hotel balcony': 'balcony', 'Gothic lounge': 'gothic', 'Garden & pool': 'garden'
 };
 const ACTION_MAP = {
-  hug: 'hug', dance: 'dance', slow: 'slow', kiss: 'kiss', cheek: 'cheek', talk: 'talk', laugh: 'laugh', compliment: 'compliment', blow: 'blow', dinner: 'dinner', diningSit: 'diningSit', clearTable: 'clearTable', queue: 'queue', wash: 'wash', sleepTogether: 'sleepTogether', viewTogether: 'viewTogether', unwind: 'unwind', view: 'view', forehead: 'forehead',
+  hug: 'hug', dance: 'dance', slow: 'slow', kiss: 'kiss', cheek: 'cheek', talk: 'talk', laugh: 'laugh', compliment: 'compliment', blow: 'blow', dinner: 'dinner', cookTogether: 'cookTogether', diningSit: 'diningSit', clearTable: 'clearTable', queue: 'queue', wash: 'wash', sleepTogether: 'sleepTogether', viewTogether: 'viewTogether', unwind: 'unwind', view: 'view', forehead: 'forehead',
   holdHands: 'hold', hold: 'hold', cuddle: 'cuddle', wave: 'wave', run: 'run', idle: 'stand', stand: 'stand',
   ottoman: 'ottoman', accentChair: 'accentChair', sleep: 'sleep', dine: 'eat', eat: 'eat', cook: 'cook', coffee: 'coffee', sit: 'sit', tv: 'tv', play: 'play', cat: 'cat'
 };

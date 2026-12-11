@@ -1,3 +1,4 @@
+import { mountCameraDrag } from './camera-drag.js';
 import { housePlan, roomPath, passageCandidates } from './house-plan.js';
 import { mountCameraControls } from './camera-controls.js';
 import { createPlacedFurniture } from './placed-furniture.js?v=showpieces1';
@@ -43,6 +44,7 @@ async function start(host = {}) {
   const V = (x, y, z) => new B.Vector3(x, y, z);
   const overview = { alpha: -.72, beta: 1.08, radius: 30, target: V(2.5, .4, -2.6) };
   const camera = new B.ArcRotateCamera('camera', overview.alpha, overview.beta, overview.radius, overview.target.clone(), scene);
+  camera.inputs.removeByType('ArcRotateCameraPointersInput');
   camera.attachControl(canvas, true);
   camera.lowerRadiusLimit = 2.5;
   camera.pinchPrecision = 65;
@@ -292,6 +294,7 @@ async function start(host = {}) {
   let media = 'off';
   let activityId = 0;
   let cameraMove = null;
+  const cameraDrag = mountCameraDrag(canvas, camera, B, () => { cameraMove = null; });
   let dance = null;
   const activityQueue = [];
   const utensils = ['Sofia', 'Ismail'].map(name => {
@@ -502,7 +505,7 @@ async function start(host = {}) {
     say(`${room.label}. Tap the floor or select a furniture action.`);
   }
 
-  function useStation(action, choice) {
+  function useStation(action, choice, finish) {
     const station = room.stations[action];
     if (!station) return;
     if (station.check && !station.check()) {
@@ -521,7 +524,7 @@ async function start(host = {}) {
     if (!walkTo(actor, { x, z }, () => {
       if (activity !== activityId) return;
       actor.station = { definition: station, approach: station.approach, elapsed: 0,
-        done: false, recipe, start: [x, z] };
+        done: false, recipe, finish, activity, start: [x, z] };
       actor.root.rotation.y = station.yaw;
       actor.state = station.clip;
       say(`${station.label} · ${actor.name}`);
@@ -597,6 +600,8 @@ async function start(host = {}) {
     activityQueue.length = 0;
     if (action === 'sleepTogether' || action === 'viewTogether') {
       useSharedFurniture(action === 'sleepTogether' ? 'sleep' : 'view');
+    } else if (action === 'cookTogether') {
+      useStation('cook', details, () => useDining('dinner'));
     } else if (action === 'dinner' || action === 'diningSit') {
       useDining(action, details);
     } else if (action === 'clearTable') {
@@ -700,7 +705,7 @@ async function start(host = {}) {
   }
 
   scene.onPointerObservable.add(({ type, pickInfo, event }) => {
-    if (!actors.length || type !== B.PointerEventTypes.POINTERTAP) return;
+    if (!actors.length || type !== B.PointerEventTypes.POINTERTAP || cameraDrag.didDrag() || event?.button === 2) return;
     const rect = canvas.getBoundingClientRect();
     const x = Number.isFinite(event?.clientX) ? event.clientX - rect.left : scene.pointerX;
     const y = Number.isFinite(event?.clientY) ? event.clientY - rect.top : scene.pointerY;
@@ -800,6 +805,9 @@ async function start(host = {}) {
           if (actor.state === 'eat') actor.state = 'sit';
           else stand(actor);
           if (message) say(message);
+          if (station.finish) queueMicrotask(() => {
+            if (!disposed && station.activity === activityId) station.finish();
+          });
         }
       }
       if (actor.seating) {
@@ -1015,7 +1023,7 @@ async function start(host = {}) {
       say(`Controlling ${actors[active].name} in this local preview.`);
     });
   });
-  say('Tap the floor to move. Select furniture to interact.');
+  say('Drag to move the view. Tap the floor to walk or furniture to interact.');
   async function loadPrivateCat() {
     let asset;
     try {
@@ -1144,6 +1152,7 @@ async function start(host = {}) {
     roomKey: () => Object.keys(rooms).find(k => rooms[k] === room),
     dispose() {
       disposed = true;
+      cameraDrag.dispose();
       placedFurniture.dispose();
       clearTimeout(chairTimer);
       resizeObserver?.disconnect();

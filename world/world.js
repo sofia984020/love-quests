@@ -238,6 +238,7 @@ export function mountWorld(root, context) {
       tv: ['Television', [act('Watch a movie', 'tv')]],
       play: ['PlayStation', [act('Play together', 'play'), ['Open the arcade', context.openArcade]]],
       cook: ['Stove', [cook('Cook breakfast', 'breakfast'), cook('Cook lunch', 'lunch'), cook('Cook dinner', 'dinner'),
+        act('Cook and eat dinner together', 'cookTogether', 'dinner'),
         ['Open recipe challenges', cookDinner]]],
       fridge: ['Refrigerator', [cook('Prepare breakfast', 'breakfast'), cook('Prepare lunch', 'lunch'),
         cook('Prepare dinner', 'dinner')]],

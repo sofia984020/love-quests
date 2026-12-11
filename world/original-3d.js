@@ -1,5 +1,5 @@
 import { createInteractionMenu } from '../v2/interaction-menu.js?v=home-edit2';
-import { mountCameraControls } from '../v2/camera-controls.js?v=open-house1';
+import { mountCameraControls } from '../v2/camera-controls.js?v=drag-dinner1';
 // Our Little World 3D renderer.
 // Mounts the full Babylon.js home (v2: skeletal Sofia/Ismail, interiors, lighting, cat)
 // inside the original game's stage and keeps it in sync with the world's room tabs and activities.
@@ -71,7 +71,7 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext,
   const menu = createInteractionMenu(host, canvas);
   let handle;
   try {
-    const { mountHome } = await import('../v2/room.js?v=open-house1');
+    const { mountHome } = await import('../v2/room.js?v=drag-dinner1');
     handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onRoomWalk, onContext(action, point) {
       menu.close();
       return onContext(action, point, menu.show);

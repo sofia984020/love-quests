@@ -1,4 +1,5 @@
-import { createPlacedFurniture } from './placed-furniture.js';
+import { mountCameraControls } from './camera-controls.js';
+import { createPlacedFurniture } from './placed-furniture.js?v=camera6';
 import { roundedFurniture, finishSurfaces, addOceanView, addReferenceInterior } from './interior-art.js?v=switch2';
 import { initLighting } from './lighting.js';
 import { loadActor } from './rig.js?v=couple4';
@@ -274,7 +275,7 @@ async function start(host = {}) {
   cat.root.position.set(3.05, 0, .62);
   cat.root.rotation.y = -1.28;
   let room = living;
-  const purchasedFurniture = createPlacedFurniture(B, scene, shadows, () => room);
+  const purchasedFurniture = createPlacedFurniture(B, scene, shadows, () => room, rooms);
   const actors = [];
   let active = 0;
   let running = false;
@@ -812,7 +813,7 @@ async function start(host = {}) {
     }catch(error){asset?.dispose();console.warn('Balcony furniture fallback retained',error);}
   }
   // Retain the original-style balcony furniture.
-  return {
+  const handle = {
     scene, camera, engine, actors,
     changeRoom, selectAction, useStation,
     setWorldState(save) { purchasedFurniture.refresh(save); },
@@ -835,6 +836,8 @@ async function start(host = {}) {
       engine.dispose();
     }
   };
+  if (!host.onFloor && root === document) mountCameraControls(document.body, handle, { standalone: true });
+  return handle;
 }
 
 export async function mountHome(options) {

@@ -1,6 +1,24 @@
 import { furnishLivingRoom } from './furniture.js';
+import { createCatalogDecor } from './catalog-decor.js';
 
 const details = {
+  'Velvet sofa': { file: 'sofa_02', size: [3.24,.79,1.13], heading: Math.PI, tint: [.68,.43,.60] },
+  'Beach parasol': { size: [2.1,2.25,2.1] },
+  'Gold lamp': { size: [1,2,.52] },
+  'Marble table': { size: [1.72,.55,.77] },
+  'Burgundy bed': { size: [2.95,1.48,2.85] },
+  'Monstera': { file: 'potted_plant_04', size: [.57,.88,.57] },
+  'Wicker lounge': { size: [2.48,.91,.99] },
+  'PlayStation setup': { size: [2.9,1.82,.55] },
+  'Record player': { size: [.78,1.3,.58], action: 'music' },
+  'Marble dining table': { size: [1.8,1.03,1.8] },
+  'Coffee machine': { size: [.69,1.22,.66] },
+  'Luxury vanity': { size: [2.37,2.06,1.2] },
+  'Balcony swing': { size: [1.8,1.88,.9] },
+  'Persian cat bed': { size: [.74,.2,.59] },
+  'Mint tea trolley': { size: [.84,1.06,.55], action: 'teaTrolley' },
+  'Flower arranging table': { size: [.84,1.28,.55], action: 'flowers' },
+  'Cast-iron fireplace': { size: [.94,1.05,.59], action: 'fireplace' },
   'Cream ottoman': { file: 'Ottoman_01', size: [.70, .46, .65], tint: [1, .87, .73], action: 'ottoman' },
   'Velvet accent chair': { file: 'modern_arm_chair_01', size: [.78, .94, .79],
     tint: [.75, .38, .49], heading: Math.PI, action: 'accentChair' },
@@ -12,7 +30,10 @@ export function canRotatePlacedFurniture(name) {
   return Object.hasOwn(details, name);
 }
 
-export function createPlacedFurniture(B, scene, shadows, currentRoom) {
+export function createPlacedFurniture(B, scene, shadows, currentRoom, rooms, shouldInstantiate = () => true) {
+  const sources = { 'Burgundy bed': rooms.bedroom, 'Wicker lounge': rooms.balcony,
+    'Marble dining table': rooms.kitchen, 'Coffee machine': rooms.kitchen, 'Luxury vanity': rooms.bathroom };
+  const build = createCatalogDecor(B, scene, name => (sources[name] ?? rooms.living).meshes);
   const entries = new Map();
   let save;
   let disposed = false;
@@ -21,7 +42,7 @@ export function createPlacedFurniture(B, scene, shadows, currentRoom) {
     if (!save || disposed) return;
     const room = currentRoom();
     const wanted = new Map((save.furniture ?? [])
-      .filter(item => item.room === room.label && canRotatePlacedFurniture(item.name))
+      .filter(item => item.room === room.label && canRotatePlacedFurniture(item.name) && shouldInstantiate(item.name))
       .map(item => [item.name, item]));
     for (const [name, entry] of entries) {
       if (entry.footprint) {
@@ -50,6 +71,19 @@ export function createPlacedFurniture(B, scene, shadows, currentRoom) {
       const entry = {};
       entries.set(name, entry);
       const spec = { ...details[name], center: [0, 0, 0] };
+      if (!spec.file) {
+        const anchor = new B.TransformNode('furniture placement ' + name, scene);
+        build(name, anchor);
+        for (const mesh of anchor.getChildMeshes()) {
+          mesh.receiveShadows = true;
+          mesh.isPickable = true;
+          mesh.metadata = spec.action ? { action: spec.action } : null;
+          shadows.addShadowCaster(mesh);
+        }
+        entry.model = anchor;
+        queueMicrotask(() => refresh());
+        continue;
+      }
       // Keep these nodes separate from the room's fixed prop list. The save controls visibility.
       void furnishLivingRoom(B, scene, shadows, { meshes: [] }, { [name]: spec }, 'purchased prop ')
         .then(([result]) => {

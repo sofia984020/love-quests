@@ -5,7 +5,7 @@ import { mountCameraControls } from '../v2/camera-controls.js?v=home-edit1';
 // inside the original game's stage and keeps it in sync with the world's room tabs and activities.
 const ROOM_KEYS = {
   'Living room': 'living', Kitchen: 'kitchen', Bedroom: 'bedroom',
-  Bathroom: 'bathroom', Balcony: 'balcony', 'Hotel balcony': 'balcony'
+  Bathroom: 'bathroom', Balcony: 'balcony', 'Hotel balcony': 'balcony', 'Gothic lounge': 'gothic'
 };
 const ACTION_MAP = {
   hug: 'hug', dance: 'dance', slow: 'slow', kiss: 'kiss', cheek: 'cheek', talk: 'talk', laugh: 'laugh', compliment: 'compliment', blow: 'blow', dinner: 'dinner', diningSit: 'diningSit', clearTable: 'clearTable', queue: 'queue', wash: 'wash', sleepTogether: 'sleepTogether', viewTogether: 'viewTogether', unwind: 'unwind', view: 'view', forehead: 'forehead',
@@ -31,7 +31,7 @@ const CONTROLS = `
 <div class="lq3d-hidden" hidden>
   <h1 id="room-title"></h1>
   <button data-room="living"></button><button data-room="kitchen"></button><button data-room="bedroom"></button>
-  <button data-room="bathroom"></button><button data-room="balcony"></button><button data-room="garden"></button>
+  <button data-room="bathroom"></button><button data-room="balcony"></button><button data-room="garden"></button><button data-room="gothic"></button>
   ${['cook', 'coffee', 'eat', 'sleep', 'unwind', 'view', 'sunbathe', 'grill'].map(n => `<button data-station="${n}"></button>`).join('')}
   <select id="recipe"><option value="breakfast"></option><option value="lunch"></option><option value="dinner"></option></select>
   ${['sit', 'tv', 'play', 'cuddle', 'hold', 'dance', 'slow', 'hug', 'forehead', 'stand', 'wave', 'cat', 'run'].map(n => `<button data-action="${n}"></button>`).join('')}
@@ -71,7 +71,7 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext,
   const menu = createInteractionMenu(host, canvas);
   let handle;
   try {
-    const { mountHome } = await import('../v2/room.js?v=pastel-victorian1');
+    const { mountHome } = await import('../v2/room.js?v=gothic1');
     handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onContext(action, point) {
       menu.close();
       return onContext(action, point, menu.show);

@@ -1,5 +1,5 @@
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=camera6';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=direct-edit2';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=rest-pose2';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";

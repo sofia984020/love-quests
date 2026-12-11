@@ -182,10 +182,10 @@ export function mountWorld(root, context) {
         const item = save.furniture.find(item => item.name === name && item.room === save.room);
         if (item) item.turns = ((item.turns || 0) + delta + 4) % 4;
       }, name + ' rotated.');
-      const use = {'Cream ottoman':'ottoman','Velvet accent chair':'accentChair','Vintage radio':'radio','Record player':'music','Mint tea trolley':'teaTrolley','Flower arranging table':'flowers','Cast-iron fireplace':'fireplace'}[name];
+      const use = {'Velvet sofa':'sit','Burgundy bed':'sleep','Marble dining table':'eat','Coffee machine':'coffee','Wicker lounge':'view','Balcony swing':'view','PlayStation setup':'play','Luxury vanity':'bathMirror','Cream ottoman':'ottoman','Velvet accent chair':'accentChair','Vintage radio':'radio','Record player':'music','Mint tea trolley':'teaTrolley','Flower arranging table':'flowers','Cast-iron fireplace':'fireplace'}[name];
       const choices = [];
       if (use) choices.push(['Use furniture', () => view3d?.context(use)]);
-      choices.push(['Move', () => { selected = name; status('Tap the floor to move ' + name + '.'); }],
+      choices.push(['Move', () => { selected = name; tab = 'Furniture'; render(); status('Tap the floor to move ' + name + '.'); }],
         ['Rotate left', () => rotate(-1)], ['Rotate right', () => rotate(1)],
         ['Put away', () => change(save => {
           save.furniture = save.furniture.filter(item => item.name !== name || item.room !== save.room);

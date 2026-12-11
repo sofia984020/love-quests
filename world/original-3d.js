@@ -1,5 +1,5 @@
 import { createInteractionMenu } from '../v2/interaction-menu.js';
-import { mountCameraControls } from '../v2/camera-controls.js';
+import { mountCameraControls } from '../v2/camera-controls.js?v=home-edit1';
 // Our Little World 3D renderer.
 // Mounts the full Babylon.js home (v2: skeletal Sofia/Ismail, interiors, lighting, cat)
 // inside the original game's stage and keeps it in sync with the world's room tabs and activities.
@@ -48,7 +48,7 @@ export function supports3DRoom(room) {
   return Object.hasOwn(ROOM_KEYS, room);
 }
 
-export async function mountOriginal3D(stage, context, state, onFloor, onContext) {
+export async function mountOriginal3D(stage, context, state, onFloor, onContext, onEdit) {
   if (!window.BABYLON) await loadScript('https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js');
   const B = window.BABYLON;
   if (!B.SceneLoader.IsPluginForExtensionAvailable('.glb')) {
@@ -62,7 +62,7 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext)
   host.innerHTML = CONTROLS + '<canvas style="width:100%;height:100%;display:block;touch-action:none"></canvas><p class="lq3d-status" role="status">Loading the 3D room…</p>';
   const style = document.createElement('style');
   style.textContent = '.lq3d-light{position:absolute;z-index:4;width:auto;max-width:45%;top:8px;right:8px;font:12px system-ui;color:#fff;background:#2b1d2fcc;border:1px solid #7d5a72;border-radius:8px;padding:4px 6px}' +
-    '.lq3d-status{position:absolute;left:8px;bottom:6px;right:8px;margin:0;font:12px system-ui;color:#f4d6e4;text-shadow:0 1px 3px #000;pointer-events:none}.lq3d-hidden{display:none}';
+    '.lq3d-status{position:absolute;left:8px;bottom:6px;right:8px;margin:0;font:12px system-ui;color:#f4d6e4;text-shadow:0 1px 3px #000;pointer-events:none}.lq3d-hidden{display:none}@media(max-width:540px){.lq3d-light{top:56px}}';
   host.append(style);
   stage.append(host);
   const canvas = host.querySelector('canvas');
@@ -71,7 +71,7 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext)
   const menu = createInteractionMenu(host, canvas);
   let handle;
   try {
-    const { mountHome } = await import('../v2/room.js?v=daily1');
+    const { mountHome } = await import('../v2/room.js?v=home-edit1');
     handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onContext(action, point) {
       menu.close();
       return onContext(action, point, menu.show);
@@ -89,7 +89,14 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext)
     handle.setWorldState(save);
   };
   syncRoom(state);
-  const removeCameraControls = mountCameraControls(host, handle);
+  const removeCameraControls = mountCameraControls(host, handle, {
+    onEdit() { menu.close(); onEdit(); },
+    onPartner(anchor) {
+      const bounds = anchor.getBoundingClientRect();
+      onContext(context.name() === 'Sofia' ? 'ismail' : 'sofia',
+        { clientX: bounds.left, clientY: bounds.bottom + 30 }, menu.show);
+    }
+  });
 
   return {
     refresh(save) { selectActor(); syncRoom(save); },

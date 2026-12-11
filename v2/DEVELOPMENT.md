@@ -91,3 +91,10 @@ For a local preview, place both originals in the Git-ignored `v2/assets/` and se
 - Added separate lip and cheek kiss clips and per-avatar surface landmarks for bounded contact correction. Facial contact and foot planting still require animation polish before production release.
 - The kitchen has clickable recipe entry points, two separate dining slots, visible place settings and hand utensils. Existing cooking challenges stay accessible from the stove. Added sink interactions and shared bed and balcony targets.
 - Pending verification and development include fully seated bed and balcony alignment, extended household activities, gift and cat-care interactions, wardrobe/vanity geometry, higher-detail furniture and outdoor environments. Real-time multiplayer remains the final phase.
+
+## 3D Home entry and furniture editing
+
+- Open 3D Home and old 3D bookmarks use the authenticated Our Little World editor. The in-room toolbar opens the furniture catalog and offers a partner-menu shortcut.
+- A placement ray resolves the room floor behind furniture and preserves the existing Love Coin and inventory transactions. Existing room selection and 2D outdoor locations remain supported.
+- The kitchen now renders shaped porcelain, separate ingredients, pasta strands, and garnishes for two. The shared meal camera frames the table, and the side wall cuts away from exterior camera angles.
+- Remaining work includes contact polish for couple poses, complete 3D outdoor scenes, and broader household activity and customization coverage.

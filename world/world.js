@@ -1,5 +1,5 @@
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=camera6';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=daily1';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=home-edit1';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -150,9 +150,14 @@ export function mountWorld(root, context) {
     try {
       const view = await mountOriginal3D(stage, context, state, (x, z) => {
         if (!selected) return false;
-        floor(450 - x * 83, 430 - z * 24);
+        floor(450 - x * 83, 430 - z * 24, true);
         return true;
-      }, show3DActions);
+      }, show3DActions, () => {
+        selected = undefined;
+        tab = 'Furniture';
+        render();
+        drawer.scrollIntoView({ block: 'nearest' });
+      });
       if (!visible || open.token !== token || !supports3DRoom(state?.room)) { view.dispose(); return; }
       view3d = view;
       previous.forEach(canvas => { canvas.style.display = 'none'; });
@@ -537,7 +542,7 @@ export function mountWorld(root, context) {
             : owned
               ? clothes
                 ? "Wear"
-                : "Place"
+                : state.furniture.some(prop => prop.name === item.name && prop.room === state.room) ? "Move or edit" : "Place"
               : item.price + " coins",
           () => {
             if (clothes && item.name === "Swimwear") return;
@@ -727,7 +732,7 @@ export function mountWorld(root, context) {
       });
     });
   }
-  function floor(x, y) {
+  function floor(x, y, in3d = Boolean(view3d)) {
     if (!state) return;
     if (!selected) {
       if (
@@ -776,7 +781,7 @@ export function mountWorld(root, context) {
       if (y >= 336) scene.walk(x, y);
       return;
     }
-    if (y < 336) return status("Tap the floor below the furniture preview.");
+    if (!in3d && y < 336) return status("Tap the floor below the furniture preview.");
     const name = selected;
     change(
       (save) => {
@@ -788,7 +793,7 @@ export function mountWorld(root, context) {
           name,
           room: save.room,
           x: Math.max(90, Math.min(810, x)),
-          y: Math.min(510, y),
+          y: in3d ? Math.max(354, Math.min(501, y)) : Math.min(510, y),
         });
       },
       () => {
@@ -1574,7 +1579,7 @@ export function mountWorld(root, context) {
       key = "";
     }
     if (key && key === accountKey && game) {
-      game?.loop.wake();
+      if (!view3d) game?.loop.wake();
       game?.scale.refresh();
       try {
         const latest = await transact();
@@ -1624,6 +1629,12 @@ export function mountWorld(root, context) {
   }
   return {
     open,
+    async open3D() {
+      await open();
+      if (!visible || !state) return;
+      shell.scrollIntoView({ block: 'start' });
+      if (!view3d) await toggle3d();
+    },
     close: () => {
       visible = false;
       view3d?.dispose();view3d=null;

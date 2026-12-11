@@ -8,7 +8,7 @@ import { loadActor } from './rig.js?v=daily1';
 import { route } from './navigation.js?v=controls5';
 import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=daily1';
+import { buildRooms } from './rooms.js?v=home-edit1';
 import { createTelevision } from './television.js';
 
 async function start(host = {}) {
@@ -104,6 +104,7 @@ async function start(host = {}) {
     return mesh;
   };
   const floor = box('floor', 9, .16, 7, 0, -.081, 0, oak);
+  floor.metadata = { isFloor: true };
   floor.isPickable = true;
   box('side wall', .13, 3, 7, -4.5, 1.5, 0, plaster);
   box('walnut wall panel', .045, 2.95, 2.7, -4.414, 1.49, 1.76, walnut);
@@ -542,6 +543,7 @@ async function start(host = {}) {
     approachSharedSpots(party, seats, eat ? 'Heading to the table together…' : 'Heading to the dining chair…', actor => {
       if (eat) {
         if (recipe) table.serve(recipe);
+        cameraMove = { alpha: -1.24, beta: 1.20, radius: 4.65, target: V(.85, .81, .05) };
         for (const person of party) person.state = 'eat';
         actor.station.done = false;
         actor.station.elapsed = 0;
@@ -630,7 +632,9 @@ async function start(host = {}) {
 
   scene.onPointerObservable.add(({ type, pickInfo, event }) => {
     if (!actors.length || type !== B.PointerEventTypes.POINTERTAP || !pickInfo?.hit) return;
-    if (pickInfo.pickedPoint && host.onFloor?.(pickInfo.pickedPoint.x, pickInfo.pickedPoint.z)) return;
+    const surface = pickInfo.pickedMesh.metadata?.isFloor ? pickInfo.pickedPoint
+      : scene.pick(scene.pointerX, scene.pointerY, mesh => mesh.isEnabled() && mesh.metadata?.isFloor)?.pickedPoint;
+    if (surface && host.onFloor?.(surface.x, surface.z)) return;
     const { action, character } = pickInfo.pickedMesh.metadata ?? {};
     if (character !== undefined && host.onContext) {
       host.onContext(character === 0 ? 'sofia' : 'ismail', event);
@@ -802,7 +806,7 @@ async function start(host = {}) {
     }
     if (cameraMove) {
       const delta = Math.min(1, seconds * 5);
-      camera.alpha += (cameraMove.alpha - camera.alpha) * delta;
+      camera.alpha += turnAngle(camera.alpha, cameraMove.alpha) * delta;
       camera.beta += (cameraMove.beta - camera.beta) * delta;
       camera.radius += (cameraMove.radius - camera.radius) * delta;
       camera.target = B.Vector3.Lerp(camera.target, cameraMove.target, delta);
@@ -810,6 +814,7 @@ async function start(host = {}) {
     }
     updateLighting(seconds);
     cat.update(seconds);
+    if (room.sideWall) room.sideWall.isVisible = camera.position.x > -4.35;
     television.update(seconds);
     scene.render();
   });

@@ -1,3 +1,4 @@
+import { createDiningSetting } from './dining-food.js';
 export function buildRooms({ scene, box, soft, material, furniture }) {
   const stone = material('travertine', '#cbb3a0');
   const walnut = material('room walnut', '#674334');
@@ -28,11 +29,12 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     const block = (minX, maxX, minZ, maxZ) => obstacles.push({ minX, maxX, minZ, maxZ });
     const ground = put(label + ' floor', 9, .16, 7, 0, -.081, 0, id === 'bedroom' ? nightWall : stone);
     ground.isPickable = true;
-    put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, id==='bedroom'?nightWall:stone);
+    ground.metadata = { isFloor: true };
+    const sideWall = put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, id==='bedroom'?nightWall:stone);
     create(put, block, stations);
     const meshes = scene.meshes.filter(mesh => !before.has(mesh));
     meshes.forEach(mesh => mesh.setEnabled(false));
-    rooms[id] = { label, obstacles, stations, meshes };
+    rooms[id] = { label, obstacles, stations, meshes, sideWall };
   }
 
   room('kitchen', 'Kitchen', (put, block, stations) => {
@@ -108,15 +110,14 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     stations.eat = { approach: [.35, 1.13], at: [.35, .5], yaw: Math.PI,
       clip: 'eat', height: .48, seconds: 5, label: 'Eating' };
     const settings = [.35, 1.35].map(x => {
-      const plate = put('ceramic serving plate', .28, .022, .26, x, .801, -.10, linen, 'eat');
-      const glass = put('dining glass', .068, .12, .069, x + .22, .859, -.19, water, 'eat');
-      const fork = put('dining utensil', .025, .012, .15, x - .185, .795, -.09, metal, 'eat');
-      const portions = {
-        breakfast: put('Strawberry toast', .17, .037, .13, x, .831, -.10, plum, 'eat'),
-        lunch: put('Garden salad', .15, .048, .15, x, .837, -.10, plant, 'eat'),
-        dinner: put('Tomato pasta', .17, .044, .16, x, .835, -.10, metal, 'eat')
-      };
-      return { props: [plate, glass, fork], portions };
+      const { plate, rim, portions } = createDiningSetting(B, scene, x, material);
+      const glass = B.MeshBuilder.CreateCylinder('dining glass',
+        { diameterTop: .075, diameterBottom: .054, height: .105, tessellation: 18 }, scene);
+      glass.position.set(x + .22, .841, -.21);
+      glass.material = water;
+      glass.isPickable = false;
+      const fork = put('dining utensil', .019, .009, .14, x - .185, .795, -.09, metal);
+      return { props: [plate, rim, glass, fork], portions };
     });
     const labels = { breakfast: 'Strawberry toast', lunch: 'Garden salad', dinner: 'Tomato pasta' };
     let served = null;

@@ -357,7 +357,7 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
 }
 
 function mountRace(root, info, finish, name, db) {
-  let renderer=null, generation=0;let raf=0, stopped=false, running=false, mode='npc', round=0, times=[];
+  let renderer=null, trackSlope=()=>0, generation=0;let raf=0, stopped=false, running=false, mode='npc', round=0, times=[];
   const choose=element('div','',root);choose.style.cssText='display:grid;gap:12px;padding:20px;background:linear-gradient(145deg,#30243f,#161d30);border-radius:18px;color:white';element('h2','Atlantic Coast Grand Prix',choose);element('p','1.8 KM · SUNSET CIRCUIT · 3 RIVALS',choose);
   button(choose,'Race NPC cars',()=>start('npc'));
   button(choose,'Race Together · Online',join);button(choose,'Sofia vs Ismail · time trial',()=>start('duel'));
@@ -393,21 +393,21 @@ function mountRace(root, info, finish, name, db) {
     cleanup();mode=selected;root.replaceChildren();
     const canvas=element('canvas','',root);canvas.width=480;canvas.height=640;root.style.cssText='position:fixed;inset:0;z-index:9999;display:block;background:#181022;color:#fff;overflow:hidden';
     canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;background:#182436;touch-action:none';
-    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=neo-miami-cinema3');const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){root.style.cssText='';info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
+    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=neo-miami-race4');trackSlope=module.trackSlope;const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){root.style.cssText='';info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
     const exit=button(root,'✕ Exit',()=>{cleanup();finish(0,'Race exited');});exit.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;z-index:2;background:#170e2880;color:white;border:1px solid #ffffff55;border-radius:20px;padding:8px 14px';const brand=element('div','LOVE RACING ♡',root);brand.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 18px);right:15px;color:#fff;font-weight:900;letter-spacing:2px;text-shadow:0 0 12px #ff269e';const hud=element('div','',root);hud.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 58px);left:12px;right:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none';const meters=['SPEED','TIME','DISTANCE','NITRO'].map(label=>{const tile=element('div','',hud);tile.style.cssText='background:#170e2870;border:1px solid #ffffff35;border-radius:14px;padding:7px 2px;backdrop-filter:blur(8px)';const small=element('small',label,tile);small.style.cssText='display:block;color:#c2bfd1;font-size:10px;letter-spacing:1px';const val=element('strong','0',tile);val.style.cssText='font-size:15px;color:white';return val;});
-    const controls=element('div','',root);controls.style.cssText='position:absolute;bottom:calc(env(safe-area-inset-bottom) + 20px);left:12px;right:12px;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;touch-action:none';
+    const progress=element('div','',root);progress.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 120px);left:12px;right:12px;height:7px;background:#ffffff35;border-radius:8px;overflow:hidden';const fill=element('div','',progress);fill.style.cssText='height:100%;width:0%;background:linear-gradient(90deg,#ff48b8,#65eaff)';const notice=element('div','',root);notice.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 138px);left:12px;right:12px;text-align:center;color:white;font-weight:900;font-size:17px;text-shadow:0 2px 8px #000;pointer-events:none';const countdown=element('div','',root);countdown.style.cssText='position:absolute;top:38%;left:0;right:0;text-align:center;font-size:72px;font-weight:900;color:white;text-shadow:0 0 25px #ff269e;pointer-events:none';const controls=element('div','',root);controls.style.cssText='position:absolute;bottom:calc(env(safe-area-inset-bottom) + 20px);left:12px;right:12px;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;touch-action:none';
     for(const [label,key] of [['◀','left'],['▶','right'],['NITRO','boost'],['BRAKE','brake'],['ACCELERATE','gas']]){
       const b=button(controls,label,()=>{});b.style.cssText='min-width:0;padding:15px 2px;font-size:13px;font-weight:800;touch-action:none;user-select:none;border:1px solid #ffffff25;border-radius:28px;color:white;backdrop-filter:blur(8px);background:'+(key==='gas'?'#247d6270':key==='brake'?'#a33c5370':key==='boost'?'#7153b580':'#35445c70')+';grid-column:span '+(key==='gas'?2:1);
-      listen(b,'pointerdown',e=>{e.preventDefault();keys.add(key);if(key==='gas')throttle=true;try{b.setPointerCapture(e.pointerId)}catch{};});
+      listen(b,'pointerdown',e=>{e.preventDefault();keys.add(key);try{b.setPointerCapture(e.pointerId)}catch{};});
       for(const ev of ['pointerup','pointercancel','lostpointercapture'])listen(b,ev,()=>keys.delete(key));
     }
     const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake',' ':'boost'};
     listen(window,'keydown',e=>{if(map[e.key]){e.preventDefault();keys.add(map[e.key])}});
     listen(window,'keyup',e=>{if(map[e.key])keys.delete(map[e.key])});listen(window,'blur',()=>keys.clear());
-    let throttle=true;let x=0,speed=0,distance=0,nitro=100,elapsed=0,prev=performance.now(),count=3,hit=0;
+    let throttle=false;let x=0,speed=0,distance=0,nitro=100,elapsed=0,prev=performance.now(),count=3,hit=0;
     const length=1800, rivals=[{x:-.65,d:12,v:36,c:'#f6a9c9'},{x:0,d:28,v:40,c:'#f5d279'},{x:.65,d:45,v:43,c:'#7bd9ed'}];
     const driver=mode==='duel'?(round===0?'Sofia':'Ismail'):name();
-    info.textContent=driver+' · Neo Miami · 1.8 km · Auto acceleration';
+    info.textContent=driver+' · Neo Miami · 1.8 km · Hold accelerate';
     function car(cx,cy,w,h,color){
       ctx.save();ctx.translate(cx,cy+h*.55);ctx.scale(w/100,h/100);
       function shape(points,fill){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
@@ -447,17 +447,17 @@ function mountRace(root, info, finish, name, db) {
         elapsed+=dt;const boosting=keys.has('boost')&&nitro>0&&speed>5;
         speed=Math.max(0,Math.min(boosting?76:57,speed+(keys.has('brake')?-42:throttle||keys.has('gas')||boosting?22:-9)*dt));
         if(boosting){speed=Math.min(76,speed+30*dt);nitro=Math.max(0,nitro-30*dt);}else nitro=Math.min(100,nitro+5*dt);
-        x=Math.max(-.88,Math.min(.88,x+((keys.has('right')?1:0)-(keys.has('left')?1:0))*dt*1.55));
+        const turn=(trackSlope(distance+8)-trackSlope(distance))/8;const steer=((keys.has('right')?1:0)-(keys.has('left')?1:0));const next=x+steer*dt*1.55-turn*speed*speed*dt*.075;if(Math.abs(next)>.88&&speed>8){speed=Math.max(8,speed-24*dt);hit=Math.max(hit,.15);}x=Math.max(-.88,Math.min(.88,next));
         distance+=speed*dt;if(mode==='online'){local.distance=Math.min(length,distance);local.lane=x;}hit=Math.max(0,hit-dt);
         if(mode==='npc')for(const rival of rivals){rival.d+=rival.v*dt;if(hit===0&&Math.abs(rival.d-distance)<6&&Math.abs(rival.x-x)<.24){speed*=.58;hit=1;}}
-        if(distance>=length||elapsed>=100){
+        if(distance>=length||elapsed>=100){renderer.draw({x,distance:Math.min(distance,length),driver,boost:false,rivals:[]});
           cleanup();const time=elapsed.toFixed(2);if(mode==='online'){local.finished=distance>=length?elapsed:100;root.replaceChildren();element('h3','Waiting for your partner to finish…',root);return;}
           if(mode==='duel'){times.push(elapsed);if(round===0){round=1;root.replaceChildren();info.textContent='Sofia: '+time+'s · Pass the phone to Ismail';button(root,'Start Ismail’s race',()=>start('duel'));return;}finish(Math.max(0,Math.round(100-Math.min(...times))), 'Sofia '+times[0].toFixed(2)+'s · Ismail '+times[1].toFixed(2)+'s · '+(times[0]<times[1]?'Sofia wins':times[1]<times[0]?'Ismail wins':'Draw'));return;}
           const rank=1+rivals.filter(r=>r.d>distance).length;finish(Math.max(0,50-rank*10),distance>=length?'Finished #'+rank+' · '+time+'s':'Time limit reached');return;
         }
       }
-      [Math.round(speed*3.6)+' km/h',elapsed.toFixed(1)+'s',Math.min(100,Math.round(distance/length*100))+'%',Math.round(nitro)+'%'].forEach((v,i)=>meters[i].textContent=v);meters[3].style.color=nitro>25?'#d5baff':'#ff9d9d';
-      renderer.draw({x,distance,driver,boost:keys.has('boost')&&nitro>0,rivals:mode==='npc'?rivals:mode==='online'&&opponent?[{x:opponent.lane,d:opponent.distance}]:[]});if(count>0)info.textContent='Starting in '+Math.ceil(count)+'…';else info.textContent=driver+' · Neo Miami · '+(mode==='online'?'Online race':'1.8 km');raf=requestAnimationFrame(tick);
+      [Math.round(speed*3.6)+' km/h',elapsed.toFixed(2)+'s',Math.min(100,Math.round(distance/length*100))+'%',Math.round(nitro)+'%'].forEach((v,i)=>meters[i].textContent=v);meters[3].style.color=nitro>25?'#d5baff':'#ff9d9d';
+      fill.style.width=Math.min(100,distance/length*100)+'%';const rank=mode==='npc'?1+rivals.filter(r=>r.d>distance).length:mode==='online'&&opponent?1+Number(opponent.distance>distance):1;const turnAhead=trackSlope(distance+45)-trackSlope(distance);notice.textContent=(mode==='npc'?'P'+rank+'/4 · ':mode==='online'?'P'+rank+'/2 · ':'')+Math.max(0,Math.ceil(length-distance))+' m to finish'+(length-distance<200?' · FINAL STRETCH':Math.abs(turnAhead)>.18?' · '+(turnAhead>0?'RIGHT CURVE →':'← LEFT CURVE'):'');countdown.textContent=count>0?Math.ceil(count):elapsed<.7?'GO!':'';renderer.draw({x,distance,driver,boost:keys.has('boost')&&nitro>0,rivals:mode==='npc'?rivals:mode==='online'&&opponent?[{x:opponent.lane,d:opponent.distance}]:[]});if(count>0)info.textContent='Starting in '+Math.ceil(count)+'…';else info.textContent=driver+' · Neo Miami · '+(mode==='online'?'Online race':'1.8 km');raf=requestAnimationFrame(tick);
     }
     running=true;raf=requestAnimationFrame(tick);
   }

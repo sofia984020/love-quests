@@ -188,7 +188,11 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     }
     put('gold window header',8.9,.07,.13,0,2.94,3.36,gold);
     put('gold window sill',8.9,.07,.13,0,.08,3.36,gold);
-    put('headboard', 2.9, 1.33, .16, 0, .74, 2.76, ivory, 'sleep');
+    const outline=[new B.Vector3(-1.45,.08,0),new B.Vector3(1.45,.08,0),new B.Vector3(1.45,1.28,0)];
+    for(let i=0;i<=24;i++){const x=1.45-i*2.9/24;outline.push(new B.Vector3(x,1.36+.27*Math.cos(x/1.45*Math.PI/2),0));}
+    outline.push(new B.Vector3(-1.45,.08,0));
+    const backing=B.MeshBuilder.ExtrudeShape('sculpted Victorian headboard',{shape:outline,path:[new B.Vector3(0,0,2.72),new B.Vector3(0,0,2.86)],cap:B.Mesh.CAP_ALL,sideOrientation:B.Mesh.DOUBLESIDE},scene);
+    backing.material=ivory;furniture('sleep',backing);
     for(let i=0;i<9;i++){
       const x=-1.28+i*.32;
       put('velvet headboard channel',.29,1.13,.085,x,.79,2.65,ivory,'sleep');

@@ -9,12 +9,20 @@ export async function createRaceScene(canvas){
  function mat(n,c,e=0,metal=0){const m=new B.StandardMaterial(n,scene);m.diffuseColor=B.Color3.FromHexString(c);m.emissiveColor=m.diffuseColor.scale(e);m.specularColor=new B.Color3(.8,.8,.9).scale(metal);m.specularPower=96;return m;}
  const asphalt=mat('asphalt','#252735'),stripe=mat('stripe','#e2d9ef',.25),pink=mat('pink neon','#ff269e',1),blue=mat('blue neon','#31dfff',1),dark=mat('rubber','#10121a'),glass=mat('glass','#243e60',.12,1),red=mat('tail lights','#ff173e',1),silver=mat('alloy','#b3bfd2',0,1);
  function box(n,w,h,d,x,y,z,m,parent){const o=B.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;if(parent)o.parent=parent;return o;}
- function car(n,color){const root=new B.TransformNode(n,scene),paint=mat(n+' paint',color,.08,.35);
- const body=B.MeshBuilder.CreateSphere(n+' sculpted body',{diameter:1,segments:16},scene);body.scaling.set(1.98,.65,4.3);body.position.y=.61;body.material=paint;body.parent=root;
- box('lower aero',1.94,.22,3.8,0,.34,0,dark,root);const cabin=B.MeshBuilder.CreateSphere('curved cabin',{diameter:1,segments:16},scene);cabin.scaling.set(1.47,.68,1.95);cabin.position.set(0,1.01,.1);cabin.material=glass;cabin.parent=root;
- box('rear deck',1.77,.22,.75,0,.77,-1.38,paint,root);box('rear bumper',1.85,.27,.16,0,.43,-1.86,paint,root);box('rear diffuser',1.65,.17,.16,0,.25,-1.91,dark,root);box('rear window',1.22,.07,.68,0,1.03,-.58,glass,root);box('rear grille',.75,.19,.06,0,.62,-1.91,dark,root);box('wing',1.94,.10,.42,0,1.04,-1.72,paint,root);for(const x of [-.68,.68]){box('wing support',.09,.25,.12,x,.9,-1.72,dark,root);box('tail light',.58,.11,.09,x,.66,-1.99,red,root);box('exhaust',.22,.12,.12,x,.36,-1.95,silver,root);}
- for(const x of [-.91,.91])for(const z of [-1.24,1.24]){const tire=B.MeshBuilder.CreateCylinder('tire',{diameter:.73,height:.31,tessellation:20},scene);tire.rotation.z=Math.PI/2;tire.position.set(x,.37,z);tire.material=dark;tire.parent=root;const rim=B.MeshBuilder.CreateCylinder('rim',{diameter:.46,height:.33,tessellation:12},scene);rim.rotation.z=Math.PI/2;rim.position.copyFrom(tire.position);rim.material=silver;rim.parent=root;}
- box('underglow',1.6,.04,2.9,0,.19,0,color==='#ff42a9'?pink:blue,root);return root;}
+ function car(n,color){const root=new B.TransformNode(n,scene),paint=mat(n+' paint',color,.06,.65),carbon=mat(n+' carbon','#121019',.04,.35),tint=mat(n+' tinted glass','#181c2b',.04,.8),lamp=mat(n+' LED','#ffecff',.9);
+ function shell(name,sections,m){const p=[],idx=[];for(const [z,w,lo,hi,top] of sections){for(const [x,y] of [[-w,lo],[-w,hi-.12],[-top,hi],[top,hi],[w,hi-.12],[w,lo]])p.push(x,y,z);}for(let k=0;k<sections.length-1;k++)for(let j=0;j<6;j++){const a=k*6+j,b=k*6+(j+1)%6;idx.push(a,b,b+6,a,b+6,a+6);}for(let j=1;j<5;j++){idx.push(0,j+1,j);const q=(sections.length-1)*6;idx.push(q,q+j,q+j+1);}const mesh=new B.Mesh(name,scene),vd=new B.VertexData(),norm=[];B.VertexData.ComputeNormals(p,idx,norm);vd.positions=p;vd.indices=idx;vd.normals=norm;vd.applyToMesh(mesh);mesh.convertToFlatShadedMesh();mesh.material=m;mesh.parent=root;return mesh;}
+ shell('angular supercar body',[[-2.22,.89,.32,.69,.72],[-1.65,1.04,.29,.91,.79],[-.65,.96,.27,.78,.74],[.55,.94,.27,.73,.72],[1.38,1.01,.29,.65,.78],[2.16,.83,.32,.48,.68]],paint);
+ shell('black glass canopy',[[-1.12,.67,.78,.82,.57],[-.55,.72,.78,1.26,.48],[.28,.69,.73,1.27,.48],[1.03,.65,.65,.72,.55]],tint);
+ shell('black roof',[[-.48,.49,1.25,1.29,.43],[.24,.49,1.25,1.29,.43]],carbon);
+ box('rear black fascia',1.69,.28,.08,0,.52,-2.23,carbon,root);box('rear diffuser',1.83,.13,.38,0,.25,-2.05,carbon,root);
+ box('front splitter',1.85,.09,.38,0,.25,2.04,carbon,root);box('black rear wing',2.03,.08,.43,0,1.13,-1.83,carbon,root);
+ function bar(name,x,y,z,xx,yy,zz,m,w=.055){const v=new B.Vector3(xx-x,yy-y,zz-z),o=box(name,w,v.length(),w,(x+xx)/2,(y+yy)/2,(z+zz)/2,m,root);o.rotation.z=-Math.atan2(xx-x,yy-y);return o;}
+ for(const side of [-1,1]){const x=side*.72;box('wing support',.08,.28,.14,x,.99,-1.83,carbon,root);box('side skirt',.13,.12,2.5,side*.98,.29,0,carbon,root);box('side intake',.05,.29,.68,side*.97,.58,-.62,carbon,root);box('mirror',.24,.10,.23,side*.87,.94,.49,carbon,root);
+ bar('Y tail outer',x,.59,-2.29,x+side*.19,.69,-2.29,red);bar('Y tail inner',x,.59,-2.29,x-side*.19,.69,-2.29,red);bar('Y tail stem',x,.59,-2.29,x,.49,-2.29,red);
+ box('front LED',.47,.055,.10,x,.49,2.17,lamp,root);box('exhaust',.24,.12,.10,side*.16,.37,-2.29,silver,root);}
+ for(let i=-3;i<=3;i++)box('diffuser fin',.045,.19,.36,i*.22,.23,-2.12,carbon,root);
+ for(const x of [-.94,.94])for(const z of [-1.43,1.38]){const tire=B.MeshBuilder.CreateCylinder('tire',{diameter:.76,height:.32,tessellation:24},scene);tire.rotation.z=Math.PI/2;tire.position.set(x,.38,z);tire.material=dark;tire.parent=root;const rim=B.MeshBuilder.CreateCylinder('black alloy',{diameter:.55,height:.34,tessellation:20},scene);rim.rotation.z=Math.PI/2;rim.position.copyFrom(tire.position);rim.material=carbon;rim.parent=root;for(let k=0;k<5;k++){const a=k*Math.PI*2/5;const spoke=box('alloy spoke',.035,.25,.045,x+Math.sign(x)*.18,.38+Math.cos(a)*.11,z+Math.sin(a)*.11,silver,root);spoke.rotation.x=a;}}
+ box('underglow',1.65,.035,3.1,0,.16,0,color==='#ff42a9'?pink:blue,root);return root;}
  const player=car('player','#ff42a9'),others=[car('rival1','#42cfff'),car('rival2','#ffbd45'),car('rival3','#b08cff')];
  // Neo Miami: procedural coastal city, recycled street blocks.
  // Environment lighting for PBR models; fallback cars remain visible until a valid model loads.
@@ -25,7 +33,7 @@ export async function createRaceScene(canvas){
  const asset=await B.SceneLoader.LoadAssetContainerAsync('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/','CarConcept.glb',scene);
  if(scene.isDisposed){asset.dispose();return;}
  const colors=['#f83b9c','#29bdf1','#ffb642','#a987ff'];
- for(let i=0;i<cars.length;i++){const host=cars[i],fallback=host.getChildMeshes(),pivot=new B.TransformNode('model pivot',scene),model=new B.TransformNode('model',scene);
+ for(let i=1;i<cars.length;i++){const host=cars[i],fallback=host.getChildMeshes(),pivot=new B.TransformNode('model pivot',scene),model=new B.TransformNode('model',scene);
  const instance=asset.instantiateModelsToScene(n=>'car '+i+' '+n,true,{doNotInstantiate:true});for(const n of instance.rootNodes)n.parent=model;
  const bounds=model.getHierarchyBoundingVectors(true),size=bounds.max.subtract(bounds.min),center=bounds.min.add(bounds.max).scale(.5),scale=4.4/Math.max(size.x,size.z);
  if(!Number.isFinite(scale)||scale<=0){pivot.dispose();model.dispose();continue;}

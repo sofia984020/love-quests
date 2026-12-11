@@ -30,6 +30,18 @@ export async function createRaceScene(canvas){
  const cars=[player,...others];
  (async()=>{try{
  if(!B.SceneLoader.IsPluginForExtensionAvailable('.glb'))await new Promise((ok,fail)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js';t.onload=ok;t.onerror=fail;document.head.append(t)});
+ // Free CC0 Electric Hypercar by Mint; preserve procedural fallback on load failure.
+ (async()=>{try{
+ const response=await fetch('https://cdn.mint.gg/owned-artifacts/1495d1869e98c9a1b51583a08fd4453417ec7c2b292acb8b7b286ff43016f111');if(!response.ok)throw Error('hypercar download '+response.status);
+ const blob=URL.createObjectURL(await response.blob());let imported;try{imported=await B.SceneLoader.ImportMeshAsync('', '', blob,scene,undefined,'.glb');}finally{URL.revokeObjectURL(blob);}
+ if(scene.isDisposed)return;
+ const old=player.getChildMeshes(),model=new B.TransformNode('CC0 electric hypercar',scene);for(const mesh of imported.meshes)if(!mesh.parent)mesh.parent=model;
+ const bounds=model.getHierarchyBoundingVectors(true),size=bounds.max.subtract(bounds.min),center=bounds.min.add(bounds.max).scale(.5),scale=4.4/Math.max(size.x,size.z);if(!Number.isFinite(scale)||scale<=0){model.dispose();return;}
+ model.scaling.setAll(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);model.parent=player;
+ // Tint bright neutral paint pixels, preserving dark tires and glass in baked textures.
+ for(const mesh of model.getChildMeshes()){const m=mesh.material;if(!(m instanceof B.PBRMaterial))continue;m.environmentIntensity=.85;const tex=m.albedoTexture;if(tex){try{const pixels=await tex.readPixels();const dim=tex.getSize();if(pixels instanceof Uint8Array&&pixels.length===dim.width*dim.height*4){const dt=new B.DynamicTexture('pink hypercar livery',{width:dim.width,height:dim.height},scene,false),ctx=dt.getContext(),im=ctx.createImageData(dim.width,dim.height);im.data.set(pixels);for(let j=0;j<pixels.length;j+=4){const r=pixels[j],g=pixels[j+1],b=pixels[j+2],v=Math.max(r,g,b);if(v>105&&v-Math.min(r,g,b)<45){const a=Math.min(1,(v-105)/70);im.data[j]=r;im.data[j+1]=g*(1-.65*a);im.data[j+2]=b*(1-.12*a);}}ctx.putImageData(im,0,0);dt.update(false);m.albedoTexture=dt;}}catch(e){console.warn('Livery texture unchanged',e);}}}
+ old.forEach(m=>m.setEnabled(false));
+ }catch(e){console.warn('Free hypercar unavailable; using fallback',e);}})();
  const asset=await B.SceneLoader.LoadAssetContainerAsync('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/','CarConcept.glb',scene);
  if(scene.isDisposed){asset.dispose();return;}
  const colors=['#f83b9c','#29bdf1','#ffb642','#a987ff'];

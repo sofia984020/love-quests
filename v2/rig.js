@@ -287,6 +287,15 @@ export function createRig(B, skeleton, avatarName) {
   const hipHeight = hips.getAbsolutePosition().y;
   const heightVector = B.Vector3.TransformNormal(B.Axis.Y, parentInverse);
   const swayVector = B.Vector3.TransformNormal(B.Axis.X, parentInverse);
+  const footContacts = ['Left','Right'].map(side => joints.get(side+'ToeBase') ?? joints.get(side+'Foot'))
+    .filter(Boolean).map(node => {
+      const matrix = node.computeWorldMatrix(true);
+      const point = matrix.getTranslation();
+      point.y = 0;
+      return {node, local: B.Vector3.TransformCoordinates(point, matrix.clone().invert())};
+    });
+  const floorActions = new Set(['idle','dance','dancePartner','slow','slowPartner','hug','holdLeft','holdRight',
+    'forehead','kiss','kissReceive','cheek','cheekReceive']);
   let currentSway = 0;
   let previousSway = 0;
   let active = 'idle';
@@ -295,6 +304,53 @@ export function createRig(B, skeleton, avatarName) {
   let previous = new Map();
   let previousHeight = 0;
   let currentHeight = 0;
+
+  const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+  function aimJoint(node, from, to, limit) {
+    const normal = B.Vector3.Cross(from, to);
+    if (normal.lengthSquared() < 1e-9) return;
+    const angle = Math.min(limit, Math.atan2(normal.length(), B.Vector3.Dot(from, to)));
+    const worldAxis = normal.normalize();
+    const inverse = node.computeWorldMatrix(true).clone().invert();
+    const localAxis = B.Vector3.TransformNormal(worldAxis, inverse).normalize();
+    node.rotationQuaternion.multiplyInPlace(B.Quaternion.RotationAxis(localAxis, angle)).normalize();
+  }
+
+  function reachSofia(side, target, weight) {
+    const upper = joints.get(side + 'Arm');
+    const lower = joints.get(side + 'ForeArm');
+    const wrist = joints.get(side + 'Hand');
+    const shoulder = upper.computeWorldMatrix(true).getTranslation();
+    const elbow = lower.computeWorldMatrix(true).getTranslation();
+    const hand = wrist.computeWorldMatrix(true).getTranslation();
+    const upperLength = B.Vector3.Distance(elbow, shoulder);
+    const lowerLength = B.Vector3.Distance(hand, elbow);
+    const goal = B.Vector3.Lerp(hand, target, clamp(weight, 0, 1));
+    const delta = goal.subtract(shoulder);
+    if (delta.lengthSquared() < 1e-8 || Math.min(upperLength, lowerLength) < 1e-4) return;
+    const direction = delta.normalizeToNew();
+
+    // Preserve the authored elbow plane. If the arm is nearly straight, use
+    // the avatar's downward direction projected onto the reach plane.
+    const project = vector => vector.subtract(direction.scale(B.Vector3.Dot(vector, direction)));
+    const pole = project(elbow.subtract(shoulder));
+    if (pole.lengthSquared() < 1e-5) pole.copyFrom(project(new B.Vector3(0, -1, 0)));
+    if (pole.lengthSquared() < 1e-5) pole.copyFrom(project(B.Axis.Z));
+    pole.normalize();
+
+    // Keep flexion within the physical range, including at unreachable targets.
+    const rayLength = angle => Math.sqrt(upperLength ** 2 + lowerLength ** 2
+      + 2 * upperLength * lowerLength * Math.cos(angle));
+    const distance = clamp(delta.length(), rayLength(2.24), rayLength(.12));
+    const along = (upperLength ** 2 + distance ** 2 - lowerLength ** 2) / (2 * distance);
+    const bend = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
+    const desiredElbow = shoulder.add(direction.scale(along)).addInPlace(pole.scale(bend));
+    const desiredWrist = shoulder.add(direction.scale(distance));
+    aimJoint(upper, elbow.subtract(shoulder), desiredElbow.subtract(shoulder), .68);
+    const movedElbow = lower.computeWorldMatrix(true).getTranslation();
+    const movedHand = wrist.computeWorldMatrix(true).getTranslation();
+    aimJoint(lower, movedHand.subtract(movedElbow), desiredWrist.subtract(movedElbow), .72);
+  }
 
   return {
     hipHeight,
@@ -324,6 +380,7 @@ export function createRig(B, skeleton, avatarName) {
     reachHand(side,target,weight=.65) {
       const hand=joints.get(side+'Hand');
       if(!hand||!target)return;
+      if (avatarName === 'Sofia') { reachSofia(side, target, weight); return; }
       // Damped CCD: rotate elbow and shoulder toward a shared world-space contact.
       for(let pass=0;pass<4;pass++)for(const suffix of ['ForeArm','Arm']){
         const n=joints.get(side+suffix);if(!n?.rotationQuaternion)continue;
@@ -358,7 +415,8 @@ export function createRig(B, skeleton, avatarName) {
         const target = B.Quaternion.RotationYawPitchRoll(
           degrees.y * Math.PI / 180, degrees.x * Math.PI / 180, degrees.z * Math.PI / 180);
         const hinge = elbowHinges.get(name);
-        const physiological = hinge && ['idle','walk','run','talk','laugh','blow','kiss','kissReceive','cheek','cheekReceive'].includes(active);
+        const physiological = hinge && (avatarName === 'Sofia' ||
+          ['idle','walk','run','talk','laugh','blow','kiss','kissReceive','cheek','cheekReceive'].includes(active));
         const flexion = Math.min(112, Math.max(0, -degrees.x));
         const rotation = physiological
           ? rest.multiply(B.Quaternion.RotationAxis(hinge, flexion * Math.PI / 180))
@@ -376,6 +434,12 @@ export function createRig(B, skeleton, avatarName) {
       currentSway = previousSway + (sway - previousSway) * eased;
       hips.position.copyFrom(restHips).addInPlace(heightVector.scale(currentHeight))
         .addInPlace(swayVector.scale(currentSway));
+      if (avatarName === 'Sofia' && floorActions.has(active) && footContacts.length === 2) {
+        const floorError = Math.min(...footContacts.map(({node, local}) =>
+          B.Vector3.TransformCoordinates(local, node.computeWorldMatrix(true)).y));
+        const correction = new B.Vector3(0, -clamp(floorError, -.035, .035) * eased, 0);
+        hips.position.addInPlace(B.Vector3.TransformNormal(correction, hips.parent.computeWorldMatrix(true).clone().invert()));
+      }
     }
   };
 }

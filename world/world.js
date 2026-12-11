@@ -351,7 +351,10 @@ export function mountWorld(root, context) {
         button(interactions, label, () => view3d?.action(action));
       button(interactions, 'Stop activity', () => view3d?.action('stand'));
       if (state.room === 'Bedroom') button(interactions, 'Sleep', () => view3d?.action('sleep'));
-      if (state.room === 'Kitchen') button(interactions, 'Cook dinner', cookDinner);
+      if (state.room === 'Kitchen') {
+        button(interactions, 'Cook dinner', cookDinner);
+        button(interactions, 'Dining table', () => view3d?.context('eat'));
+      }
       if (context.openPenalties && (state.room === 'Beach' ||
           scene.props.some(({ item }) => item.name === 'PlayStation setup'))) {
         button(interactions, 'Penalty Showdown', context.openPenalties);

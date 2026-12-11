@@ -100,6 +100,7 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext,
 
   return {
     refresh(save) { selectActor(); syncRoom(save); },
+    context(action) { onContext(action, null, menu.show); },
     action(name, details) {
       selectActor();
       const mapped = ACTION_MAP[name];

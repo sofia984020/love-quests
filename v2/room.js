@@ -631,11 +631,16 @@ async function start(host = {}) {
   }
 
   scene.onPointerObservable.add(({ type, pickInfo, event }) => {
-    if (!actors.length || type !== B.PointerEventTypes.POINTERTAP || !pickInfo?.hit) return;
-    const surface = pickInfo.pickedMesh.metadata?.isFloor ? pickInfo.pickedPoint
-      : scene.pick(scene.pointerX, scene.pointerY, mesh => mesh.isEnabled() && mesh.metadata?.isFloor)?.pickedPoint;
+    if (!actors.length || type !== B.PointerEventTypes.POINTERTAP) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = Number.isFinite(event?.clientX) ? event.clientX - rect.left : scene.pointerX;
+    const y = Number.isFinite(event?.clientY) ? event.clientY - rect.top : scene.pointerY;
+    const hit = event?.pointerType === 'touch' ? scene.pick(x, y) : pickInfo;
+    if (!hit?.hit) return;
+    const surface = hit.pickedMesh.metadata?.isFloor ? hit.pickedPoint
+      : scene.pick(x, y, mesh => mesh.isEnabled() && mesh.metadata?.isFloor)?.pickedPoint;
     if (surface && host.onFloor?.(surface.x, surface.z)) return;
-    const { action, character } = pickInfo.pickedMesh.metadata ?? {};
+    const { action, character } = hit.pickedMesh.metadata ?? {};
     if (character !== undefined && host.onContext) {
       host.onContext(character === 0 ? 'sofia' : 'ismail', event);
     } else if (action) {
@@ -644,7 +649,7 @@ async function start(host = {}) {
       host.onContext?.(null, event);
       activityQueue.length = 0;
       cancelDance();
-      if (!walkTo(actors[active], pickInfo.pickedPoint)) return;
+      if (!walkTo(actors[active], hit.pickedPoint)) return;
       activityId++;
       actors.forEach((actor, index) => { if (index !== active) actor.arrival = null; });
       if (media !== 'off') setMedia('off');

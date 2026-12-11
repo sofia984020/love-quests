@@ -204,7 +204,7 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
 
       if (game === "Love Racing") {
         grid.className = "arcade-action";
-        stop = mountRace(grid, info, finish, name, db);
+        stop = mountRace(grid, info, finish, name, db, artURL);
       } else if (
         ["Love Rush", "Penalty Showdown", "The Doll vs The Don"].includes(game)
       ) {
@@ -373,11 +373,11 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
   }
 }
 
-function mountRace(root, info, finish, name, db) {
+function mountRace(root, info, finish, name, db, artURL) {
   let renderer=null, trackSlope=()=>0, generation=0;let raf=0, stopped=false, running=false, mode='npc', round=0, times=[];
-  const choose=element('div','',root);choose.style.cssText='display:grid;gap:12px;padding:20px;background:linear-gradient(145deg,#30243f,#161d30);border-radius:18px;color:white';element('h2','Atlantic Coast Grand Prix',choose);element('p','1.8 KM · SUNSET CIRCUIT · 3 RIVALS',choose);
-  button(choose,'Race NPC cars',()=>start('npc'));
-  button(choose,'Race Together · Online',join);button(choose,'Sofia vs Ismail · time trial',()=>start('duel'));
+  const choose=element('div','',root);choose.style.cssText='display:grid;gap:12px;padding:16px;background:linear-gradient(145deg,#263e60,#121b2b);border-radius:18px;color:white';const hero=element('div','',choose);hero.style.cssText='position:relative;overflow:hidden;aspect-ratio:16/10;border-radius:14px;background:linear-gradient(0deg,#10182755,transparent),url(race-cover.svg?v=10) center/cover';for(const [who,left] of [['sofia','18%'],['ismail','48%']]){const img=element('img','',hero);img.alt=who;img.src=artURL(who+'-0-0.webp')||artURL(who+'.webp')||'';img.style.cssText='position:absolute;bottom:0;left:'+left+';width:34%;height:95%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 5px 7px #1118)';}element('h2','Atlantic Coast Grand Prix',choose);element('p','1.8 KM · SUNSET CIRCUIT · 3 RIVALS',choose);
+  button(choose,'Start · Solo race',()=>start('npc'));
+  button(choose,'Multiplayer · Race together',join);button(choose,'Sofia vs Ismail · time trial',()=>start('duel'));
   info.textContent='Choose your race';
   let keys=new Set(), listeners=[], online=null, poll=0, busy=false, opponent=null, raceStart=0, local={distance:0,lane:0,finished:null};
   async function join(){

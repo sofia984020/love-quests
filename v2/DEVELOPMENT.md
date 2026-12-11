@@ -98,3 +98,9 @@ For a local preview, place both originals in the Git-ignored `v2/assets/` and se
 - A placement ray resolves the room floor behind furniture and preserves the existing Love Coin and inventory transactions. Existing room selection and 2D outdoor locations remain supported.
 - The kitchen now renders shaped porcelain, separate ingredients, pasta strands, and garnishes for two. The shared meal camera frames the table, and the side wall cuts away from exterior camera angles.
 - Remaining work includes contact polish for couple poses, complete 3D outdoor scenes, and broader household activity and customization coverage.
+
+## Sofia contact animation refinement
+
+- Sofia's reach solver preserves the authored elbow bend plane and caps shoulder and elbow corrections. Both arms use the model's own segment lengths. Standing couple poses apply a small vertical correction using Sofia's toe bones.
+- Rig checks covered unreachable hand targets, fixed arm lengths, and the existing sit alignment. Ismail's output matrices matched the previous solver exactly in eight sampled poses.
+- The deployed Sofia GLB contains one skinned mesh, one primitive, and one shared material. A true wardrobe needs separate clothing meshes fitted to this bind pose, matching joint order and inverse bind matrices, plus a way to hide the baked clothing beneath each replacement. Artwork in the existing 2D wardrobe does not supply those meshes.

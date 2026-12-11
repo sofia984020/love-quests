@@ -1,5 +1,5 @@
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=camera6';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=pastel-victorian1';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=gothic1';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -10,7 +10,7 @@ import {
   outfitRow,
   catalogItem,
   worldStorage,
-} from "./save.js?v=apartment-life";
+} from "./save.js?v=gothic1";
 
 const assets = "world/assets/";
 const extraFurniture = [

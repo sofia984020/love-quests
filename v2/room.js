@@ -8,7 +8,7 @@ import { loadActor } from './rig.js?v=rest-pose2';
 import { route } from './navigation.js?v=controls5';
 import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=bed-polish1';
+import { buildRooms } from './rooms.js?v=pastel-victorian1';
 import { createTelevision } from './television.js';
 
 async function start(host = {}) {
@@ -80,12 +80,12 @@ async function start(host = {}) {
     return mat;
   };
   const oak = material('glazed espresso parquet', '#563047', .48);
-  const bouclé = material('aubergine upholstery', '#68162F', .65);
-  const plaster = material('mulberry wall', '#30202D');
+  const bouclé = material('cream upholstery', '#E8D9CA', .65);
+  const plaster = material('Parisian ivory wall', '#F0E4DC');
   const bronze = material('brushed bronze', '#C69748', .32, .75);
   const walnut = material('walnut', '#38202B');
-  const slate = material('woven berry rug', '#C58CA5');
-  const pillow = material('rose velvet cushions', '#9B284D');
+  const slate = material('woven blush rug', '#E6B9C9');
+  const pillow = material('rose velvet cushions', '#E6B9C9');
   const glass = material('warm glazing', '#DBCBD8', .18, .15);
   glass.alpha = .14;
   const bezel = material('TV bezel', '#171721', .42);
@@ -114,7 +114,7 @@ async function start(host = {}) {
   box('window header', 9, .15, .2, 0, 3, 3.5, bronze);
   box('glazing', 9, 2.85, .02, 0, 1.52, 3.52, glass);
   for (const x of [-4.45, -2.22, 0, 2.22, 4.45]) box('mullion', .06, 2.9, .12, x, 1.54, 3.5, bronze);
-  const curtain=material('original burgundy drapery','#591B43',.85);
+  const curtain=material('ivory drapery','#EFE3DC',.85);
   for(const edge of [-1,1])for(let i=0;i<8;i++){
     const fold=B.MeshBuilder.CreateCylinder('velvet curtain fold',{height:2.85,diameter:.14,tessellation:12},scene);
     fold.position.set(edge*(4.42-i*.105),1.5,3.34);fold.material=curtain;fold.isPickable=false;
@@ -200,7 +200,7 @@ async function start(host = {}) {
   box('game console centre', .058, .36, .249, 1.3, .71, -2.72, bezel);
 
   // Decorative Victorian details, kept within the existing room footprint.
-  const ivory = material('dark lacquer trim', '#44283A', .64);
+  const ivory = material('ivory trim', '#F5EAE0', .64);
   const antiqueGold = material('antique gold trim', '#C6A46C', .35, .55);
   const rose = material('original red roses', '#8F102A', .76);
   for (const z of [-2.25,-.55]) {

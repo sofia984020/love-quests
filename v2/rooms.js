@@ -14,8 +14,8 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   const gold = material('champagne brass', '#c6a46c', .35, .5);
   const rooms = {};
   const B=window.BABYLON;
-  const nightWall=material('original bedroom dark wood','#35202F',.35);
-  const nightCurtain=material('original purple curtains','#692D76',.72);
+  const nightWall=material('bedroom espresso wood','#382d29',.35);
+  const nightCurtain=material('ivory curtains','#f1eae1',.72);
 
   function room(id, label, create) {
     const before = new Set(scene.meshes);
@@ -30,7 +30,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     const ground = put(label + ' floor', 9, .16, 7, 0, -.081, 0, id === 'bedroom' ? nightWall : stone);
     ground.isPickable = true;
     ground.metadata = { isFloor: true };
-    const sideWall = put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, id==='bedroom'?nightWall:stone);
+    const sideWall = put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, id==='bedroom'?ivory:stone);
     create(put, block, stations);
     const meshes = scene.meshes.filter(mesh => !before.has(mesh));
     meshes.forEach(mesh => mesh.setEnabled(false));
@@ -38,14 +38,15 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   }
 
   room('kitchen', 'Kitchen', (put, block, stations) => {
-    const charcoal=material('kitchen charcoal lacquer','#302832',.36);
-    const marble=material('kitchen ivory marble','#f2e4dd',.24);
+    const charcoal=material('kitchen espresso walnut','#342820',.36);
+    const marble=material('kitchen ivory marble','#f8f5ef',.24);
     const glow=material('warm gold light','#ffb66a',.3);
     glow.emissiveColor=glow.albedoColor?.scale(.65) ?? glow.diffuseColor?.scale(.65);
     put('cabinet fronts', 5.6, .87, .67, 0, .44, 2.55, charcoal, 'cook');
     for(let i=0;i<7;i++){
       const x=-2.4+i*.8;
-      put('flat lacquer cabinet door',.77,.78,.045,x,.46,2.19,charcoal,'cook');
+      put('paneled walnut cabinet door',.77,.78,.045,x,.46,2.19,charcoal,'cook');
+      put('recessed cabinet panel',.61,.57,.025,x,.44,2.16,walnut,'cook');
       put('brass handle',.19,.035,.055,x,.72,2.12,gold);
     }
     put('backsplash', 5.6, .95, .1, 0, 1.45, 2.92, marble);
@@ -98,8 +99,8 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     }
     put('island warm light',1.55,.035,.04,.85,.63,-.78,glow);
     for (const x of [.35, 1.35]) {
-      put('chair cushion', .5, .12, .54, x, .42, .47, plum, 'eat');
-      put('chair back', .5, .54, .08, x, .63, .74, plum, 'eat');
+      put('chair cushion', .5, .12, .54, x, .42, .47, ivory, 'eat');
+      put('chair back', .5, .54, .08, x, .63, .74, ivory, 'eat');
     }
     for(const x of [.35,1.35])for(const dx of [-.18,.18])for(const dz of [-.18,.18])
       put('slim brass chair leg',.035,.36,.035,x+dx,.18,.47+dz,gold);
@@ -154,41 +155,48 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     }
     put('gold window header',8.9,.07,.13,0,2.94,3.36,gold);
     put('gold window sill',8.9,.07,.13,0,.08,3.36,gold);
-    put('headboard', 2.9, 1.33, .16, 0, .74, 2.76, plum, 'sleep');
+    put('headboard', 2.9, 1.33, .16, 0, .74, 2.76, ivory, 'sleep');
     for(let i=0;i<9;i++){
       const x=-1.28+i*.32;
-      put('velvet headboard channel',.29,1.13,.085,x,.79,2.65,plum,'sleep');
+      put('velvet headboard channel',.29,1.13,.085,x,.79,2.65,ivory,'sleep');
       for(const y of [.55,.96])put('tuft button',.045,.045,.035,x,y,2.59,gold);
     }
     put('headboard crown',2.95,.09,.21,0,1.43,2.76,gold);
     for (const x of [-1.39, 1.39]) {
-      put('rounded velvet headboard wing', .19, 1.25, .30, x, .76, 2.63, plum, 'sleep');
+      put('rounded velvet headboard wing', .19, 1.25, .30, x, .76, 2.63, ivory, 'sleep');
       put('brass bed foot', .12, .13, .12, x * .87, .065, .32, gold);
     }
-    put('upholstered footboard', 2.76, .28, .16, 0, .30, .22, plum, 'sleep');
+    put('upholstered footboard', 2.76, .28, .16, 0, .30, .22, ivory, 'sleep');
     put('brass footboard trim', 2.64, .025, .025, 0, .22, .13, gold);
     for (const x of [-.65,.65]) {
-      const cushion = put('decorative blush pillow', .46,.19,.29,x,.77,2.12,blush,'sleep');
+      const cushion = put('decorative blush pillow', .46,.19,.29,x,.77,2.12,dark,'sleep');
       cushion.rotation.y = x < 0 ? -.12 : .12;
     }
 
-    put('bed frame', 2.75, .36, 2.46, 0, .23, 1.43, plum, 'sleep');
+    put('bed frame', 2.75, .36, 2.46, 0, .23, 1.43, ivory, 'sleep');
     put('mattress', 2.68, .24, 2.37, 0, .51, 1.44, linen, 'sleep');
-    put('quilt', 2.66, .055, 1.21, 0, .65, .91, plum, 'sleep');
+    put('quilt', 2.66, .055, 1.21, 0, .65, .91, ivory, 'sleep');
     for (const x of [-.65, .65]) put('pillow', .8, .11, .45, x, .68, 2.38, ivory, 'sleep');
     for (const x of [-2.13, 2.13]) {
-      put('bedside table', .63, .58, .63, x, .29, 2.34, walnut);
+      put('bedside table', .63, .58, .63, x, .29, 2.34, dark);
       put('lamp stem', .045, .33, .045, x, .74, 2.34, metal);
       put('linen shade', .31, .24, .28, x, .96, 2.34, linen);
     }
     for(const x of [-2.13,2.13]){
       for(const y of [.17,.42]){
-        put('ivory nightstand drawer',.56,.20,.035,x,y,2.005,ivory);
+        put('ivory nightstand drawer',.56,.20,.035,x,y,2.005,dark);
         put('drawer pull',.13,.035,.045,x,y,1.97,gold);
       }
     }
-    for(let i=0;i<12;i++){const x=-.85+i*.12;put('velvet throw fold',.13,.065,1.65,x,.71,.77,plum,'sleep');put('hanging throw fold',.13,.48,.065,x,.38,.0,plum,'sleep');}
-    // Original bedroom has exposed flooring.
+    for(let i=0;i<12;i++){const x=-.85+i*.12;put('velvet throw fold',.13,.065,1.65,x,.71,.77,ivory,'sleep');put('hanging throw fold',.13,.48,.065,x,.38,.0,ivory,'sleep');}
+    for(const x of [-3.65,3.65]){
+      for(const y of [.62,1.95]){
+        for(const dx of [-.55,.55])put('wall panel vertical molding',.035,1.05,.035,x+dx,y,3.32,ivory);
+        for(const dy of [-.52,.52])put('wall panel horizontal molding',1.13,.035,.035,x,y+dy,3.32,ivory);
+      }
+    }
+    put('cream bedroom rug',3.7,.018,2.9,0,.012,.28,linen).isPickable=false;
+    // Preserve navigation and sleep stations.
     block(-1.68, 1.68, .04, 3.1);
     block(-2.68, -1.67, 1.8, 2.9);
     block(1.67, 2.68, 1.8, 2.9);

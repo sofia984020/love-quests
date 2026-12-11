@@ -8,7 +8,7 @@ import { loadActor } from './rig.js?v=rest-pose2';
 import { route } from './navigation.js?v=controls5';
 import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=pastel-victorian1';
+import { buildRooms } from './rooms.js?v=gothic1';
 import { createTelevision } from './television.js';
 
 async function start(host = {}) {

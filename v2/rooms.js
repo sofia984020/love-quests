@@ -219,15 +219,24 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     put('tile feature wall', 8.6, 2.85, .14, 0, 1.43, 3.45, tile);
     put('vanity', 2.3, .88, .56, -2.65, .44, 2.77, ivory);
     put('vanity top', 2.37, .09, .62, -2.65, .91, 2.77, linen);
-    put('mirror', 1.95, .9, .05, -2.65, 1.61, 3.33, metal, 'bathMirror');
+    for(const x of [-3.2,-2.1]){
+      const frame=B.MeshBuilder.CreateDisc('oval brass mirror frame',{radius:.48,tessellation:48},scene);
+      frame.scaling.y=1.25;frame.position.set(x,1.68,3.31);frame.rotation.y=Math.PI;frame.material=gold;
+      const mirror=B.MeshBuilder.CreateDisc('oval mirror',{radius:.445,tessellation:48},scene);
+      mirror.scaling.y=1.25;mirror.position.set(x,1.68,3.29);mirror.rotation.y=Math.PI;mirror.material=metal;furniture('bathMirror',mirror);
+    }
     put('porcelain basin', .56, .06, .35, -2.65, .978, 2.68, ivory, 'bathSink');
     put('basin tap', .05, .18, .05, -2.65, 1.06, 2.87, metal, 'bathSink');
     stations.wash = { approach: [-2.65, 1.98], yaw: 0, clip: 'wash', seconds: 3,
       label: 'Washing hands', complete: () => 'Hands washed.' };
-    put('tub base', 2.45, .35, 1.28, 1.72, .19, 2.08, linen, 'unwind');
-    for (const z of [1.43, 2.73]) put('tub rim', 2.45, .32, .13, 1.72, .47, z, linen, 'unwind');
-    for (const x of [.55, 2.89]) put('tub end', .12, .32, 1.27, x, .47, 2.08, linen, 'unwind');
-    put('water', 2.2, .025, 1.12, 1.72, .49, 2.08, water, 'unwind');
+    // Revolved elliptical porcelain shell, with a continuous curved inner basin.
+    const tubProfile=[[0,.15],[.48,.15],[.76,.19],[.91,.31],[1,.56],[1.015,.60],[.97,.63],[.90,.60],[.86,.53],[.72,.29],[.42,.24],[0,.24]];
+    const tub=B.MeshBuilder.CreateLathe('Victorian porcelain bath',{
+      shape:tubProfile.map(([r,y])=>new B.Vector3(r,y,0)),tessellation:64,sideOrientation:B.Mesh.DOUBLESIDE
+    },scene);
+    tub.scaling.set(1.22,1,.64);tub.position.set(1.72,0,2.08);tub.material=ivory;furniture('unwind',tub);
+    const bathWater=B.MeshBuilder.CreateDisc('elliptical bath water',{radius:1,tessellation:48,sideOrientation:B.Mesh.DOUBLESIDE},scene);
+    bathWater.rotation.x=Math.PI/2;bathWater.scaling.set(.98,.48,1);bathWater.position.set(1.72,.48,2.08);bathWater.material=water;furniture('unwind',bathWater);
     for(const x of [.77,2.67])for(const z of [1.57,2.59]){
       const foot=B.MeshBuilder.CreateSphere('rose gold bath foot',{diameter:.17,segments:12},scene);
       foot.position.set(x,.09,z);foot.scaling.y=1.3;foot.material=gold;

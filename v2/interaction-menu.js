@@ -12,7 +12,9 @@ export function createInteractionMenu(host, canvas) {
     .lq3d-context button {text-align:left;color:#ffeae7;background:#483346;border:0;border-radius:7px;
       padding:9px;margin:2px 0;width:100%;min-height:36px;font:inherit;cursor:pointer}
     .lq3d-context header button {width:36px;text-align:center}
-    .lq3d-context summary {padding:8px 6px;color:#ffd5b2;cursor:pointer}
+    .lq3d-context .lq3d-categories {display:flex;gap:5px;flex-wrap:wrap}
+    .lq3d-context .lq3d-categories button {width:auto;padding:5px 8px;font-size:12px}
+    .lq3d-context button[aria-pressed=true] {background:#f4c19f;color:#2b1d2f}
   `;
   host.append(style, menu);
   let lastFocus;
@@ -44,23 +46,39 @@ export function createInteractionMenu(host, canvas) {
       dismiss.onclick = () => close(true);
       header.append(title, dismiss);
       menu.append(header);
-      for (const [category, choices] of groups) {
-        const group = document.createElement(category ? 'details' : 'div');
-        if (category) {
-          const summary = document.createElement('summary');
-          summary.textContent = category;
-          group.append(summary);
-        }
+      function addChoices(container, choices) {
         for (const [text, callback] of choices) {
           const button = document.createElement('button');
           button.type = 'button';
           button.textContent = text;
           button.onclick = () => { close(); callback(); };
-          group.append(button);
+          container.append(button);
         }
-        menu.append(group);
       }
+      const categories = groups.filter(([label]) => label);
+      if (categories.length) {
+        const tabs = document.createElement('div');
+        tabs.className = 'lq3d-categories';
+        const panel = document.createElement('div');
+        const choices = categories.map(([category, items]) => {
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.textContent = category;
+          tab.onclick = () => {
+            for (const option of tabs.children) option.setAttribute('aria-pressed', String(option === tab));
+            panel.replaceChildren();
+            addChoices(panel, items);
+            menu.scrollTop = 0;
+          };
+          tabs.append(tab);
+          return tab;
+        });
+        menu.append(tabs, panel);
+        choices[0].click();
+      }
+      for (const [category, items] of groups) if (!category) addChoices(menu, items);
       menu.hidden = false;
+      menu.scrollTop = 0;
       const bounds = canvas.getBoundingClientRect();
       const outer = host.getBoundingClientRect();
       const x = (point?.clientX ?? bounds.left + bounds.width / 2) - outer.left;

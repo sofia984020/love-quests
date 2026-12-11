@@ -1,4 +1,4 @@
-import { createInteractionMenu } from '../v2/interaction-menu.js';
+import { createInteractionMenu } from '../v2/interaction-menu.js?v=home-edit2';
 import { mountCameraControls } from '../v2/camera-controls.js?v=home-edit1';
 // Our Little World 3D renderer.
 // Mounts the full Babylon.js home (v2: skeletal Sofia/Ismail, interiors, lighting, cat)

@@ -18,10 +18,10 @@ const games = [
     "couple.webp",
   ],
   [
-    "Mind Reader",
-    "Two players",
-    "Make the same choice without speaking.",
-    "mind-reader.webp",
+    "Love Racing",
+    "Racing",
+    "Race rival cars or challenge your partner in a timed coastal sprint.",
+    "race-cover.svg",
   ],
   [
     "Love Rush",
@@ -185,7 +185,10 @@ export function mountArcade(root, { name, saveScore, artURL }) {
         collect();
       }
 
-      if (
+      if (game === "Love Racing") {
+        grid.className = "arcade-action";
+        stop = mountRace(grid, info, finish, name);
+      } else if (
         ["Love Rush", "Penalty Showdown", "The Doll vs The Don"].includes(game)
       ) {
         info.textContent = description;
@@ -351,4 +354,76 @@ export function mountArcade(root, { name, saveScore, artURL }) {
     }
     intro();
   }
+}
+
+function mountRace(root, info, finish, name) {
+  let raf=0, stopped=false, running=false, mode='npc', round=0, times=[];
+  const choose=element('div','',root);
+  button(choose,'Race NPC cars',()=>start('npc'));
+  button(choose,'Sofia vs Ismail · time trial',()=>start('duel'));
+  info.textContent='Choose your race';
+  let keys=new Set(), listeners=[];
+  function listen(target,event,fn){target.addEventListener(event,fn);listeners.push(()=>target.removeEventListener(event,fn));}
+  function cleanup(){cancelAnimationFrame(raf);keys.clear();listeners.splice(0).forEach(fn=>fn());running=false;}
+  function start(selected){
+    cleanup();mode=selected;root.replaceChildren();
+    const canvas=element('canvas','',root);canvas.width=480;canvas.height=640;
+    canvas.style.cssText='width:100%;max-height:53dvh;object-fit:contain;background:#182436;border-radius:12px;touch-action:none';
+    const ctx=canvas.getContext('2d');
+    const hud=element('p','',root);hud.style.cssText='font-variant-numeric:tabular-nums;text-align:center;margin:4px';
+    const controls=element('div','',root);controls.style.cssText='display:grid;grid-template-columns:repeat(5,1fr);gap:4px;touch-action:none';
+    for(const [label,key] of [['◀','left'],['Brake','brake'],['GO','gas'],['Nitro','boost'],['▶','right']]){
+      const b=button(controls,label,()=>{});b.style.cssText='min-width:0;padding:12px 2px;font-size:12px;touch-action:none;user-select:none';
+      listen(b,'pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(key)});
+      for(const ev of ['pointerup','pointercancel','lostpointercapture'])listen(b,ev,()=>keys.delete(key));
+    }
+    const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake',' ':'boost'};
+    listen(window,'keydown',e=>{if(map[e.key]){e.preventDefault();keys.add(map[e.key])}});
+    listen(window,'keyup',e=>{if(map[e.key])keys.delete(map[e.key])});listen(window,'blur',()=>keys.clear());
+    let x=0,speed=0,distance=0,nitro=100,elapsed=0,prev=performance.now(),count=3,hit=0;
+    const length=1800, rivals=[{x:-.65,d:12,v:36,c:'#f6a9c9'},{x:0,d:28,v:40,c:'#f5d279'},{x:.65,d:45,v:43,c:'#7bd9ed'}];
+    const driver=mode==='duel'?(round===0?'Sofia':'Ismail'):name();
+    info.textContent=driver+' · Coastal Sprint · 1.8 km';
+    function car(cx,cy,w,h,color){
+      ctx.fillStyle='#151922';ctx.fillRect(cx-w*.55,cy+h*.16,w*.17,h*.26);ctx.fillRect(cx+w*.38,cy+h*.16,w*.17,h*.26);ctx.fillRect(cx-w*.55,cy+h*.65,w*.17,h*.26);ctx.fillRect(cx+w*.38,cy+h*.65,w*.17,h*.26);
+      ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(cx-w/2,cy,w,h,w*.19);ctx.fill();
+      ctx.fillStyle='#23354c';ctx.beginPath();ctx.roundRect(cx-w*.36,cy+h*.23,w*.72,h*.36,5);ctx.fill();
+      ctx.fillStyle='#fff2bf';ctx.fillRect(cx-w*.36,cy+4,w*.22,5);ctx.fillRect(cx+w*.14,cy+4,w*.22,5);
+      ctx.fillStyle='#ff405d';ctx.fillRect(cx-w*.36,cy+h-7,w*.22,4);ctx.fillRect(cx+w*.14,cy+h-7,w*.22,4);
+    }
+    function draw(){
+      const sky=ctx.createLinearGradient(0,0,0,260);sky.addColorStop(0,'#5b518d');sky.addColorStop(1,'#f4b69f');ctx.fillStyle=sky;ctx.fillRect(0,0,480,260);
+      ctx.fillStyle='#ffe3aa';ctx.beginPath();ctx.arc(350,105,35,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#386f88';ctx.fillRect(0,205,480,435);
+      for(let i=0;i<80;i++){const t=i/80,y=210+t*t*430,yy=210+((i+1)/80)**2*430,w=18+t*225,center=240+Math.sin(distance/230+t*2)*35*t;
+        ctx.fillStyle=Math.floor(distance/8+i/4)%2?'#3c414d':'#414651';ctx.fillRect(center-w,y,w*2,yy-y+1);
+        ctx.fillStyle=Math.floor(distance/8+i/4)%2?'#f4e7e3':'#c34f67';ctx.fillRect(center-w-5*t,y,5*t,yy-y+1);ctx.fillRect(center+w,y,5*t,yy-y+1);
+        if(Math.floor(distance/8+i/4)%2){ctx.fillStyle='#fff9dd';for(const lane of [-1/3,1/3])ctx.fillRect(center+w*lane-1.5*t,y,3*t,yy-y+1);}
+      }
+      if(mode==='npc')for(const rival of [...rivals].sort((a,b)=>b.d-a.d)){const gap=rival.d-distance;if(gap< -15||gap>180)continue;const t=Math.max(.08,1-gap/180),y=210+t*t*340;car(240+Math.sin(distance/230+t*2)*35*t+rival.x*(18+t*200),y,18+40*t,28+58*t,rival.c);}
+      car(240+Math.sin(distance/230+2)*35+x*190,535,62,92,driver==='Sofia'?'#e9a3bd':'#c9cdd8');
+      if(count>0){ctx.fillStyle='#fff';ctx.font='bold 72px sans-serif';ctx.textAlign='center';ctx.fillText(Math.ceil(count),240,350);}
+    }
+    function tick(now){
+      if(stopped||!running)return;
+      const dt=Math.min(.05,(now-prev)/1000);prev=now;
+      if(count>0)count-=dt;else{
+        elapsed+=dt;const boosting=keys.has('boost')&&nitro>0&&speed>5;
+        speed=Math.max(0,Math.min(boosting?76:57,speed+(keys.has('brake')?-42:keys.has('gas')||boosting?22:-9)*dt));
+        if(boosting){speed=Math.min(76,speed+30*dt);nitro=Math.max(0,nitro-30*dt);}else nitro=Math.min(100,nitro+5*dt);
+        x=Math.max(-.88,Math.min(.88,x+((keys.has('right')?1:0)-(keys.has('left')?1:0))*dt*1.55));
+        distance+=speed*dt;hit=Math.max(0,hit-dt);
+        if(mode==='npc')for(const rival of rivals){rival.d+=rival.v*dt;if(hit===0&&Math.abs(rival.d-distance)<6&&Math.abs(rival.x-x)<.24){speed*=.58;hit=1;}}
+        if(distance>=length||elapsed>=100){
+          cleanup();const time=elapsed.toFixed(2);
+          if(mode==='duel'){times.push(elapsed);if(round===0){round=1;root.replaceChildren();info.textContent='Sofia: '+time+'s · Pass the phone to Ismail';button(root,'Start Ismail’s race',()=>start('duel'));return;}finish(Math.max(0,Math.round(100-Math.min(...times))), 'Sofia '+times[0].toFixed(2)+'s · Ismail '+times[1].toFixed(2)+'s · '+(times[0]<times[1]?'Sofia wins':times[1]<times[0]?'Ismail wins':'Draw'));return;}
+          const rank=1+rivals.filter(r=>r.d>distance).length;finish(Math.max(0,50-rank*10),distance>=length?'Finished #'+rank+' · '+time+'s':'Time limit reached');return;
+        }
+      }
+      hud.textContent=Math.round(speed*3.6)+' km/h · '+elapsed.toFixed(1)+'s · '+Math.round(distance/length*100)+'% · Nitro '+Math.round(nitro)+'%';
+      draw();raf=requestAnimationFrame(tick);
+    }
+    running=true;raf=requestAnimationFrame(tick);
+  }
+  return ()=>{stopped=true;cleanup()};
 }

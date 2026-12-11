@@ -77,7 +77,7 @@ export function createPlacedFurniture(B, scene, shadows, currentRoom, rooms, sho
         for (const mesh of anchor.getChildMeshes()) {
           mesh.receiveShadows = true;
           mesh.isPickable = true;
-          mesh.metadata = spec.action ? { action: spec.action } : null;
+          mesh.metadata = { action: spec.action, furnitureName: name };
           shadows.addShadowCaster(mesh);
         }
         entry.model = anchor;
@@ -94,6 +94,7 @@ export function createPlacedFurniture(B, scene, shadows, currentRoom, rooms, sho
           normalized.parent = anchor;
           normalized.setEnabled(true);
           entry.model = anchor;
+          for (const mesh of anchor.getChildMeshes()) { mesh.isPickable = true; mesh.metadata = { ...mesh.metadata, action: spec.action, furnitureName: name }; }
           refresh();
         });
     }

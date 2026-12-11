@@ -17,6 +17,21 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   const nightWall=material('bedroom espresso wood','#382d29',.35);
   const nightCurtain=material('ivory curtains','#f1eae1',.72);
 
+  function surfaceTexture(mat,name,kind){
+    const tex=new B.DynamicTexture(name,{width:512,height:512},scene,true);
+    const c=tex.getContext();let seed=217;
+    const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    c.fillStyle=kind==='wood'?'#b9a18a':'#f6f3ef';c.fillRect(0,0,512,512);
+    if(kind==='wood'){
+      for(let y=0;y<512;y+=64){c.fillStyle=['#bda58e','#c8b29d','#a9917d'][Math.floor(rand()*3)];c.fillRect(0,y,512,63);c.fillStyle='#786351';c.fillRect(0,y,512,1);c.fillRect((y*3)%512,y,1,64);}
+      for(let i=0;i<1800;i++){c.fillStyle=i%2?'#60452c18':'#ffffff25';c.fillRect(rand()*512,rand()*512,15+rand()*100,.8);}
+    }else{
+      for(let i=0;i<32;i++){let x=rand()*512;c.strokeStyle=i%2?'#a29a9433':'#bdb1a966';c.lineWidth=.4+rand()*1.6;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x-100,160,x+100,320,x+60,512);c.stroke();}
+    }
+    tex.update();mat.albedoTexture=tex;mat.albedoColor=B.Color3.White();return tex;
+  }
+  const parquet=material('natural oak parquet','#ffffff',.62);
+  const floorTex=surfaceTexture(parquet,'oak plank grain','wood');floorTex.uScale=3;floorTex.vScale=3;
   function room(id, label, create) {
     const before = new Set(scene.meshes);
     const obstacles = [];
@@ -27,7 +42,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
       return action ? furniture(action, mesh) : mesh;
     };
     const block = (minX, maxX, minZ, maxZ) => obstacles.push({ minX, maxX, minZ, maxZ });
-    const ground = put(label + ' floor', 9, .16, 7, 0, -.081, 0, id === 'bedroom' ? nightWall : stone);
+    const ground = put(label + ' floor', 9, .16, 7, 0, -.081, 0, ['bedroom','kitchen'].includes(id) ? parquet : stone);
     ground.isPickable = true;
     ground.metadata = { isFloor: true };
     const sideWall = put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, id==='bedroom'?ivory:stone);
@@ -56,6 +71,8 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
   room('kitchen', 'Kitchen', (put, block, stations) => {
     const charcoal=material('kitchen espresso walnut','#342820',.36);
     const marble=material('kitchen ivory marble','#f8f5ef',.24);
+    surfaceTexture(marble,'white marble veining','marble');
+    surfaceTexture(charcoal,'walnut cabinet grain','wood');charcoal.albedoColor=new B.Color3(.43,.35,.29);
     const glow=material('warm gold light','#ffb66a',.3);
     glow.emissiveColor=glow.albedoColor?.scale(.65) ?? glow.diffuseColor?.scale(.65);
     put('cabinet fronts', 5.6, .87, .67, 0, .44, 2.55, charcoal, 'cook');

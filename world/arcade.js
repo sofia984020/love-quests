@@ -102,14 +102,19 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
     stop();
     dialog.replaceChildren();
   });
+  function racingCover(node){
+    const layer=element("span","",node);layer.setAttribute("aria-hidden","true");layer.style.cssText="position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;background:linear-gradient(0deg,#160c24 0%,transparent 38%)";
+    for(const [who,left] of [["sofia","24%"],["ismail","52%"]]){const img=element("img","",layer);img.alt="";img.src=artURL(who+"-0-0.webp")||artURL(who+".webp")||"";img.style.cssText="position:absolute;left:"+left+";bottom:12%;width:29%;height:82%;object-fit:contain;object-position:bottom;filter:drop-shadow(3px 5px 4px #160c24aa)";}
+    node.style.position="relative";node.style.isolation="isolate";
+  }
   for (const [game, genre, description, art] of games) {
     const card = button(menu, "", () => open(game, genre, description, art));
     card.style.setProperty(
       "--arcade-art",
       `url("${new URL(art, document.baseURI).href}")`,
     );
-    element("small", genre, card);
-    element("strong", game, card);
+    if(game==="Love Racing")racingCover(card);
+    for(const label of [element("small", genre, card),element("strong", game, card)]){label.style.position="relative";label.style.zIndex="1";}
   }
   return {
     openPenalties: () =>
@@ -139,9 +144,8 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
       arena.replaceChildren();
       const cover = element("div", "", arena);
       cover.className = "arcade-cover";
-      element("small", genre, cover);
-      element("p", description, cover);
-      button(cover, "Start game", play).focus();
+      if(game==="Love Racing")racingCover(cover);
+      for(const label of [element("small", genre, cover),element("p", description, cover),button(cover, "Start game", play)]){label.style.position="relative";label.style.zIndex="1";}cover.querySelector("button").focus();
     }
 
     function play() {

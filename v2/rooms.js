@@ -32,6 +32,22 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     ground.metadata = { isFloor: true };
     const sideWall = put(label + ' side wall', .13, 3, 7, -4.5, 1.5, 0, id==='bedroom'?ivory:stone);
     create(put, block, stations);
+    if (['bedroom','bathroom'].includes(id)) {
+      const cx=0, cz=-.65;
+      const crystal=material(id+' chandelier crystal','#fff1df',.18);
+      crystal.emissiveColor=new B.Color3(.25,.18,.12);
+      put('chandelier ceiling rose',.38,.08,.38,cx,2.91,cz,gold).isPickable=false;
+      put('chandelier stem',.035,.48,.035,cx,2.66,cz,gold).isPickable=false;
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4, x=cx+.42*Math.cos(a), z=cz+.42*Math.sin(a);
+        const arm=B.MeshBuilder.CreateTube('curved chandelier arm',{path:[new B.Vector3(cx,2.43,cz),new B.Vector3(cx+.23*Math.cos(a),2.30,cz+.23*Math.sin(a)),new B.Vector3(x,2.43,z)],radius:.018,tessellation:8},scene);
+        arm.material=gold;arm.isPickable=false;
+        const lamp=B.MeshBuilder.CreateSphere('warm chandelier bulb',{diameter:.105,segments:10},scene);
+        lamp.position.set(x,2.49,z);lamp.scaling.y=1.5;lamp.material=crystal;lamp.isPickable=false;
+        const drop=B.MeshBuilder.CreateSphere('faceted crystal pendant',{diameter:.085,segments:4},scene);
+        drop.position.set(x,2.23,z);drop.scaling.y=1.8;drop.material=crystal;drop.isPickable=false;
+      }
+    }
     const meshes = scene.meshes.filter(mesh => !before.has(mesh));
     meshes.forEach(mesh => mesh.setEnabled(false));
     rooms[id] = { label, obstacles, stations, meshes, sideWall };
@@ -243,6 +259,10 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     }
     for(const x of [-3.65,-1.65]){
       put('vanity brass trim',.035,.84,.035,x,.46,2.46,gold);
+    }
+    for(let i=0;i<9;i++)for(let j=0;j<6;j++){
+      const accent=put('bath floor diamond inlay',.105,.006,.105,-3.6+i*.85,.006,-2.7+j*.85,(i+j)%2?gold:dark);
+      accent.rotation.y=Math.PI/4;accent.isPickable=false;
     }
     put('blush bath rug',1.75,.025,.83,1.72,.02,.65,blush).isPickable=false;
     put('bath bench', 1.44, .46, .54, 1.7, .23, -.53, walnut, 'unwind');

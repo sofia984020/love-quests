@@ -22,7 +22,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     const obstacles = [];
     const stations = {};
     const put = (name, width, height, depth, x, y, z, mat, action) => {
-      const upholstered = /cushion|pillow|quilt|headboard channel|upholstered back|chair back|linen shade|daybed arm/.test(name);
+      const upholstered = /cushion|pillow|quilt|headboard|mattress|bed frame|upholstered back|chair back|linen shade|daybed arm|vanity top|dining surface|coffee machine body/.test(name);
       const mesh = upholstered ? soft(name,[width,height,depth],[x,y,z],mat,Math.min(width,height,depth)*.42) : box(name, width, height, depth, x, y, z, mat);
       return action ? furniture(action, mesh) : mesh;
     };
@@ -181,10 +181,10 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     block(-1.68, 1.68, .04, 3.1);
     block(-2.68, -1.67, 1.8, 2.9);
     block(1.67, 2.68, 1.8, 2.9);
-    stations.sleep = { approach: [-1.88, .95], at: [-.65, 1.56], yaw: 0, clip: 'sleep',
-      height: .72, label: 'Resting' };
+    stations.sleep = { approach: [-1.88, .95], at: [-.65, 1.42], yaw: 0, clip: 'sleep',
+      height: .76, label: 'Resting' };
     stations.sleep.pair = [-1, 1].map(side => ({ ...stations.sleep, pair: undefined,
-      approach: [side * 1.88, .95], at: [side * .65, 1.56] }));
+      approach: [side * 1.88, .95], at: [side * .65, 1.42] }));
   });
 
   room('bathroom', 'Bathroom', (put, block, stations) => {

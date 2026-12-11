@@ -1,5 +1,5 @@
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=camera6';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=sofia-contact1';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=direct-edit2';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -174,6 +174,26 @@ export function mountWorld(root, context) {
   }
 
   function show3DActions(action, point, showMenu) {
+    if (action?.startsWith('furniture:')) {
+      const name = action.slice(10);
+      const entry = state.furniture.find(item => item.name === name && item.room === state.room);
+      if (!entry) return false;
+      const rotate = delta => change(save => {
+        const item = save.furniture.find(item => item.name === name && item.room === save.room);
+        if (item) item.turns = ((item.turns || 0) + delta + 4) % 4;
+      }, name + ' rotated.');
+      const use = {'Cream ottoman':'ottoman','Velvet accent chair':'accentChair','Vintage radio':'radio','Record player':'music','Mint tea trolley':'teaTrolley','Flower arranging table':'flowers','Cast-iron fireplace':'fireplace'}[name];
+      const choices = [];
+      if (use) choices.push(['Use furniture', () => view3d?.context(use)]);
+      choices.push(['Move', () => { selected = name; status('Tap the floor to move ' + name + '.'); }],
+        ['Rotate left', () => rotate(-1)], ['Rotate right', () => rotate(1)],
+        ['Put away', () => change(save => {
+          save.furniture = save.furniture.filter(item => item.name !== name || item.room !== save.room);
+          selected = undefined;
+        }, name + ' returned to inventory.')]);
+      showMenu(name, [[null, choices]], point);
+      return true;
+    }
     const decor = { radio: 'Vintage radio', music: 'Record player', teaTrolley: 'Mint tea trolley',
       flowers: 'Flower arranging table', fireplace: 'Cast-iron fireplace' };
     if (decor[action]) {

@@ -357,7 +357,7 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
 }
 
 function mountRace(root, info, finish, name, db) {
-  let raf=0, stopped=false, running=false, mode='npc', round=0, times=[];
+  let renderer=null, generation=0;let raf=0, stopped=false, running=false, mode='npc', round=0, times=[];
   const choose=element('div','',root);choose.style.cssText='display:grid;gap:12px;padding:20px;background:linear-gradient(145deg,#30243f,#161d30);border-radius:18px;color:white';element('h2','Atlantic Coast Grand Prix',choose);element('p','1.8 KM · SUNSET CIRCUIT · 3 RIVALS',choose);
   button(choose,'Race NPC cars',()=>start('npc'));
   button(choose,'Race Together · Online',join);button(choose,'Sofia vs Ismail · time trial',()=>start('duel'));
@@ -388,12 +388,12 @@ function mountRace(root, info, finish, name, db) {
     }catch(e){status.textContent=e.message;online=null;button(choose,'Retry',join);}
   }
   function listen(target,event,fn){target.addEventListener(event,fn);listeners.push(()=>target.removeEventListener(event,fn));}
-  function cleanup(){cancelAnimationFrame(raf);keys.clear();listeners.splice(0).forEach(fn=>fn());running=false;}
-  function start(selected){
+  function cleanup(){generation++;renderer?.dispose();renderer=null;cancelAnimationFrame(raf);keys.clear();listeners.splice(0).forEach(fn=>fn());running=false;}
+  async function start(selected){
     cleanup();mode=selected;root.replaceChildren();
     const canvas=element('canvas','',root);canvas.width=480;canvas.height=640;root.style.cssText='display:flex;flex-direction:column;gap:8px;background:#131925;padding:8px;border-radius:16px;color:#fff';
     canvas.style.cssText='width:100%;max-height:49dvh;object-fit:contain;background:#182436;border-radius:12px;touch-action:none';
-    const ctx=canvas.getContext('2d');
+    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=1');const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
     const hud=element('div','',root);hud.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:center;font-variant-numeric:tabular-nums';const meters=['SPEED','TIME','DISTANCE','NITRO'].map(label=>{const tile=element('div','',hud);tile.style.cssText='background:#252e40;border-radius:9px;padding:7px 2px';const small=element('small',label,tile);small.style.cssText='display:block;color:#c2bfd1;font-size:10px;letter-spacing:1px';const val=element('strong','0',tile);val.style.cssText='font-size:15px;color:white';return val;});
     const controls=element('div','',root);controls.style.cssText='display:grid;grid-template-columns:repeat(6,1fr);gap:7px;touch-action:none';
     for(const [label,key] of [['◀','left'],['▶','right'],['NITRO','boost'],['BRAKE','brake'],['ACCELERATE','gas']]){
@@ -457,7 +457,7 @@ function mountRace(root, info, finish, name, db) {
         }
       }
       [Math.round(speed*3.6)+' km/h',elapsed.toFixed(1)+'s',Math.min(100,Math.round(distance/length*100))+'%',Math.round(nitro)+'%'].forEach((v,i)=>meters[i].textContent=v);meters[3].style.color=nitro>25?'#d5baff':'#ff9d9d';
-      draw();raf=requestAnimationFrame(tick);
+      renderer.draw({x,distance,driver,boost:keys.has('boost')&&nitro>0,rivals:mode==='npc'?rivals:mode==='online'&&opponent?[{x:opponent.lane,d:opponent.distance}]:[]});if(count>0)info.textContent='Starting in '+Math.ceil(count)+'…';else info.textContent=driver+' · Neon Coast · '+(mode==='online'?'Online race':'1.8 km');raf=requestAnimationFrame(tick);
     }
     running=true;raf=requestAnimationFrame(tick);
   }

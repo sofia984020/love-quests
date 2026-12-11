@@ -1,4 +1,4 @@
-export function mountCameraDrag(canvas, camera, B, takeControl) {
+export function mountCameraDrag(canvas, camera, takeControl) {
   const pointers = new Map();
   let dragged = false;
   let rotate = false;
@@ -48,7 +48,7 @@ export function mountCameraDrag(canvas, camera, B, takeControl) {
       const sin = Math.sin(camera.alpha);
       const cos = Math.cos(camera.alpha);
       const tilt = Math.max(.23, Math.cos(camera.beta));
-      camera.target = new B.Vector3(
+      camera.target.set(
         camera.target.x + (-sin * dx - cos * dy / tilt) * scale,
         camera.target.y,
         camera.target.z + (cos * dx - sin * dy / tilt) * scale);

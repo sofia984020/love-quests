@@ -294,7 +294,7 @@ async function start(host = {}) {
   let media = 'off';
   let activityId = 0;
   let cameraMove = null;
-  const cameraDrag = mountCameraDrag(canvas, camera, B, () => { cameraMove = null; });
+  const cameraDrag = mountCameraDrag(canvas, camera, () => { cameraMove = null; });
   let dance = null;
   const activityQueue = [];
   const utensils = ['Sofia', 'Ismail'].map(name => {

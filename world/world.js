@@ -89,6 +89,7 @@ export function mountWorld(root, context) {
   shell.className = "little-world";
   shell.innerHTML = `
     <header class="world-header"><h2>Our Little World</h2><output class="wallet"></output></header>
+    <button type="button" class="family-entry" hidden></button>
     <nav class="room-nav" aria-label="Locations"></nav>
     <div class="world-stage" aria-label="Walkable room"><p class="world-location-sign" hidden>TAGHAZOUT</p></div>
     <p class="world-hint" aria-live="polite"></p>
@@ -99,6 +100,7 @@ export function mountWorld(root, context) {
   const query = (selector) => shell.querySelector(selector);
   const stage = query(".world-stage");
   const nav = query(".room-nav");
+  const familyEntry = query(".family-entry");
   const sign = query(".world-location-sign");
   const interactions = query(".world-interactions");
   const tools = query(".world-tools");
@@ -119,6 +121,38 @@ export function mountWorld(root, context) {
   let visible = false;
   let view3d;
   let pending3d = false;
+  let familyTimer;
+  familyEntry.addEventListener('click', openFamily);
+
+  function openFamily() {
+    if (!state) return;
+    selected = undefined;
+    tab = 'Family';
+    render();
+    drawer.scrollIntoView({ block: 'center', behavior: 'instant' });
+    drawer.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  function updateFamilyClock() {
+    clearTimeout(familyTimer);
+    const phase = familyStage(state?.family);
+    familyEntry.hidden = !state;
+    familyEntry.textContent = {
+      none: 'Family · Start an in-game pregnancy', expecting: 'Family · Pregnancy in progress',
+      ready: 'Family · Your baby is ready', baby: 'Family · Visit your baby'
+    }[phase];
+    if (phase !== 'expecting') return;
+    const clock = drawer.querySelector('.family-countdown');
+    if (clock) {
+      const total = Math.max(0, Math.ceil((state.family.dueAt - Date.now()) / 1000));
+      clock.textContent = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+    }
+    familyTimer = setTimeout(() => {
+      if (!visible) return;
+      if (familyStage(state?.family) === 'ready' && tab === 'Family') render();
+      else updateFamilyClock();
+    }, clock ? 1000 : Math.min(60_000, Math.max(1000, state.family.dueAt - Date.now())));
+  }
   let furniturePreview;
   let placementUndo;
   function updateSwitch() {
@@ -203,9 +237,7 @@ export function mountWorld(root, context) {
       return true;
     }
     if (action === 'nursery') {
-      tab = 'Family';
-      render();
-      drawer.scrollIntoView({ block: 'nearest' });
+      openFamily();
       return true;
     }
     const decor = { radio: 'Vintage radio', music: 'Record player', teaTrolley: 'Mint tea trolley',
@@ -529,7 +561,7 @@ export function mountWorld(root, context) {
     updateSwitch();
     if (view3d && !supports3DRoom(state.room)) returnTo2D();
     view3d?.refresh(state);
-    for (const name of ["Wardrobe", "Furniture", "Cat", "Family"])
+    for (const name of ["Wardrobe", "Furniture", "Cat"])
       button(
         tools,
         name,
@@ -553,19 +585,35 @@ export function mountWorld(root, context) {
       }, "10 Love Coins added.");
     });
     drawer.replaceChildren();
+    drawer.removeAttribute("aria-label");
     if (tab === "Family") {
-      drawer.className = "world-drawer cat-drawer";
+      drawer.className = "world-drawer family-drawer";
+      drawer.setAttribute("aria-label", "Family and pregnancy");
+      const title = document.createElement("h3");
+      title.textContent = "Family";
+      drawer.append(title);
       const family = state.family;
       const phase = familyStage(family);
       const summary = document.createElement("p");
       drawer.append(summary);
       if (phase === "none") {
         summary.textContent = "Start an optional family story. The in-game pregnancy lasts 15 real minutes, even while the game is closed.";
-        button(drawer, "Start a family story", () => change(save => startFamily(save), "Your family story has begun."));
+        button(drawer, "Start pregnancy", async () => {
+          if (await change(save => startFamily(save), "Pregnancy started. Your baby will be ready in 15 minutes.")) return;
+          const error = document.createElement("p");
+          error.setAttribute("role", "alert");
+          error.textContent = hint.textContent;
+          drawer.querySelector('[role="alert"]')?.remove();
+          drawer.append(error);
+        });
       } else if (phase === "expecting") {
-        const minutes = Math.ceil((family.dueAt - Date.now()) / 60000);
-        summary.textContent = `Expecting a baby · about ${minutes} min remaining. The crib is in the bedroom.`;
-        button(drawer, "Check for arrival", () => render());
+        summary.textContent = "Pregnancy in progress. The crib is in the bedroom.";
+        const clock = document.createElement("time");
+        clock.className = "family-countdown";
+        clock.setAttribute("aria-label", "Time remaining");
+        drawer.append(clock);
+        button(drawer, "Go to bedroom", () => change(save => { save.room = 'Bedroom'; }, "Bedroom"));
+        button(drawer, "Check for arrival", render);
       } else if (phase === "ready") {
         summary.textContent = "Your baby is ready to come home.";
         const name = document.createElement("input");
@@ -744,6 +792,7 @@ export function mountWorld(root, context) {
       }
     }
     if (tab === "Cat") drawer.className = "world-drawer cat-drawer";
+    updateFamilyClock();
     scene?.refresh();
     renderInteractions();
   }
@@ -1748,6 +1797,8 @@ export function mountWorld(root, context) {
     const token = Symbol();
     open.token = token;
     state = undefined;
+    clearTimeout(familyTimer);
+    familyEntry.hidden = true;
     accountKey = "";
     scene = undefined;
     if (game) {
@@ -1789,6 +1840,7 @@ export function mountWorld(root, context) {
     },
     close: () => {
       visible = false;
+      clearTimeout(familyTimer);
       view3d?.dispose();view3d=null;
       open.token = undefined;
       television?.close();
@@ -1800,6 +1852,7 @@ export function mountWorld(root, context) {
     },
     pause: () => {
       visible = false;
+      clearTimeout(familyTimer);
       view3d?.dispose();view3d=null;
       stage.querySelectorAll('canvas').forEach(c=>c.style.display='');
       cooking.close();

@@ -2,10 +2,10 @@ export function trackCenter(d){return 19*Math.sin(d/82)+11*Math.sin(d/43);}
 export function trackSlope(d){return 19/82*Math.cos(d/82)+11/43*Math.cos(d/43);}
 export async function createRaceScene(canvas){
  const B=window.BABYLON||await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js';s.onload=()=>resolve(window.BABYLON);s.onerror=reject;document.head.append(s)});
- const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false});engine.setHardwareScalingLevel(Math.max(.75,Math.min(1.5,devicePixelRatio/2)));const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.65,.24,.39,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0035;scene.fogColor=new B.Color3(.64,.24,.39);
+ const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false});engine.setHardwareScalingLevel(Math.max(.75,Math.min(1.5,devicePixelRatio/2)));const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.65,.24,.39,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0030;scene.fogColor=new B.Color3(.52,.23,.39);
  const camera=new B.FreeCamera('chase',new B.Vector3(0,3.7,-8),scene);camera.setTarget(new B.Vector3(0,1,18));camera.fov=1.05;camera.minZ=.1;camera.maxZ=650;
  const hemi=new B.HemisphericLight('sky',new B.Vector3(0,1,0),scene);hemi.intensity=1.05;hemi.diffuse=new B.Color3(.72,.66,1);const light=new B.DirectionalLight('moon',new B.Vector3(-.4,-1,.5),scene);light.intensity=1.15;light.diffuse=new B.Color3(1,.55,.35);
- const glow=new B.GlowLayer('neon',scene,{mainTextureFixedSize:256,blurKernelSize:24});glow.intensity=.8;
+ const glow=new B.GlowLayer('neon',scene,{mainTextureFixedSize:256,blurKernelSize:22});glow.intensity=.65;
  function mat(n,c,e=0,metal=0){const m=new B.StandardMaterial(n,scene);m.diffuseColor=B.Color3.FromHexString(c);m.emissiveColor=m.diffuseColor.scale(e);m.specularColor=new B.Color3(.8,.8,.9).scale(metal);m.specularPower=96;return m;}
  const asphalt=mat('asphalt','#252735'),stripe=mat('stripe','#e2d9ef',.25),pink=mat('pink neon','#ff269e',1),blue=mat('blue neon','#31dfff',1),dark=mat('rubber','#10121a'),glass=mat('glass','#243e60',.12,1),red=mat('tail lights','#ff173e',1),silver=mat('alloy','#b3bfd2',0,1);
  function box(n,w,h,d,x,y,z,m,parent){const o=B.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;if(parent)o.parent=parent;return o;}
@@ -55,7 +55,7 @@ export async function createRaceScene(canvas){
  }
  }catch(e){console.warn('Car asset unavailable',e);}})();
  const sky=B.MeshBuilder.CreateSphere('sunset sky',{diameter:900,segments:24,sideOrientation:B.Mesh.BACKSIDE},scene);
- const skyMat=new B.ShaderMaterial('sunset gradient',scene,{vertexSource:`precision highp float;attribute vec3 position;uniform mat4 worldViewProjection;varying vec3 v;void main(){v=position;gl_Position=worldViewProjection*vec4(position,1.);}`,fragmentSource:`precision highp float;varying vec3 v;void main(){float y=normalize(v).y;vec3 c=mix(vec3(1.,.43,.27),vec3(.65,.12,.48),smoothstep(-.05,.22,y));c=mix(c,vec3(.13,.035,.32),smoothstep(.22,.8,y));float a=sin(v.x*.035+sin(v.z*.05)*2.)*sin(v.z*.035+sin(v.x*.07));float cloud=smoothstep(.24,.68,a)*smoothstep(.04,.13,y)*(1.-smoothstep(.35,.65,y));c=mix(c,vec3(1.,.43,.56),cloud*.65);gl_FragColor=vec4(c,1.);}`},{attributes:['position'],uniforms:['worldViewProjection']});skyMat.backFaceCulling=false;sky.material=skyMat;sky.infiniteDistance=true;sky.applyFog=false;
+ const skyMat=new B.ShaderMaterial('sunset gradient',scene,{vertexSource:`precision highp float;attribute vec3 position;uniform mat4 worldViewProjection;varying vec3 v;void main(){v=position;gl_Position=worldViewProjection*vec4(position,1.);}`,fragmentSource:`precision highp float;varying vec3 v;void main(){float y=normalize(v).y;vec3 c=mix(vec3(1.,.56,.36),vec3(.59,.19,.47),smoothstep(-.05,.22,y));c=mix(c,vec3(.055,.045,.23),smoothstep(.22,.8,y));float a=sin(v.x*.035+sin(v.z*.05)*2.)*sin(v.z*.035+sin(v.x*.07));float cloud=smoothstep(.24,.68,a)*smoothstep(.04,.13,y)*(1.-smoothstep(.35,.65,y));c=mix(c,vec3(1.,.43,.56),cloud*.65);gl_FragColor=vec4(c,1.);}`},{attributes:['position'],uniforms:['worldViewProjection']});skyMat.backFaceCulling=false;sky.material=skyMat;sky.infiniteDistance=true;sky.applyFog=false;
  const sun=B.MeshBuilder.CreateSphere('setting sun',{diameter:34,segments:32},scene);sun.position.set(34,20,220);sun.material=mat('sun','#ffad62',1);sun.applyFog=false;
  const concrete=mat('pavement','#aa728d'),water=mat('ocean','#276b91',.24,1),sand=mat('sand','#d8a18d'),trunk=mat('palm bark','#69404b'),leaf=mat('palm leaves','#22685b',.12),warm=mat('hotel windows','#ffc28b',.85),facade=mat('art deco','#e4a9bc'),tower=mat('blue glass','#34446f',.15,1);
  asphalt.specularColor=new B.Color3(.65,.35,.55);asphalt.specularPower=48;
@@ -65,7 +65,20 @@ export async function createRaceScene(canvas){
  for(let i=0;i<12;i++)for(let j=0;j<2;j++)box('checker',1,.025,1,-5.5+i,.015,j-.5,(i+j)%2?white:black,finish);
  for(const x of [-6.5,6.5])box('finish pillar',.4,5,.4,x,2.5,0,pink,finish);
  const banner=box('finish banner',13,1.5,.3,0,5,0,black,finish);const ft=new B.DynamicTexture('finish lettering',{width:1024,height:128},scene,false);ft.drawText('FINISH  ♡',null,92,'bold 85px sans-serif','#ffffff','#37143f',true);const fm=mat('finish sign','#ffffff',.8);fm.diffuseTexture=ft;fm.emissiveTexture=ft;banner.material=fm;
-box('bay',180,.08,550,110,-.25,180,water);
+ const bay = box('bay',180,.08,550,110,-.25,180,water);
+ const ripples = new B.DynamicTexture('Atlantic water reflections',{width:256,height:512},scene,true);
+ const ocean = ripples.getContext();
+ const wash = ocean.createLinearGradient(0,0,256,0);
+ wash.addColorStop(0,'#486779');wash.addColorStop(.28,'#35476f');
+ wash.addColorStop(.68,'#80536f');wash.addColorStop(1,'#3b456c');
+ ocean.fillStyle=wash;ocean.fillRect(0,0,256,512);
+ for(let i=0;i<950;i++){
+   ocean.fillStyle=i%4?'#cac4f020':'#ffb68638';
+   ocean.fillRect(rand()*256,rand()*512,3+rand()*29,.5+rand()*2);
+ }
+ ripples.update();ripples.uScale=3;ripples.vScale=7;
+ water.diffuseTexture=ripples;water.diffuseColor=new B.Color3(.82,.84,.96);
+ bay.isPickable=false;
  const strips=[],scenery=[];
  for(let i=0;i<35;i++){const z=i*6;for(const x of [-2,2])strips.push({mesh:box('lane',.10,.015,2.8,x,.01,z,stripe),z});for(const x of [-6,6])strips.push({mesh:box('edge',.12,.04,5.8,x,.03,z,x<0?pink:blue),z});}
  function palm(x,z,g){const t=B.MeshBuilder.CreateCylinder('palm trunk',{height:5,diameterTop:.17,diameterBottom:.36,tessellation:8},scene);t.parent=g;t.position.set(x,2.5,z);t.material=trunk;for(let k=0;k<7;k++){const a=k*Math.PI*2/7;const f=B.MeshBuilder.CreateSphere('palm frond',{diameter:1,segments:6},scene);f.parent=g;f.scaling.set(.55,.15,3.1);f.position.set(x+Math.sin(a)*1.05,5.05,z+Math.cos(a)*1.05);f.rotation.y=a;f.rotation.x=.25;f.material=leaf;}}

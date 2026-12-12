@@ -89,8 +89,11 @@ function button(root, label, onClick) {
 export function mountArcade(root, { name, saveScore, artURL, db }) {
   const hub = element("section", "", root);
   hub.className = "arcade-hub";
-  element("h2", "The Doll & The Don Arcade", hub);
-  element("p", "Earn 100 Love Coins for each completed round.", hub);
+  const masthead = element("header", "", hub);
+  masthead.className = "arcade-masthead";
+  element("h2", "The Doll & The Don Arcade", masthead);
+  const reward = element("p", "100 Love Coins per completed round", masthead);
+  reward.className = "arcade-reward";
   const menu = element("div", "", hub);
   menu.className = "arcade-menu";
   const dialog = element("dialog", "", document.body);
@@ -108,7 +111,8 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
       "--arcade-art",
       `url("${new URL(art, document.baseURI).href}")`,
     );
-    for(const label of [element("small", genre, card),element("strong", game, card)]){label.style.position="relative";label.style.zIndex="1";}
+    element("small", genre, card);
+    element("strong", game, card);
   }
   return {
     openPenalties: () =>
@@ -362,16 +366,32 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
         question("Sofia chooses");
       }
     }
-    intro();
+    if (game === "Love Racing") play();
+    else intro();
   }
 }
 
 function mountRace(root, info, finish, name, db, art) {
   let renderer=null, trackSlope=()=>0, generation=0;let raf=0, stopped=false, running=false, mode='npc', round=0, times=[];
-  const choose=element('div','',root);choose.style.cssText='display:grid;gap:12px;padding:16px;background:linear-gradient(145deg,#263e60,#121b2b);border-radius:18px;color:white';const hero=element('div','',choose);hero.style.cssText='position:relative;overflow:hidden;aspect-ratio:16/10;border-radius:14px;background:linear-gradient(0deg,#10182755,transparent),url("'+new URL(art,document.baseURI).href+'") center/cover';element('h2','Atlantic Coast Grand Prix',choose);element('p','1.8 KM · SUNSET CIRCUIT · 3 RIVALS',choose);
-  button(choose,'Start · Solo race',()=>start('npc'));
-  button(choose,'Multiplayer · Race together',join);button(choose,'Sofia vs Ismail · time trial',()=>start('duel'));
-  info.textContent='Choose your race';
+  const choose = element('div', '', root);
+  choose.className = 'race-select';
+  const hero = element('div', '', choose);
+  hero.className = 'race-hero';
+  hero.style.setProperty('--race-art', 'url("' + new URL(art, document.baseURI).href + '")');
+  element('small', '1.8 km · Sunset circuit', hero);
+  element('h3', 'Atlantic Coast Grand Prix', hero);
+  const modes = element('div', '', choose);
+  modes.className = 'race-modes';
+  for (const [title, detail, action] of [
+    ['Solo race', 'Race three rivals', () => start('npc')],
+    ['Race together', 'Play online with your partner', join],
+    ['Time trial', 'Take turns on one device', () => start('duel')]
+  ]) {
+    const choice = button(modes, '', action);
+    element('strong', title, choice);
+    element('small', detail, choice);
+  }
+  info.textContent = 'Choose your race';
   let keys=new Set(), listeners=[], online=null, poll=0, busy=false, opponent=null, raceStart=0, local={distance:0,lane:0,finished:null};
   async function join(){
     if(online||stopped)return;
@@ -398,16 +418,44 @@ function mountRace(root, info, finish, name, db, art) {
     }catch(e){status.textContent=e.message;online=null;button(choose,'Retry',join);}
   }
   function listen(target,event,fn){target.addEventListener(event,fn);listeners.push(()=>target.removeEventListener(event,fn));}
-  function cleanup(){root.style.cssText='';generation++;renderer?.dispose();renderer=null;cancelAnimationFrame(raf);keys.clear();listeners.splice(0).forEach(fn=>fn());running=false;}
+  function cleanup(){root.classList.remove('race-live');root.removeAttribute('data-boost');root.style.cssText='';generation++;renderer?.dispose();renderer=null;cancelAnimationFrame(raf);keys.clear();listeners.splice(0).forEach(fn=>fn());running=false;}
   async function start(selected){
     cleanup();mode=selected;root.replaceChildren();
-    const canvas=element('canvas','',root);canvas.width=480;canvas.height=640;root.style.cssText='position:fixed;inset:0;z-index:9999;display:block;background:#181022;color:#fff;overflow:hidden';
+    const canvas=element('canvas','',root);canvas.width=480;canvas.height=640;root.classList.add('race-live');
     canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;background:#182436;touch-action:none';
-    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=free-hypercar13');trackSlope=module.trackSlope;const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){root.style.cssText='';info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
-    const exit=button(root,'✕ Exit',()=>{cleanup();finish(0,'Race exited');});exit.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;z-index:2;background:#170e2880;color:white;border:1px solid #ffffff55;border-radius:20px;padding:8px 14px';const brand=element('div','LOVE RACING ♡',root);brand.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 18px);right:15px;color:#fff;font-weight:900;letter-spacing:2px;text-shadow:0 0 12px #ff269e';const hud=element('div','',root);hud.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 58px);left:12px;right:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none';const meters=['SPEED','TIME','DISTANCE','NITRO'].map(label=>{const tile=element('div','',hud);tile.style.cssText='background:#170e2870;border:1px solid #ffffff35;border-radius:14px;padding:7px 2px;backdrop-filter:blur(8px)';const small=element('small',label,tile);small.style.cssText='display:block;color:#c2bfd1;font-size:10px;letter-spacing:1px';const val=element('strong','0',tile);val.style.cssText='font-size:15px;color:white';return val;});
-    const progress=element('div','',root);progress.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 120px);left:12px;right:12px;height:7px;background:#ffffff35;border-radius:8px;overflow:hidden';const fill=element('div','',progress);fill.style.cssText='height:100%;width:0%;background:linear-gradient(90deg,#ff48b8,#65eaff)';const notice=element('div','',root);notice.style.cssText='position:absolute;top:calc(env(safe-area-inset-top) + 138px);left:12px;right:12px;text-align:center;color:white;font-weight:900;font-size:17px;text-shadow:0 2px 8px #000;pointer-events:none';const countdown=element('div','',root);countdown.style.cssText='position:absolute;top:38%;left:0;right:0;text-align:center;font-size:72px;font-weight:900;color:white;text-shadow:0 0 25px #ff269e;pointer-events:none';const nitroTrack=element('div','',meters[3].parentElement);nitroTrack.style.cssText='height:5px;margin:5px 5px 0;background:#ffffff25;border-radius:8px;overflow:hidden';const nitroFill=element('div','',nitroTrack);nitroFill.style.cssText='height:100%;width:100%;background:#a66cff';let boostButton;const controls=element('div','',root);controls.style.cssText='position:absolute;bottom:calc(env(safe-area-inset-bottom) + 20px);left:12px;right:12px;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;touch-action:none';
+    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=family-arcade1');trackSlope=module.trackSlope;const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){cleanup();root.replaceChildren(choose);info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
+    const shade = element('div', '', root);
+    shade.className = 'race-vignette';
+    const cockpit = element('div', '', root);
+    cockpit.className = 'race-cockpit';
+    const heading = element('div', '', cockpit);
+    heading.className = 'race-heading';
+    element('strong', 'LOVE RACING', heading);
+    button(heading, 'Exit', () => { cleanup(); finish(0, 'Race exited'); });
+    const hud = element('div', '', cockpit);
+    hud.className = 'race-meters';
+    const meters = ['Speed','Time','Distance','Nitro'].map(label => {
+      const tile = element('div', '', hud);
+      element('small', label, tile);
+      return element('strong', '0', tile);
+    });
+    const progress = element('div', '', cockpit);
+    progress.className = 'race-progress';
+    const fill = element('div', '', progress);
+    const notice = element('div', '', cockpit);
+    notice.className = 'race-notice';
+    const countdown = element('div', '', root);
+    countdown.className = 'race-countdown';
+    const nitroTrack = element('div', '', meters[3].parentElement);
+    nitroTrack.className = 'race-nitro';
+    const nitroFill = element('div', '', nitroTrack);
+    let boostButton;
+    const controls = element('div', '', root);
+    controls.className = 'race-controls';
     for(const [label,key] of [['◀','left'],['▶','right'],['NITRO','boost'],['BRAKE','brake'],['ACCELERATE','gas']]){
-      const b=button(controls,label,()=>{});b.style.cssText='min-width:0;padding:15px 2px;font-size:13px;font-weight:800;touch-action:none;user-select:none;border:1px solid #ffffff25;border-radius:28px;color:white;backdrop-filter:blur(8px);background:'+(key==='gas'?'#247d6270':key==='brake'?'#a33c5370':key==='boost'?'#7153b580':'#35445c70')+';grid-column:span '+(key==='gas'?2:1);
+      const b = button(controls, label, () => {});
+      b.dataset.control = key;
+      if (key === 'left' || key === 'right') b.setAttribute('aria-label', 'Steer ' + key);
       if(key==='boost')boostButton=b;listen(b,'pointerdown',e=>{e.preventDefault();keys.add(key);try{b.setPointerCapture(e.pointerId)}catch{};});
       for(const ev of ['pointerup','pointercancel','lostpointercapture'])listen(b,ev,()=>keys.delete(key));
     }
@@ -467,6 +515,7 @@ function mountRace(root, info, finish, name, db, art) {
         }
       }
       [Math.round(speed*3.6)+' km/h',elapsed.toFixed(2)+'s',Math.min(100,Math.round(distance/length*100))+'%',Math.round(nitro)+'%'].forEach((v,i)=>meters[i].textContent=v);meters[3].style.color=nitro>=25?'#d5baff':'#ff9d9d';nitroFill.style.width=nitro+'%';nitroFill.style.background=boostActive?'#65eaff':nitro<25?'#ff607d':'#a66cff';if(boostButton){boostButton.textContent=boostActive?'BOOST!':boostLocked?(nitro<25?'CHARGING':'RELEASE'):rechargeDelay>0?'COOLDOWN':'NITRO';boostButton.style.opacity=boostLocked?'.6':'1';}
+      root.dataset.boost = String(boostActive);
       fill.style.width=Math.min(100,distance/length*100)+'%';const rank=mode==='npc'?1+rivals.filter(r=>r.d>distance).length:mode==='online'&&opponent?1+Number(opponent.distance>distance):1;const turnAhead=trackSlope(distance+45)-trackSlope(distance);notice.textContent=(mode==='npc'?'P'+rank+'/4 · ':mode==='online'?'P'+rank+'/2 · ':'')+Math.max(0,Math.ceil(length-distance))+' m to finish'+(length-distance<200?' · FINAL STRETCH':Math.abs(turnAhead)>.18?' · '+(turnAhead>0?'RIGHT CURVE →':'← LEFT CURVE'):'');countdown.textContent=count>0?Math.ceil(count):elapsed<.7?'GO!':'';renderer.draw({x,distance,driver,boost:boostActive,rivals:mode==='npc'?rivals:mode==='online'&&opponent?[{x:opponent.lane,d:opponent.distance}]:[]});if(count>0)info.textContent='Starting in '+Math.ceil(count)+'…';else info.textContent=driver+' · Neo Miami · '+(mode==='online'?'Online race':'1.8 km');raf=requestAnimationFrame(tick);
     }
     running=true;raf=requestAnimationFrame(tick);

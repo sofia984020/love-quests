@@ -136,10 +136,12 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
     heading.id = "arcade-title";
     const arena = element("div", "", dialog);
     arena.className = "arcade-arena";
+    arena.dataset.game = game;
     if (!dialog.open) dialog.showModal();
 
     function intro() {
       arena.replaceChildren();
+      arena.dataset.phase = "intro";
       const cover = element("div", "", arena);
       cover.className = "arcade-cover";
       for(const label of [element("small", genre, cover),element("p", description, cover),button(cover, "Start game", play)]){label.style.position="relative";label.style.zIndex="1";}cover.querySelector("button").focus();
@@ -149,6 +151,7 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
       stop();
       stop = () => {};
       arena.replaceChildren();
+      arena.dataset.phase = "play";
       const info = element("p", "", arena);
       info.className = "arcade-score";
       info.setAttribute("aria-live", "polite");
@@ -162,7 +165,8 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
         finished = true;
         stop();
         grid.replaceChildren();
-        grid.className = "arcade-result";
+        grid.className = "arcade-result arcade-finish";
+        arena.dataset.phase = "result";
         info.textContent = summary;
         if(game==="Love Racing"){
  const win=/Finished #1|You win|Sofia wins|Ismail wins/.test(summary);
@@ -276,7 +280,7 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
           const cell = button(grid, "", () => {
             if (board[index]) return;
             board[index] = turn;
-            cell.textContent = turn;
+            cell.textContent = turn === "O" ? "♡" : "×";
             cell.dataset.mark = turn;
             cell.setAttribute(
               "aria-label",
@@ -323,8 +327,10 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
           const [prompt, ...choices] = questions[index];
           info.textContent = `Round ${index + 1} of ${questions.length} · ${player}`;
           element("h3", prompt, grid);
+          const answers = element("div", "", grid);
+          answers.className = "arcade-answers";
           for (const choice of choices)
-            button(grid, choice, () => {
+            button(answers, choice, () => {
               if (answer === undefined) {
                 answer = choice;
                 grid.replaceChildren();
@@ -423,7 +429,7 @@ function mountRace(root, info, finish, name, db, art, backToModes) {
     cleanup();mode=selected;root.replaceChildren();
     const canvas=element('canvas','',root);canvas.width=480;canvas.height=640;root.classList.add('race-live');
     canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;background:#182436;touch-action:none';
-    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=family-arcade1');trackSlope=module.trackSlope;const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){cleanup();root.replaceChildren(choose);info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
+    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=arcade-finish1');trackSlope=module.trackSlope;const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){cleanup();root.replaceChildren(choose);info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
     const shade = element('div', '', root);
     shade.className = 'race-vignette';
     const cockpit = element('div', '', root);

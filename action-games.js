@@ -2,7 +2,9 @@ function actionGame(game, root, ctx, done) {
   const c = document.createElement("canvas");
   c.width = 640;
   c.height = 360;
-  c.style.cssText = "width:100%;border-radius:16px;touch-action:none";
+  c.className = "arcade-playfield";
+  c.setAttribute("aria-label", game + " playfield");
+  root.dataset.actionGame = game;
   root.append(c);
   const g = c.getContext("2d");
   const controls = document.createElement("div");
@@ -130,6 +132,81 @@ function actionGame(game, root, ctx, done) {
     }
     g.restore();
   }
+  function paintStadium() {
+    const sky = g.createLinearGradient(0, 0, 0, 200);
+    sky.addColorStop(0, "#121a35");
+    sky.addColorStop(.62, "#475375");
+    sky.addColorStop(1, "#ba7d74");
+    rect(0, 0, 640, 360, sky);
+    let seed = 27;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const crowd = ["#8e8aa1", "#dbc6b6", "#b65768", "#465271", "#bbb4bd"];
+    for (let row = 0; row < 11; row++) {
+      const y = 74 + row * 10;
+      rect(0, y, 640, 9, row % 2 ? "#313952" : "#3b425b");
+      for (let x = 3; x < 640; x += 6) {
+        const jitter = random();
+        ellipse(x + jitter * 5, y + 4 + random() * 4, 1.8 + jitter, 2.1, crowd[Math.floor(random() * crowd.length)]);
+      }
+    }
+    for (const x of [62, 580]) {
+      line(x, 135, x, 45, 3, "#828dab");
+      const glow = g.createRadialGradient(x, 44, 2, x, 44, 78);
+      glow.addColorStop(0, "#fff1e0b9");
+      glow.addColorStop(1, "#ffd9be00");
+      ellipse(x, 44, 78, 78, glow);
+      for (let i = -2; i <= 2; i++) rect(x + i * 6 - 2, 40, 4, 7, "#fff1e0");
+    }
+    const grass = g.createLinearGradient(0, 180, 0, 360);
+    grass.addColorStop(0, "#38684f");
+    grass.addColorStop(1, "#14352f");
+    rect(0, 183, 640, 177, grass);
+    for (let i = 0; i < 9; i++) {
+      const y = 184 + (i / 9) ** 1.6 * 176;
+      const to = 184 + ((i + 1) / 9) ** 1.6 * 176;
+      if (i % 2) rect(0, y, 640, to - y, "#b0ffd213");
+    }
+    for (let i = 0; i < 3600; i++) {
+      const y = 185 + random() * 175;
+      rect(random() * 640, y, 1 + (y - 185) / 55, .6, i % 2 ? "#9bcda62a" : "#142e2780");
+    }
+    line(150, 201, 490, 201, 2, "#d9e7d0");
+    line(150, 201, 72, 279, 2, "#d9e7d0");
+    line(490, 201, 568, 279, 2, "#d9e7d0");
+    line(72, 279, 568, 279, 2, "#d9e7d0");
+  }
+  let stadium;
+  function drawStadium() {
+    if (!stadium) {
+      paintStadium();
+      stadium = document.createElement("canvas");
+      stadium.width = c.width;
+      stadium.height = c.height;
+      stadium.getContext("2d").drawImage(c, 0, 0);
+    }
+    g.drawImage(stadium, 0, 0);
+  }
+  function scorePanel(label, x, y, width, accent) {
+    g.beginPath();
+    g.roundRect(x, y, width, 32, 9);
+    g.fillStyle = "#161325d9";
+    g.fill();
+    g.strokeStyle = accent + "90";
+    g.lineWidth = 1;
+    g.stroke();
+    text(label, x + width / 2, y + 21, 15, "#fff5ef");
+  }
+  function drawFootball(x, y, radius) {
+    ellipse(x, y + radius * .85, radius * 1.26, radius * .38, "#111c22a0");
+    const leather = g.createRadialGradient(x - radius * .4, y - radius * .4, 1, x, y, radius);
+    leather.addColorStop(0, "#ffffff");
+    leather.addColorStop(1, "#92a7b1");
+    ellipse(x, y, radius, radius, leather);
+    for (let patch = 0; patch < 4; patch++) {
+      const theta = patch * Math.PI / 2 + (ball?.t ?? 0) * 8;
+      ellipse(x + Math.cos(theta) * radius * .54, y + Math.sin(theta) * radius * .54, radius * .2, radius * .18, "#34414d");
+    }
+  }
   function end() {
     active = false;
     cancelAnimationFrame(raf);
@@ -143,21 +220,24 @@ function actionGame(game, root, ctx, done) {
     me.jump = Math.max(0, me.jump - dt);
     me.attack = Math.max(0, me.attack - dt);
     me.block = Math.max(0, me.block - dt);
-    let sky = g.createLinearGradient(0, 0, 0, 360);
-    sky.addColorStop(0, "#221334");
-    sky.addColorStop(1, "#a34b76");
-    rect(0, 0, 640, 360, sky);
-    for (let i = 0; i < 15; i++) {
-      let h = 45 + ((i * 43) % 120);
-      rect(i * 45, 220 - h, 38, h, "#241a38");
-      for (let j = 0; j < h - 10; j += 17)
-        rect(i * 45 + 9, 225 - h + j, 4, 5, "#e4a875");
-    }
-    if ((fight || runner) && venue.complete && venue.naturalWidth) {
-      g.drawImage(venue, 0, 0, 640, 360);
-      rect(0, 0, 640, 360, "#1d103755");
-    }
-    rect(0, 280, 640, 80, "#30253890");
+    if (fight || runner) {
+      const backdrop = g.createLinearGradient(0, 0, 0, 360);
+      backdrop.addColorStop(0, "#27213f");
+      backdrop.addColorStop(1, "#a95c74");
+      rect(0, 0, 640, 360, backdrop);
+      if (venue.complete && venue.naturalWidth) {
+        const width = Math.min(venue.naturalWidth, venue.naturalHeight * 640 / 360);
+        const height = width * 360 / 640;
+        g.drawImage(venue, (venue.naturalWidth - width) / 2, (venue.naturalHeight - height) / 2,
+          width, height, 0, 0, 640, 360);
+      }
+      const shade = g.createLinearGradient(0, 0, 0, 360);
+      shade.addColorStop(0, "#160c26d0");
+      shade.addColorStop(.34, "#17122e10");
+      shade.addColorStop(.8, "#10091b18");
+      shade.addColorStop(1, "#10091bb5");
+      rect(0, 0, 640, 360, shade);
+    } else drawStadium();
     if (fight) {
       if (keys.has("left")) me.x -= dt * 190;
       if (keys.has("right")) me.x += dt * 190;
@@ -171,12 +251,13 @@ function actionGame(game, root, ctx, done) {
         me.hp = Math.max(0, me.hp - (me.block ? 2 : 9));
       }
       rival.attack = Math.max(0, rival.attack - dt);
-      rect(20, 20, 250, 14, "#38283f");
-      rect(20, 20, (250 * me.hp) / 100, 14, "#f37bb4");
-      rect(370, 20, 250, 14, "#38283f");
-      rect(370, 20, (250 * rival.hp) / 100, 14, "#f5bd78");
-      text(mine ? "THE DOLL" : "THE DON", 145, 55);
-      text(mine ? "THE DON" : "THE DOLL", 495, 55);
+      scorePanel(mine ? "THE DOLL" : "THE DON", 20, 15, 205, "#ef91b1");
+      scorePanel(mine ? "THE DON" : "THE DOLL", 415, 15, 205, "#ffd1a0");
+      rect(20, 52, 250, 6, "#231725");
+      rect(20, 52, (250 * me.hp) / 100, 6, "#f37bb4");
+      rect(370, 52, 250, 6, "#38283f");
+      rect(620 - (250 * rival.hp) / 100, 52, (250 * rival.hp) / 100, 6, "#f5bd78");
+
       person(me, mine, Math.sign(rival.x - me.x) || 1, keys.size > 0);
       person(rival, !mine, Math.sign(me.x - rival.x) || -1, true);
       if (!me.hp || !rival.hp) {
@@ -195,25 +276,33 @@ function actionGame(game, root, ctx, done) {
         });
       }
       for (let i = 0; i < 3; i++) {
-        rect(0, 220 + i * 36, 640, 34, i % 2 ? "#4c3651" : "#382b48");
-        for (let x = 0; x < 640; x += 80)
-          rect(
-            (x - ((elapsed * 150) % 80) + 80) % 640,
-            252 + i * 36,
-            35,
-            2,
-            "#a68a9c",
-          );
+        const y = 220 + i * 36;
+        const path = g.createLinearGradient(0, y, 0, y + 36);
+        path.addColorStop(0, i === me.lane ? "#405251ef" : "#263846eb");
+        path.addColorStop(1, "#141e2bed");
+        rect(0, y, 640, 36, path);
+        for (let x = -80; x < 640; x += 80) {
+          const stripe = x - ((elapsed * 150) % 80);
+          rect(stripe, y + 33, 31, 1, "#ffd0a36f");
+        }
       }
       for (const o of obstacles) {
         o.x -= dt * (180 + elapsed * 3);
-        text(
-          o.heart ? "♥" : "▰",
-          o.x,
-          247 + o.lane * 36,
-          28,
-          o.heart ? "#ff8fbe" : "#e8ad70",
-        );
+        if (!o.hit) {
+          const y = 246 + o.lane * 36;
+          if (o.heart) {
+            ellipse(o.x, y - 9, 13, 13, "#5f2a49");
+            text("♥", o.x, y - 3, 20, "#ff9fbe");
+          } else {
+            ellipse(o.x, y, 17, 3, "#0e151ac0");
+            g.beginPath();
+            g.roundRect(o.x - 14, y - 15, 28, 14, 2);
+            g.fillStyle = "#bb804e";
+            g.fill();
+            line(o.x - 12, y - 13, o.x + 11, y - 13, 2, "#ffd093");
+            line(o.x - 7, y - 3, o.x + 8, y - 13, 2, "#6c4b39");
+          }
+        }
         if (!o.hit && Math.abs(o.x - 110) < 22 && o.lane === me.lane) {
           o.hit = true;
           if (o.heart) score += 10;
@@ -228,15 +317,14 @@ function actionGame(game, root, ctx, done) {
       g.translate(0, me.lane * 36 - 42);
       person({ ...me, x: 110 }, mine, 1, true);
       g.restore();
-      text("HEARTS " + score, 320, 45, 24);
+      scorePanel("HEARTS  " + score, 248, 17, 144, "#ff97bc");
     } else {
-      rect(0, 190, 640, 170, "#27554c");
-      rect(150, 65, 340, 140, "#b9a9c5");
-      rect(160, 75, 320, 120, "#352c48");
-      for (let i = 0; i < 320; i += 20)
-        line(160 + i, 75, 160 + i, 195, 1, "#80768d");
-      for (let i = 0; i < 120; i += 20)
-        line(160, 75 + i, 480, 75 + i, 1, "#80768d");
+      rect(155, 70, 330, 131, "#171f3a49");
+      for (let x = 162; x < 485; x += 13) line(x, 72, x, 201, 1, "#ddddea6c");
+      for (let y = 79; y < 201; y += 10) line(155, y, 485, y, 1, "#ddddea6c");
+      line(153, 202, 153, 68, 6, "#f2ede6");
+      line(153, 68, 487, 68, 6, "#f2ede6");
+      line(487, 68, 487, 202, 6, "#f2ede6");
       person(
         { x: 320 + (ball ? ball.keeper : 0) * 105 },
         !mine,
@@ -246,16 +334,11 @@ function actionGame(game, root, ctx, done) {
         76,
       );
       person({ x: 274 }, mine, 1, false, 303, 128);
-      ellipse(
-        320 + (ball ? ball.aim * 105 * ball.t : 0),
-        ball ? 315 - ball.t * 165 : 315,
-        9,
-        9,
-        "#fff",
-      );
-      text("GOALS " + score + " / " + shots, 320, 30);
-      text("Aim: " + ["LEFT", "CENTER", "RIGHT"][aim + 1], 320, 350);
-      text(kickMessage, 320, 222, 17);
+      drawFootball(320 + (ball ? ball.aim * 105 * ball.t : 0),
+        ball ? 315 - ball.t * 165 : 315, ball ? 10 - ball.t * 4 : 10);
+      scorePanel("GOALS  " + score + " / " + shots, 243, 14, 154, "#a6dec3");
+      scorePanel("Aim  " + ["LEFT", "CENTER", "RIGHT"][aim + 1], 242, 323, 156, "#acdec7");
+      scorePanel(kickMessage, 247, 211, 146, "#f1cca2");
       if (ball) {
         ball.t += dt * 1.7;
         if (ball.t >= 1) {

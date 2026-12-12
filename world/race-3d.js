@@ -28,6 +28,34 @@ export async function createRaceScene(canvas){
  // Environment lighting for PBR models; fallback cars remain visible until a valid model loads.
  const env=B.CubeTexture.CreateFromPrefilteredData('https://assets.babylonjs.com/environments/environmentSpecular.env',scene);scene.environmentTexture=env;scene.environmentIntensity=.65;
  const cars=[player,...others];
+ const contactTexture=new B.DynamicTexture('soft tire contact',128,scene,false);
+ const contactContext=contactTexture.getContext();
+ const shade=contactContext.createRadialGradient(64,64,17,64,64,63);
+ shade.addColorStop(0,'#170d23d9');
+ shade.addColorStop(.56,'#170d2388');
+ shade.addColorStop(1,'#170d2300');
+ contactContext.fillStyle=shade;
+ contactContext.fillRect(0,0,128,128);
+ contactTexture.hasAlpha=true;
+ contactTexture.update();
+ const contact=new B.StandardMaterial('ambient contact shadow',scene);
+ contact.diffuseTexture=contactTexture;
+ contact.useAlphaFromDiffuseTexture=true;
+ contact.disableLighting=true;
+ contact.emissiveColor=new B.Color3(.16,.1,.2);
+ const shadows=cars.map(car=>{
+   const mesh=B.MeshBuilder.CreateGround('car contact shadow',{width:3.3,height:5.8},scene);
+   mesh.material=contact;
+   mesh.isPickable=false;
+   return {car,mesh};
+ });
+ scene.onBeforeRenderObservable.add(()=>{
+   for(const {car,mesh} of shadows){
+     mesh.setEnabled(car.isEnabled());
+     mesh.position.set(car.position.x,.025,car.position.z);
+     mesh.rotation.y=car.rotation.y;
+   }
+ });
  (async()=>{try{
  if(!B.SceneLoader.IsPluginForExtensionAvailable('.glb'))await new Promise((ok,fail)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js';t.onload=ok;t.onerror=fail;document.head.append(t)});
  // Free CC0 Electric Hypercar by Mint; preserve procedural fallback on load failure.

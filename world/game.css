@@ -793,3 +793,5 @@
 @media (max-width: 350px) {
   .lq-camera-options > div { left: auto; right: 0; }
 }
+.race-live > canvas { pointer-events: none; }
+.race-cockpit, .race-controls { z-index: 2; }

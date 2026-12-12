@@ -1,6 +1,6 @@
 import { familyStage, startFamily, welcomeBaby, careForBaby } from './family.js?v=evening-home1';
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=evening-home1';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=evening-home1';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=home-clean1';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js?v=evening-home1";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -89,7 +89,6 @@ export function mountWorld(root, context) {
   shell.className = "little-world";
   shell.innerHTML = `
     <header class="world-header"><h2>Our Little World</h2><output class="wallet"></output></header>
-    <button type="button" class="family-entry" hidden></button>
     <nav class="room-nav" aria-label="Locations"></nav>
     <div class="world-stage" aria-label="Walkable room"><p class="world-location-sign" hidden>TAGHAZOUT</p></div>
     <p class="world-hint" aria-live="polite"></p>
@@ -100,7 +99,6 @@ export function mountWorld(root, context) {
   const query = (selector) => shell.querySelector(selector);
   const stage = query(".world-stage");
   const nav = query(".room-nav");
-  const familyEntry = query(".family-entry");
   const sign = query(".world-location-sign");
   const interactions = query(".world-interactions");
   const tools = query(".world-tools");
@@ -115,14 +113,13 @@ export function mountWorld(root, context) {
     selected,
     playingUntil = 0,
     busy = false;
-  let tab = "Wardrobe";
+  let tab;
   let lastIdentity = "";
   let television;
   let visible = false;
   let view3d;
   let pending3d = false;
   let familyTimer;
-  familyEntry.addEventListener('click', openFamily);
 
   function openFamily() {
     if (!state) return;
@@ -135,13 +132,7 @@ export function mountWorld(root, context) {
 
   function updateFamilyClock() {
     clearTimeout(familyTimer);
-    const phase = familyStage(state?.family);
-    familyEntry.hidden = !state;
-    familyEntry.textContent = {
-      none: 'Family · Start an in-game pregnancy', expecting: 'Family · Pregnancy in progress',
-      ready: 'Family · Your baby is ready', baby: 'Family · Visit your baby'
-    }[phase];
-    if (phase !== 'expecting') return;
+    if (tab !== 'Family' || familyStage(state?.family) !== 'expecting') return;
     const clock = drawer.querySelector('.family-countdown');
     if (clock) {
       const total = Math.max(0, Math.ceil((state.family.dueAt - Date.now()) / 1000));
@@ -206,7 +197,7 @@ export function mountWorld(root, context) {
       game?.loop.sleep();
       view3d.refresh(state);
       renderInteractions();
-      status('Tap a room’s floor to walk there. Drag to orbit or pinch to zoom.');
+      status('Tap a room to walk there. Drag to pan, pinch to zoom, or tap furniture to use it.');
     } catch (error) {
       status('3D unavailable: ' + error.message);
     } finally {
@@ -431,6 +422,17 @@ export function mountWorld(root, context) {
     });
   }
 
+  function disclosure(parent, label) {
+    const details = document.createElement('details');
+    details.className = 'world-disclosure';
+    const summary = document.createElement('summary');
+    summary.textContent = label;
+    const body = document.createElement('div');
+    details.append(summary, body);
+    parent.append(details);
+    return body;
+  }
+
   function renderInteractions() {
     interactions.replaceChildren();
     if (!scene || !state) return;
@@ -458,25 +460,12 @@ export function mountWorld(root, context) {
       return;
     }
     if (view3d) {
-      const actions = [
-        ['Hug', 'hug'], ['Dance', 'dance'], ['Slow dance', 'slow'],
-        ['Hold hands', 'hold'], ['Forehead kiss', 'forehead']
-      ];
-      if (state.room === 'Living room') actions.push(['Cuddle', 'cuddle']);
-      for (const [label, action] of actions)
-        button(interactions, label, () => view3d?.action(action));
-      button(interactions, 'Stop activity', () => { radio.stop(); view3d?.action('stand'); });
-      if (placementUndo?.account === accountKey) button(interactions, 'Undo furniture placement', undoPlacement);
-      if (state.room === 'Bedroom') button(interactions, 'Sleep', () => view3d?.action('sleep'));
       if (state.room === 'Kitchen') {
-        button(interactions, 'Cook dinner', cookDinner);
+        button(interactions, 'Cook', () => view3d?.context('cook'));
         button(interactions, 'Dining table', () => view3d?.context('eat'));
-        button(interactions, 'Dinner and slow dance', startEvening);
       }
-      if (context.openPenalties && (state.room === 'Beach' ||
-          scene.props.some(({ item }) => item.name === 'PlayStation setup'))) {
-        button(interactions, 'Penalty Showdown', context.openPenalties);
-      }
+      button(interactions, 'Stop activity', () => { radio.stop(); view3d?.action('stand'); });
+      if (placementUndo?.account === accountKey) button(interactions, 'Undo placement', undoPlacement);
       return;
     }
     if (scene.activity) {
@@ -504,12 +493,13 @@ export function mountWorld(root, context) {
     const bed = scene.props.find(({ item }) => item.name === "Burgundy bed");
     if (seat) button(interactions, "Sit", () => scene.interact("sit", seat));
     if (bed) button(interactions, "Sleep", () => scene.interact("sleep", bed));
-    button(interactions, "Hug", () => scene.interact("hug"));
-    button(interactions, "Dance", () => scene.interact("dance"));
-    if (
+    const together = disclosure(interactions, 'Together');
+    button(together, "Hug", () => scene.interact("hug"));
+    button(together, "Dance", () => scene.interact("dance"));
+    if (context.openPenalties && (
       state.room === "Beach" ||
       scene.props.some(({ item }) => item.name === "PlayStation setup")
-    )
+    ))
       button(interactions, "Penalty Showdown", context.openPenalties);
     const props = scene.props.filter(({ item }) =>
       interactiveDecor.has(item.name),
@@ -557,36 +547,36 @@ export function mountWorld(root, context) {
       }
     }
     tools.replaceChildren();
-    button(tools, 'Switch to 3D', toggle3d).dataset.rendererSwitch = '';
-    updateSwitch();
     if (view3d && !supports3DRoom(state.room)) returnTo2D();
     view3d?.refresh(state);
-    for (const name of ["Wardrobe", "Furniture", "Cat"])
-      button(
-        tools,
-        name,
-        () => {
-          selected = undefined;
-          tab = name;
-          render();
-          status("Tap the floor to walk.");
-        },
-        name === tab,
-      );
-    button(tools, "Daily coins", () => {
-      const today = new Intl.DateTimeFormat("sv-SE", {
-        timeZone: "Africa/Casablanca",
-      }).format(new Date());
-      change((save) => {
-        if (save.daily === today)
-          throw new Error("Today’s 10 Love Coins have already been claimed.");
+    for (const name of ["Wardrobe", "Furniture", "Cat"]) {
+      button(tools, name, () => {
+        selected = undefined;
+        furniturePreview = undefined;
+        tab = tab === name ? undefined : name;
+        render();
+      }, name === tab);
+    }
+    const more = disclosure(tools, 'More');
+    if (supports3DRoom(state.room) || pending3d)
+      button(more, 'Switch to 3D', toggle3d).dataset.rendererSwitch = '';
+    updateSwitch();
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Casablanca" }).format(new Date());
+    if (state.daily !== today) button(more, "Claim 10 daily coins", () => {
+      change(save => {
+        if (save.daily === today) throw new Error("Today’s 10 Love Coins have already been claimed.");
         save.daily = today;
         save.coins += 10;
       }, "10 Love Coins added.");
     });
+    if (state.family) button(more, 'Family', openFamily);
+    if (!more.children.length) more.parentElement.remove();
     drawer.replaceChildren();
+    drawer.hidden = !tab;
     drawer.removeAttribute("aria-label");
-    if (tab === "Family") {
+    if (!tab) {
+      drawer.className = "world-drawer";
+    } else if (tab === "Family") {
       drawer.className = "world-drawer family-drawer";
       drawer.setAttribute("aria-label", "Family and pregnancy");
       const title = document.createElement("h3");
@@ -1798,7 +1788,6 @@ export function mountWorld(root, context) {
     open.token = token;
     state = undefined;
     clearTimeout(familyTimer);
-    familyEntry.hidden = true;
     accountKey = "";
     scene = undefined;
     if (game) {

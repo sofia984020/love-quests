@@ -201,7 +201,7 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
 
       if (game === "Love Racing") {
         grid.className = "arcade-action";
-        stop = mountRace(grid, info, finish, name, db, art);
+        stop = mountRace(grid, info, finish, name, db, art, play);
       } else if (
         ["Love Rush", "Penalty Showdown", "The Doll vs The Don"].includes(game)
       ) {
@@ -371,7 +371,7 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
   }
 }
 
-function mountRace(root, info, finish, name, db, art) {
+function mountRace(root, info, finish, name, db, art, backToModes) {
   let renderer=null, trackSlope=()=>0, generation=0;let raf=0, stopped=false, running=false, mode='npc', round=0, times=[];
   const choose = element('div', '', root);
   choose.className = 'race-select';
@@ -431,7 +431,7 @@ function mountRace(root, info, finish, name, db, art) {
     const heading = element('div', '', cockpit);
     heading.className = 'race-heading';
     element('strong', 'LOVE RACING', heading);
-    button(heading, 'Exit', () => { cleanup(); finish(0, 'Race exited'); });
+    button(heading, 'Exit race', backToModes);
     const hud = element('div', '', cockpit);
     hud.className = 'race-meters';
     const meters = ['Speed','Time','Distance','Nitro'].map(label => {

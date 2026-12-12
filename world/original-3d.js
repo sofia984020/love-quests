@@ -1,5 +1,5 @@
 import { createInteractionMenu } from '../v2/interaction-menu.js?v=home-edit2';
-import { mountCameraControls } from '../v2/camera-controls.js?v=evening-home1';
+import { mountCameraControls } from '../v2/camera-controls.js?v=home-clean1';
 // Our Little World 3D renderer.
 // Mounts the full Babylon.js home (v2: skeletal Sofia/Ismail, interiors, lighting, cat)
 // inside the original game's stage and keeps it in sync with the world's room tabs and activities.

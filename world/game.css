@@ -735,3 +735,61 @@
 .race-controls [data-control="brake"] { background: #733b54e8; }
 .race-controls [data-control="boost"] { background: #53357fe8; }
 .race-controls button:active { filter: brightness(1.3); }
+
+.little-world .world-tools {
+  display: flex;
+  margin-block: 10px;
+  align-items: center;
+}
+.little-world .world-tools > button {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+}
+.world-disclosure, .lq-camera-options { position: relative; }
+.world-disclosure > summary, .lq-camera-options > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #825c78;
+  border-radius: 8px;
+  list-style: none;
+  background: #2b1d2f;
+  color: #fff2ee;
+  cursor: pointer;
+  white-space: nowrap;
+  font: 700 .82rem system-ui;
+}
+.world-disclosure > summary::-webkit-details-marker,
+.lq-camera-options > summary::-webkit-details-marker { display: none; }
+.world-disclosure > summary::after, .lq-camera-options > summary::after { content: '⌄'; }
+.world-disclosure > div {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  top: calc(100% + 5px);
+  min-width: 175px;
+  padding: 6px;
+  border: 1px solid #825c78;
+  border-radius: 12px;
+  background: #211628;
+  box-shadow: 0 8px 24px #090610a6;
+}
+.world-interactions .world-disclosure > div { right: auto; left: 0; }
+.lq-camera-options > div {
+  position: absolute;
+  display: flex;
+  gap: 5px;
+  left: 0;
+  top: calc(100% + 5px);
+  padding: 4px;
+  background: #211628;
+  border: 1px solid #825c78;
+  border-radius: 10px;
+}
+@media (max-width: 350px) {
+  .lq-camera-options > div { left: auto; right: 0; }
+}

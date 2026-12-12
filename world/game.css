@@ -913,3 +913,14 @@
   border-top: 1px solid #a47c8d5e;
   margin-top: 8px;
 }
+
+.arcade-action[data-action-game="Penalty Showdown"] .arcade-controls [aria-pressed="true"] {
+  background: #e0a6b2;
+  color: #311c32;
+  border-color: #ffd8d6;
+}
+.arcade-action[data-action-game="Penalty Showdown"] .arcade-controls button:last-child {
+  grid-column: 1 / -1;
+  background: #c0e1ca;
+  color: #18372b;
+}

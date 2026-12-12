@@ -26,10 +26,15 @@ function actionGame(game, root, ctx, done) {
   const mine = ctx.name() === "Sofia";
   const keys = new Set();
   let aim = 0;
+  let shooterX = 274;
+  const penaltyInput = [];
+  const ease = t => t * t * (3 - 2 * t);
+  const mix = (from, to, t) => from + (to - from) * t;
   let kickMessage = "Aim and shoot";
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   function button(label, fn, hold) {
     const b = document.createElement("button");
+    b.type = "button";
     b.textContent = label;
     controls.append(b);
     if (hold) {
@@ -43,6 +48,7 @@ function actionGame(game, root, ctx, done) {
         b.onlostpointercapture =
           () => keys.delete(hold);
     } else b.onclick = fn;
+    return b;
   }
   function attack(d) {
     if (me.attack > 0) return;
@@ -65,13 +71,23 @@ function actionGame(game, root, ctx, done) {
       if (!me.jump) me.jump = 0.75;
     });
   } else {
-    button("Aim left", () => (aim = clamp(aim - 1, -1, 1)));
-    button("Aim right", () => (aim = clamp(aim + 1, -1, 1)));
-    button("Shoot", () => {
-      if (!ball && shots < 5) {
-        ball = { t: 0, aim, keeper: Math.floor(Math.random() * 3) - 1 };
-      }
-    });
+    for (const [label, direction] of [["Left", -1], ["Center", 0], ["Right", 1]]) {
+      const control = button(label, () => {
+        aim = direction;
+        kickMessage = "Ready to shoot";
+        penaltyInput.slice(0, 3).forEach((item, index) =>
+          item.setAttribute("aria-pressed", String(index === aim + 1)));
+      });
+      control.setAttribute("aria-label", "Aim " + label.toLowerCase());
+      control.setAttribute("aria-pressed", String(direction === aim));
+      penaltyInput.push(control);
+    }
+    penaltyInput.push(button("Shoot", () => {
+      if (ball || shots >= 5) return;
+      const keeper = Math.floor(Math.random() * 3) - 1;
+      ball = { age: 0, aim, keeper, saved: aim === keeper, startX: shooterX, counted: false };
+      penaltyInput.forEach(control => { control.disabled = true; });
+    }));
   }
   function line(x, y, X, Y, w, col) {
     g.strokeStyle = col;
@@ -118,11 +134,21 @@ function actionGame(game, root, ctx, done) {
     if (!image.complete || !image.naturalWidth) return;
     const jump = p.jump ? Math.sin((p.jump / 0.8) * Math.PI) * 65 : 0;
     const w = (image.naturalWidth / image.naturalHeight) * height;
-    ellipse(p.x, feet + 2, w * 0.22, 5, "#0007");
+    ellipse(p.x, feet + 2, w * (p.tilt ? .35 : .22), 5, "#0007");
     g.save();
-    g.translate(p.x + (p.attack ? face * 22 : 0), feet - jump);
+    g.translate(p.x + (p.attack ? face * 22 : 0), feet - jump - (p.lift ?? 0));
+    g.rotate(p.tilt ?? 0);
     g.scale(face, 1);
-    g.drawImage(image, -w / 2, -height, w, height);
+    if (p.kick) {
+      const cut = Math.floor(image.naturalHeight * .66);
+      const top = height * cut / image.naturalHeight;
+      g.drawImage(image, 0, 0, image.naturalWidth, cut, -w / 2, -height, w, top);
+      g.save();
+      g.translate(0, -height + top);
+      g.rotate(-p.kick);
+      g.drawImage(image, 0, cut, image.naturalWidth, image.naturalHeight - cut, -w / 2, 0, w, height - top);
+      g.restore();
+    } else g.drawImage(image, -w / 2, -height, w, height);
     if (p.block) {
       g.strokeStyle = "#ffd6ff";
       g.lineWidth = 3;
@@ -203,7 +229,7 @@ function actionGame(game, root, ctx, done) {
     leather.addColorStop(1, "#92a7b1");
     ellipse(x, y, radius, radius, leather);
     for (let patch = 0; patch < 4; patch++) {
-      const theta = patch * Math.PI / 2 + (ball?.t ?? 0) * 8;
+      const theta = patch * Math.PI / 2 + (ball?.age ?? 0) * 12;
       ellipse(x + Math.cos(theta) * radius * .54, y + Math.sin(theta) * radius * .54, radius * .2, radius * .18, "#34414d");
     }
   }
@@ -319,40 +345,81 @@ function actionGame(game, root, ctx, done) {
       g.restore();
       scorePanel("HEARTS  " + score, 248, 17, 144, "#ff97bc");
     } else {
+      const runUp = .70;
+      const impact = 1.31;
+      const reset = 2.28;
+      const shot = ball;
+      if (shot) shot.age += dt;
+      const age = shot?.age ?? 0;
+      const flight = shot ? clamp((age - runUp) / (impact - runUp), 0, 1) : 0;
+      const recovery = ease(clamp((age - 1.68) / (reset - 1.68), 0, 1));
+      const target = 320 + (shot?.aim ?? aim) * 105;
+
       rect(155, 70, 330, 131, "#171f3a49");
-      for (let x = 162; x < 485; x += 13) line(x, 72, x, 201, 1, "#ddddea6c");
-      for (let y = 79; y < 201; y += 10) line(155, y, 485, y, 1, "#ddddea6c");
+      const ripple = shot && !shot.saved && age >= impact
+        ? Math.sin((age - impact) * 23) * Math.exp(-(age - impact) * 7) * 8 : 0;
+      for (let x = 162; x < 485; x += 13) {
+        const curve = ripple * Math.max(0, 1 - Math.abs(x - target) / 70);
+        line(x, 72, x + curve, 149, 1, "#ddddea6c");
+        line(x + curve, 149, x, 201, 1, "#ddddea6c");
+      }
+      for (let y = 79; y < 201; y += 10)
+        line(155, y, 485, y, 1, "#ddddea6c");
       line(153, 202, 153, 68, 6, "#f2ede6");
       line(153, 68, 487, 68, 6, "#f2ede6");
       line(487, 68, 487, 202, 6, "#f2ede6");
-      person(
-        { x: 320 + (ball ? ball.keeper : 0) * 105 },
-        !mine,
-        -1,
-        false,
-        201,
-        76,
-      );
-      person({ x: 274 }, mine, 1, false, 303, 128);
-      drawFootball(320 + (ball ? ball.aim * 105 * ball.t : 0),
-        ball ? 315 - ball.t * 165 : 315, ball ? 10 - ball.t * 4 : 10);
+
+      if (!shot) {
+        const desired = 274 - aim * 29;
+        const shift = Math.abs(desired - shooterX);
+        shooterX += (desired - shooterX) * Math.min(1, dt * 8);
+        person({ x: shooterX, tilt: shift > 2 ? .08 : 0 }, mine, 1, shift > 2, 303, 128);
+        ellipse(target, 152, 19, 19, "#f2d5a933");
+        g.strokeStyle = "#ffe3bd";
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.arc(target, 152, 18, 0, Math.PI * 2);
+        g.stroke();
+      } else {
+        const approach = clamp(age / runUp, 0, 1);
+        const retreatX = 274 - aim * 29;
+        const x = mix(mix(shot.startX, 304, approach ** 1.38), retreatX, recovery);
+        const swing = clamp((age - .53) / .34, 0, 1);
+        const kick = Math.sin(swing * Math.PI) * .94;
+        person({ x, tilt: .14 * Math.sin(approach * Math.PI) + kick * .23, kick },
+          mine, 1, (age < .57 || recovery > 0) && recovery < 1,
+          mix(mix(303, 318, approach), 303, recovery), 128);
+        shooterX = x;
+      }
+
+      const dive = shot ? ease(clamp((age - .81) / .43, 0, 1)) : 0;
+      const reach = dive * (1 - recovery);
+      person({ x: 320 + (shot?.keeper ?? 0) * 105 * reach,
+        tilt: (shot?.keeper ?? 0) * -1.05 * reach,
+        lift: Math.sin(dive * Math.PI) * 20 + reach * 9 },
+        !mine, -1, false, 201, 76);
+      const ballX = mix(320, target, flight) - (shot?.saved ? (target - 320) * recovery : 0);
+      const ballY = mix(315, shot?.saved ? 164 : 150, flight)
+        - Math.sin(Math.PI * flight) * 27 + (shot?.saved ? recovery * 31 : 0);
+      if (recovery < .9) drawFootball(ballX, ballY, 10 - flight * 4);
+
+      if (shot && age >= impact && !shot.counted) {
+        shot.counted = true;
+        shots++;
+        if (!shot.saved) score++;
+        kickMessage = shot.saved ? "Saved" : "Goal!";
+      }
+      const label = !shot || shot.counted ? kickMessage : age < runUp ? "Run-up" : "Shot on target";
       scorePanel("GOALS  " + score + " / " + shots, 243, 14, 154, "#a6dec3");
-      scorePanel("Aim  " + ["LEFT", "CENTER", "RIGHT"][aim + 1], 242, 323, 156, "#acdec7");
-      scorePanel(kickMessage, 247, 211, 146, "#f1cca2");
-      if (ball) {
-        ball.t += dt * 1.7;
-        if (ball.t >= 1) {
-          if (ball.aim !== ball.keeper) {
-            score++;
-            kickMessage = "Goal!";
-          } else kickMessage = "Saved";
-          shots++;
-          ball = null;
-          if (shots === 5) {
-            end();
-            return;
-          }
+      scorePanel(label, 247, 218, 146, "#f1cca2");
+
+      if (shot && age >= reset) {
+        if (shots === 5) {
+          end();
+          return;
         }
+        ball = null;
+        penaltyInput.forEach(control => { control.disabled = false; });
       }
     }
     raf = requestAnimationFrame(frame);

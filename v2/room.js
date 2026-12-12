@@ -3,8 +3,8 @@ import { mountCameraDrag } from './camera-drag.js';
 import { housePlan, roomPath, passageCandidates } from './house-plan.js';
 import { mountCameraControls } from './camera-controls.js';
 import { placementFootprint, createPlacedFurniture } from './placed-furniture.js?v=evening-home1';
-import { createShowpieces } from './catalog-showpieces.js';
-import { furnishLivingRoom } from './furniture.js';
+import { createShowpieces } from './catalog-showpieces.js?v=room-finish1';
+import { furnishLivingRoom } from './furniture.js?v=room-finish1';
 import { createWaterfront } from './waterfront.js';
 import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
 import { initLighting } from './lighting.js';
@@ -12,7 +12,7 @@ import { loadActor } from './rig.js?v=evening-home1';
 import { route } from './navigation.js?v=controls5';
 import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=family-home1';
+import { buildRooms } from './rooms.js?v=room-finish1';
 import { createTelevision } from './television.js?v=showpieces1';
 
 async function start(host = {}) {
@@ -89,7 +89,7 @@ async function start(host = {}) {
   const plaster = material('Parisian ivory wall', '#F0E4DC');
   const bronze = material('brushed bronze', '#C69748', .32, .75);
   const walnut = material('walnut', '#38202B');
-  const slate = material('woven blush rug', '#E6B9C9');
+  const slate = material('ivory woven rug', '#eee0cf');
   const pillow = material('rose velvet cushions', '#9B284D');
   const glass = material('warm glazing', '#DBCBD8', .18, .15);
   glass.alpha = .14;
@@ -132,7 +132,10 @@ async function start(host = {}) {
   amber.emissiveColor = B.Color3.FromHexString('#943725');
   box('warm ceiling light', 8.95, .026, .068, 0, 2.955, 3.37, amber);
   box('warm wall light', .065, .022, 6.93, -4.39, 2.955, 0, amber);
-  // Original living room has exposed glossy parquet, not a pink rug.
+  const rugTrim = material('woven rug binding', '#b39583', .88);
+  box('ivory living room rug', 4.55, .018, 3.22, .37, .012, .94, slate);
+  for (const x of [-1.87, 2.61]) box('rug binding', .038, .021, 3.2, x, .018, .94, rugTrim);
+  for (const z of [-.64, 2.52]) box('rug binding', 4.49, .021, .038, .37, .018, z, rugTrim);
   const furniture = (action, mesh) => {
     mesh.metadata = { action };
     mesh.isPickable = true;
@@ -168,7 +171,7 @@ async function start(host = {}) {
   }
   box('gold sofa front rail',3.15,.065,.065,0,.14,1.69,bronze);
   const sofaFallback = scene.meshes.slice(sofaFallbackStart);
-  shadows.addShadowCaster(soft('original marble block table',[1.72,.43,.72],[0,.245,.06],marble,.035));
+  shadows.addShadowCaster(soft('original marble block table',[1.72,.31,.72],[0,.185,.06],marble,.035));
   box('table gold plinth',1.62,.055,.64,0,.035,.06,bronze);
   for(let i=0;i<9;i++){
     const vein=box('gold marble vein',.003,.009,.34,-.75+i*.18,.32,.425,bronze);
@@ -181,8 +184,8 @@ async function start(host = {}) {
   const stem=B.MeshBuilder.CreateTube('arched gold lamp',{path:points,radius:.025,tessellation:12},scene);stem.material=bronze;stem.isPickable=false;
   const shade=B.MeshBuilder.CreateSphere('gold dome shade',{diameter:.52,slice:.5,segments:24},scene);
   shade.position.set(-1.61,1.65,2.2);shade.material=bronze;shade.isPickable=false;
-  box('coffee table book', .28, .065, .2, -.36, .51, .03, pillow).rotation.y = .16;
-  box('coffee table book pages', .265, .04, .186, -.36, .51, .03, plaster).rotation.y = .16;
+  box('coffee table book', .28, .065, .2, -.36, .395, .03, pillow).rotation.y = .16;
+  box('coffee table book pages', .265, .04, .186, -.36, .395, .03, plaster).rotation.y = .16;
   const ceramics = material('glazed forest ceramic', '#497568', .26);
   const foliage = material('rubber plant leaves', '#547150', .68);
   for (const [x, z] of [[-3.37, 2.58], [3.45, 2.44]]) {
@@ -203,7 +206,21 @@ async function start(host = {}) {
   const showpieces = createShowpieces(B, scene);
   const mediaCenter = new B.TransformNode('living room PlayStation setup', scene);
   showpieces('PlayStation setup', mediaCenter, screen);
-  mediaCenter.position.z = -2.82;
+  const mediaDefault = { x: -3.38, z: -.96, yaw: 1.30 };
+  mediaCenter.position.set(mediaDefault.x, 0, mediaDefault.z);
+  mediaCenter.rotation.y = mediaDefault.yaw;
+  const accent = new B.TransformNode('living cream reading chair', scene);
+  accent.position.set(2.71, 0, 1.14);
+  accent.rotation.y = -1.24;
+  showpieces('Velvet accent chair', accent, undefined, { cream: true });
+  const record = new B.TransformNode('living walnut record cabinet', scene);
+  record.position.set(3.41, 0, -.93);
+  record.rotation.y = -Math.PI / 2;
+  showpieces('Record player', record);
+  for (const mesh of [...accent.getChildMeshes(), ...record.getChildMeshes()]) {
+    mesh.receiveShadows = true;
+    shadows.addShadowCaster(mesh);
+  }
   for (const mesh of mediaCenter.getChildMeshes()) {
     mesh.receiveShadows = true;
     shadows.addShadowCaster(mesh);
@@ -220,16 +237,16 @@ async function start(host = {}) {
   box('gold picture rail',.055,.045,6.8,-4.37,2.79,0,antiqueGold);
   // A small floral arrangement on the coffee table.
   const vase=B.MeshBuilder.CreateCylinder('porcelain vase',{height:.20,diameterTop:.09,diameterBottom:.14,tessellation:20},scene);
-  vase.position.set(.45,.575,.06);vase.material=antiqueGold;vase.isPickable=false;
+  vase.position.set(.45,.455,.06);vase.material=antiqueGold;vase.isPickable=false;
   for(let i=0;i<5;i++){
     const a=i*2.4, x=.45+Math.cos(a)*.065,z=.06+Math.sin(a)*.065;
     const stem=B.MeshBuilder.CreateCylinder('flower stem',{height:.19,diameter:.009,tessellation:6},scene);
-    stem.position.set(x,.735,z);stem.material=foliage;stem.isPickable=false;
+    stem.position.set(x,.615,z);stem.material=foliage;stem.isPickable=false;
     for(let j=0;j<5;j++){
       const angle=j*Math.PI*2/5;
       const petal=B.MeshBuilder.CreateSphere('rose petal',{segments:6},scene);
       petal.scaling.set(.055,.026,.055);
-      petal.position.set(x+Math.cos(angle)*.024,.84,z+Math.sin(angle)*.024);
+      petal.position.set(x+Math.cos(angle)*.024,.72,z+Math.sin(angle)*.024);
       petal.material=rose;petal.isPickable=false;
     }
   }
@@ -238,10 +255,13 @@ async function start(host = {}) {
     { minX: 2.99, maxX: 3.91, minZ: 1.98, maxZ: 2.90 },
     { minX: -1.79, maxX: 1.79, minZ: 1.47, maxZ: 2.98 },
     { minX: -1.05, maxX: 1.05, minZ: -.5, maxZ: .64 },
-    { minX: -1.65, maxX: 1.65, minZ: -3.1, maxZ: -2.38 }
+    { minX: -3.95, maxX: -2.78, minZ: -2.31, maxZ: .39 }
   ];
   const living = { label: 'Living room', obstacles: livingObstacles, stations: {},
     meshes: scene.meshes.filter(mesh => !waterfront.includes(mesh)) };
+  const accentFootprint = { minX:2.13,maxX:3.28,minZ:.51,maxZ:1.76 };
+  const recordFootprint = { minX:2.94,maxX:3.88,minZ:-2.02,maxZ:.16 };
+  livingObstacles.push(accentFootprint, recordFootprint);
   const rooms = { living, ...buildRooms({ scene, box, soft, material, furniture }) };
   const deckMaterial = material('floating house limestone fascia', '#9a7262', .55);
   box('continuous floating house foundation', 37.55,.53,14.96,4.74,-.415,-3.74,deckMaterial);
@@ -287,6 +307,8 @@ async function start(host = {}) {
   previewMaterial.alpha = .54;
   preview.material = previewMaterial;
   preview.setEnabled(false);
+  accent.parent = living.anchor;
+  record.parent = living.anchor;
   const nursery = makeNursery(B, scene, rooms.bedroom, material);
   const props = furnishLivingRoom(B, scene, shadows, living);
   const cat = makePersian(B, scene, material, shadows);
@@ -323,9 +345,8 @@ async function start(host = {}) {
     television.setMode(mode);
     if (mode !== 'off' || wasWatching) {
       cameraMove = mode === 'off'
-        ? overview
-        : { alpha: 1.16 + mediaCenter.rotation.y, beta: 1.30, radius: 5.4,
-          target: living.anchor.position.add(V(mediaCenter.position.x, 1.12, mediaCenter.position.z)) };
+        ? { ...overview, target: living.anchor.position.add(V(0, 1.12, .1)) }
+        : { alpha: -.92, beta: 1.13, radius: 7.6, target: living.anchor.position.add(V(-.72, .91, .63)) };
     }
   };
 
@@ -367,6 +388,9 @@ async function start(host = {}) {
     if (activity !== activityId || !actors.every(person =>
       person.seat?.activity === activity && !person.seating)) return;
     setMedia(sofaActions[mode].media);
+    if (sofaActions[mode].media === 'off')
+      cameraMove = { alpha: -1.17, beta: 1.18, radius: 5.8,
+        target: living.anchor.position.add(V(sofaOffset.x, .94, 1.70 + sofaOffset.z)) };
     say(sofaActions[mode].label);
   }
 
@@ -642,7 +666,8 @@ async function start(host = {}) {
       })) say(`${actor.name} is going to see the cat…`);
       else say('The cat is out of reach.');
     } else if (action === 'ottoman' || action === 'accentChair') {
-      const prop = placedFurniture.get(action === 'ottoman' ? 'Cream ottoman' : 'Velvet accent chair');
+      const placed = placedFurniture.get(action === 'ottoman' ? 'Cream ottoman' : 'Velvet accent chair');
+      const prop = placed?.isEnabled() ? placed : action === 'accentChair' && room === living ? accent : null;
       if (!prop?.isEnabled()) return;
       const actor = actors[active];
       const { x, z } = prop.position;
@@ -1051,44 +1076,26 @@ async function start(host = {}) {
     }
   }
   void loadPrivateCat();
-  // Original Little World burgundy velvet sofa, not the unrelated Victorian import.
-  // Defer secondary room assets until the initial scene is responsive.
-  // Reuse the Victorian sofa asset already proven to render in the living room.
-  async function upgradeBalconyDaybed(){
-    const balcony=rooms.balcony;
-    const fallback=balcony.meshes.filter(m=>/^(daybed |accent pillow)/.test(m.name));
-    let asset;
-    try{
-      asset=await B.SceneLoader.LoadAssetContainerAsync('https://mint.gg/examples/library-imports/','victorian-sofa.glb',scene);
-      const root=asset.createRootMesh();
-      const bounds=root.getHierarchyBoundingVectors(true);
-      const size=bounds.max.subtract(bounds.min);
-      const scale=2.48/size.x;
-      if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid balcony sofa bounds');
-      root.scaling.setAll(scale);
-      root.rotation.y=Math.PI;
-      root.position.set((bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,2.12+(bounds.min.z+bounds.max.z)*scale/2);
-      asset.addAllToScene();
-      for(const mesh of asset.meshes){if(mesh.getTotalVertices()>0)furniture('view',mesh);if(!mesh.parent)mesh.parent=balcony.anchor;mesh.setEnabled(true);}
-      balcony.stations.view.height=.72;
-      balcony.meshes=balcony.meshes.filter(m=>!fallback.includes(m)).concat(asset.meshes);
-      fallback.forEach(m=>m.dispose());
-    }catch(error){asset?.dispose();console.warn('Balcony furniture fallback retained',error);}
-  }
-  // Retain the original-style balcony furniture.
   function setWorldState(save) {
     if (!save) return;
     placedFurniture.refresh(save);
     nursery.refresh(save.family);
+    for (const [prop, name, footprint] of [[accent,'Velvet accent chair',accentFootprint],[record,'Record player',recordFootprint]]) {
+      const show = !save.furniture?.some(item => item.name === name);
+      prop.setEnabled(show);
+      const index = livingObstacles.indexOf(footprint);
+      if (!show && index >= 0) livingObstacles.splice(index, 1);
+      if (show && index < 0) livingObstacles.push(footprint);
+    }
     const mediaPlacement = save.furniture?.find(entry => entry.name === 'PlayStation setup');
     const mediaHere = mediaPlacement?.room === living.label;
     const turns = mediaHere && Number.isInteger(mediaPlacement.turns) ? (mediaPlacement.turns % 4 + 4) % 4 : 0;
-    const halfX = turns % 2 ? .46 : 1.35;
-    const halfZ = turns % 2 ? 1.35 : .46;
-    const mx = mediaHere ? Math.max(-4.15 + halfX, Math.min(4.15 - halfX, (450 - mediaPlacement.x) / 83)) : 0;
-    const mz = mediaHere ? Math.max(-2.95 + halfZ, Math.min(3.15 - halfZ, (430 - mediaPlacement.y) / 24)) : -2.82;
+    const halfX = mediaHere ? (turns % 2 ? .46 : 1.35) : .60;
+    const halfZ = mediaHere ? (turns % 2 ? 1.35 : .46) : 1.35;
+    const mx = mediaHere ? Math.max(-4.15 + halfX, Math.min(4.15 - halfX, (450 - mediaPlacement.x) / 83)) : mediaDefault.x;
+    const mz = mediaHere ? Math.max(-2.95 + halfZ, Math.min(3.15 - halfZ, (430 - mediaPlacement.y) / 24)) : mediaDefault.z;
     mediaCenter.position.set(mx, 0, mz);
-    mediaCenter.rotation.y = turns * Math.PI / 2;
+    mediaCenter.rotation.y = mediaHere ? turns * Math.PI / 2 : mediaDefault.yaw;
     const mediaVisible = !mediaPlacement || mediaHere;
     for(const mesh of mediaCenter.getChildMeshes()) {
       mesh.isVisible = mediaVisible;

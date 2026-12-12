@@ -7,7 +7,7 @@ function makeMaterials(B, scene) {
     ['inside', '#392117', .02,.76], ['brass', '#c6974c', .68,.29],
     ['black', '#18141d', .07,.62], ['vinyl', '#201b26', .17,.24],
     ['ivory', '#e3e2ea', .08,.38], ['velvet', '#522147', 0,.83],
-    ['piping', '#773a65', 0,.76], ['leaf', '#48602c', 0,.61],
+    ['cream velvet', '#e9d7c0', 0,.86], ['cream piping', '#bb9e7b', 0,.74], ['piping', '#773a65', 0,.76], ['leaf', '#48602c', 0,.61],
     ['lightLeaf', '#789141', 0,.60], ['glass', '#d3bdc7', .02,.24],
     ['violet', '#703c80', .13,.5], ['ochre', '#b38b63', 0,.62],
     ['indigo', '#4b536e', 0,.69], ['rose', '#885a5d', 0,.67]
@@ -22,6 +22,7 @@ function makeMaterials(B, scene) {
   palette.velvet.sheen.color = B.Color3.FromHexString('#a25688');
   palette.velvet.sheen.roughness = .65;
   palette.velvet.backFaceCulling = false;
+  palette['cream velvet'].backFaceCulling = false;
   palette.glass.alpha = .42;
   palette.glass.backFaceCulling = false;
   if (typeof document !== 'undefined') {
@@ -45,12 +46,14 @@ function makeMaterials(B, scene) {
 
 export function createShowpieces(B, scene) {
   const palette = makeMaterials(B, scene);
-  return function build(name, root, screenMaterial) {
+  return function build(name, root, screenMaterial, { cream = false } = {}) {
     const batches = new Map();
     function add(mesh, key, position, action) {
       mesh.parent = root;
       mesh.position.set(...position);
-      mesh.material = palette[key];
+      const finish = cream && (key === 'velvet' || key === 'piping')
+        ? (key === 'velvet' ? 'cream velvet' : 'cream piping') : key;
+      mesh.material = palette[finish];
       mesh.isPickable = Boolean(action);
       mesh.metadata = action ? {action} : null;
       const batch = key + ':' + (action ?? 'decor');

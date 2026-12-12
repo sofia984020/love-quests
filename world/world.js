@@ -1,6 +1,6 @@
 import { familyStage, startFamily, welcomeBaby, careForBaby } from './family.js?v=evening-home1';
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=evening-home1';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=home-clean1';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=room-finish1';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js?v=evening-home1";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -96,7 +96,7 @@ export function mountWorld(root, context) {
     <div class="world-tools" aria-label="World tools"></div>
     <section class="world-drawer"></section>`;
   root.prepend(shell);
-  shell.querySelector(".world-stage").style.setProperty("--home-preview", `url("${assets}room-living-room.webp")`);
+  shell.querySelector(".world-stage").style.setProperty("--home-preview", `url("${new URL(assets + "room-living-room.webp", document.baseURI).href}")`);
   const query = (selector) => shell.querySelector(selector);
   const stage = query(".world-stage");
   const nav = query(".room-nav");

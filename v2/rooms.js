@@ -123,7 +123,10 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     put('dining surface', 1.8, .09, 1.12, .85, .74, -.45, marble, 'eat');
     put('waterfall island left',.12,.72,1.12,.01,.36,-.45,marble);
     put('waterfall island right',.12,.72,1.12,1.69,.36,-.45,marble);
-    put('island recessed panel',1.55,.56,.08,.85,.35,-.84,charcoal);
+    const islandWalnut = material('fluted dining walnut', '#5b382c', .56);
+    put('island recessed panel',1.55,.56,.08,.85,.35,-.84,islandWalnut);
+    for(let i=0;i<23;i++) put('walnut island flute',.041,.47,.031,.16+i*.062,.355,-.892,islandWalnut);
+    put('island brass inset',1.48,.025,.027,.85,.105,-.916,gold);
     // Subtle diagonal stone inlays on the visible waterfall sides.
     const vein=material('marble fine vein','#b9a7ae',.38);
     for(const x of [-.052,1.752])for(let i=0;i<5;i++){
@@ -200,21 +203,20 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     stations.eat = { approach: [.35, 1.13], at: [.35, .5], yaw: Math.PI,
       clip: 'eat', height: .48, seconds: 5, label: 'Eating' };
     const settings = [.35, 1.35].map(x => {
-      const { plate, rim, portions } = createDiningSetting(B, scene, x, material);
+      const { portions } = createDiningSetting(B, scene, x, material);
       const glass = B.MeshBuilder.CreateCylinder('dining glass',
         { diameterTop: .075, diameterBottom: .054, height: .105, tessellation: 18 }, scene);
       glass.position.set(x + .22, .841, -.21);
       glass.material = water;
       glass.isPickable = false;
-      const fork = put('dining utensil', .019, .009, .14, x - .185, .795, -.09, metal);
-      return { props: [plate, rim, glass, fork], portions };
+      put('dining utensil', .019, .009, .14, x - .185, .795, -.09, metal);
+      return { portions };
     });
     const labels = { breakfast: 'Strawberry toast', lunch: 'Garden salad', dinner: 'Tomato pasta' };
     let served = null;
     const serve = key => {
       served = Object.hasOwn(labels, key) ? key : null;
-      for (const { props, portions } of settings) {
-        for (const prop of props) prop.isVisible = Boolean(served);
+      for (const { portions } of settings) {
         for (const [recipe, portion] of Object.entries(portions)) portion.isVisible = recipe === served;
       }
     };
@@ -295,6 +297,7 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
     put('bed frame', 2.75, .36, 2.46, 0, .23, 1.43, ivory, 'sleep');
     put('mattress', 2.68, .24, 2.37, 0, .51, 1.44, linen, 'sleep');
     put('quilt', 2.66, .055, 1.21, 0, .65, .91, blush, 'sleep');
+    put('folded ivory top sheet', 2.62, .032, .25, 0, .656, 1.49, linen, 'sleep');
     for (const x of [-.65, .65]) put('pillow', .8, .11, .45, x, .68, 2.38, ivory, 'sleep');
     for (const x of [-2.13, 2.13]) {
       put('bedside table', .63, .58, .63, x, .29, 2.34, dark);
@@ -378,26 +381,46 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
       if (x > -2.3 && x < -.88) continue;
       put('slender balcony baluster',.035,.89,.035,x,.69,3.39,metal);
     }
-    put('daybed cushion', 2.45, .16, .85, 0, .41, 2.12, linen, 'view');
-    put('daybed base', 2.48, .34, .89, 0, .17, 2.12, gold, 'view');
-    put('daybed upholstered back',2.45,.52,.13,0,.65,2.58,linen,'view');
-    for(let i=0;i<30;i++)put('wicker back weave',.045,.48,.055,-1.16+i*.08,.65,2.50,gold,'view');
-    for(const x of [-1.18,1.18]){
-      put('daybed arm',.12,.35,.87,x,.56,2.12,ivory,'view');
-      put('accent pillow',.35,.32,.16,x*.72,.65,2.46,plum,'view');
+    const seats = [-.94,.94].map(x => {
+      const yaw = Math.PI + x * .19;
+      function chair(name,w,h,d,dx,y,dz,mat) {
+        const angle=x*.19;
+        const piece=put(name,w,h,d,x+dx*Math.cos(angle)+dz*Math.sin(angle),y,
+          2.18+dz*Math.cos(angle)-dx*Math.sin(angle),mat,'view');
+        piece.rotation.y=angle;
+      }
+      chair('terrace chair cushion',.74,.14,.72,0,.42,0,linen);
+      chair('terrace chair base',.76,.12,.73,0,.33,0,gold);
+      chair('terrace chair upholstered back',.74,.43,.14,0,.67,.34,ivory);
+      chair('terrace chair pillow',.34,.23,.12,0,.62,.24,plum);
+      for(const dx of [-.34,.34]){
+        chair('terrace chair arm',.075,.045,.67,dx,.62,0,gold);
+        for(const dz of [-.28,.28])chair('chair leg',.044,.29,.044,dx,.17,dz,gold);
+      }
+      block(x-.51,x+.51,1.67,2.77);
+      return { approach:[x,1.46], at:[x,2.13], yaw, clip:'sit', height:.49, label:'Relaxing on the balcony' };
+    });
+    const pedestal=B.MeshBuilder.CreateCylinder('brass terrace pedestal',{diameterTop:.08,diameterBottom:.37,height:.49,tessellation:24},scene);
+    pedestal.position.set(0,.245,2.23);pedestal.material=gold;pedestal.isPickable=false;
+    const top=B.MeshBuilder.CreateCylinder('round balcony table',{diameter:.57,height:.065,tessellation:36},scene);
+    top.position.set(0,.52,2.23);top.material=ivory;top.isPickable=false;
+    block(-.40,.40,1.86,2.58);
+    const lanternGlass=material('amber lantern light','#ffbd6b',.47);
+    lanternGlass.emissiveColor=B.Color3.FromHexString('#cc713b').scale(.75);
+    for(const x of [-2.56,2.56]){
+      put('lantern base',.26,.065,.26,x,.088,2.52,gold);
+      put('lantern glow',.14,.27,.14,x,.245,2.52,lanternGlass);
+      put('lantern cornice',.27,.06,.27,x,.41,2.52,gold);
+      for(const dx of [-.104,.104])for(const dz of [-.104,.104])put('lantern brass frame',.025,.29,.025,x+dx,.24,2.52+dz,gold);
     }
     // Keep the original exposed terrace stone.
     for (const x of [-3.65, 3.65]) {
       put('planter', .57, .44, .56, x, .22, 2.52, stone);
       put('plant', .41, .62, .43, x, .64, 2.52, plant);
     }
-    block(-1.49, 1.49, 1.44, 2.89);
     block(-4, -3.05, 1.95, 3);
     block(3.05, 4, 1.95, 3);
-    stations.view = { approach: [0, 1.25], at: [0, 2.05], yaw: Math.PI,
-      clip: 'sit', height: .49, label: 'Relaxing on the balcony' };
-    stations.view.pair = [-.56, .56].map(x => ({ ...stations.view, pair: undefined,
-      approach: [x, 1.23], at: [x, 2.05] }));
+    stations.view = { ...seats[0], pair: seats };
   });
 
   room('garden', 'Garden & pool', (put, block, stations) => {

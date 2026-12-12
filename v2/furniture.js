@@ -2,7 +2,7 @@
 const catalog = {
   sofa: { file: 'sofa_02', center: [0, .04, 2.2], size: [3.24, .79, 1.13],
     heading: Math.PI, action: 'sit', tint: [1, 1, 1] },
-  table: { file: 'modern_coffee_table_02', center: [0, 0, .06], size: [1.69, .475, .77] },
+  table: { file: 'modern_coffee_table_02', center: [0, 0, .06], size: [1.69, .35, .77] },
   pillows: { file: 'throw_pillows_01', center: [0, .46, 2.51], size: [1.43, .3, .29],
     heading: Math.PI, action: 'sit', tint: [.78, .52, .7] },
   leftPlant: { file: 'potted_plant_04', center: [-3.37, 0, 2.58], size: [.56, .88, .55] },

@@ -71,7 +71,7 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext,
   const menu = createInteractionMenu(host, canvas);
   let handle;
   try {
-    const { mountHome } = await import('../v2/room.js?v=evening-home1');
+    const { mountHome } = await import('../v2/room.js?v=room-finish1');
     handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onRoomWalk, onEveningMusic, onContext(action, point) {
       menu.close();
       return onContext(action, point, menu.show);

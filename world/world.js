@@ -96,6 +96,7 @@ export function mountWorld(root, context) {
     <div class="world-tools" aria-label="World tools"></div>
     <section class="world-drawer"></section>`;
   root.prepend(shell);
+  shell.querySelector(".world-stage").style.setProperty("--home-preview", `url("${assets}room-living-room.webp")`);
   const query = (selector) => shell.querySelector(selector);
   const stage = query(".world-stage");
   const nav = query(".room-nav");
@@ -1122,6 +1123,7 @@ export function mountWorld(root, context) {
           });
         }
         scene = this;
+        stage.classList.remove("world-stage-preview");
         this.refresh();
         renderInteractions();
       }
@@ -1801,6 +1803,12 @@ export function mountWorld(root, context) {
     drawer.replaceChildren();
     wallet.textContent = "";
     selected = undefined;
+    stage.classList.add("world-stage-preview");
+    if (!key) {
+      status("Link your partner to open your saved home.");
+      if (context.openPairing) button(tools, "Open partner settings", context.openPairing);
+      return;
+    }
     status("Loading your world…");
     try {
       const [loaded] = await Promise.all([transact(), loadEngine()]);
@@ -1823,8 +1831,9 @@ export function mountWorld(root, context) {
     open,
     async open3D() {
       await open();
-      if (!visible || !state) return;
+      if (!visible) return;
       shell.scrollIntoView({ block: 'start' });
+      if (!state) return;
       if (!view3d) await toggle3d();
     },
     close: () => {

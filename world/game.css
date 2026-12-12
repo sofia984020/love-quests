@@ -797,3 +797,32 @@
 .race-cockpit, .race-controls { z-index: 2; }
 
 .little-world .world-drawer[hidden] { display: none; }
+
+.world-stage.world-stage-preview {
+  background: linear-gradient(#21142828, #21142860), var(--home-preview) center / cover;
+}
+#tabs {
+  position: sticky;
+  bottom: 0;
+  z-index: 12;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px 5px calc(6px + env(safe-area-inset-bottom));
+  border: 1px solid #ffcae0;
+  border-radius: 13px 13px 0 0;
+  background: #f29ec3;
+  box-shadow: 0 -4px 18px #10071377;
+}
+#tabs button {
+  min-height: 44px;
+  margin: 0;
+  padding: 7px 2px;
+  background: #ffcfE3;
+  color: #32182b;
+  font-size: clamp(.7rem, 2.8vw, .83rem);
+}
+#tabs button[aria-current="page"] {
+  background: #642846;
+  color: #fff4fa;
+}
+#tabs button:focus-visible { outline: 2px solid #32182b; outline-offset: 1px; }

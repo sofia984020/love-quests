@@ -795,3 +795,5 @@
 }
 .race-live > canvas { pointer-events: none; }
 .race-cockpit, .race-controls { z-index: 2; }
+
+.little-world .world-drawer[hidden] { display: none; }

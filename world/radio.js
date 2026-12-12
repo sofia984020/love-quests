@@ -21,16 +21,21 @@ export function roomRadio() {
     }
   }
 
-  async function play(name) {
-    stop();
+  function prepare() {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) throw new Error("Radio audio isn’t available in this browser.");
     audio ??= new Audio();
+    return audio.resume();
+  }
+
+  async function play(name) {
+    stop();
+    const ready = prepare();
     const output = audio.createGain();
     output.gain.value = 0.18;
     output.connect(audio.destination);
     master = output;
-    await audio.resume();
+    await ready;
     if (master !== output) return;
     const notes = phrases[name];
     let step = 0;
@@ -57,5 +62,5 @@ export function roomRadio() {
     beat();
     timer = setInterval(beat, 380);
   }
-  return { play, stop };
+  return { play, stop, prepare };
 }

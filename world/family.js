@@ -23,5 +23,10 @@ export function careForBaby(save, action, now = Date.now()) {
   const baby = save.family?.baby;
   if (!baby || !Object.hasOwn(careLabels, action)) throw new Error('This care action is unavailable.');
   baby.care = { ...baby.care, [action]: now };
+  if (action === 'feed' || action === 'soothe') {
+    const key = action === 'feed' ? 'firstBottle' : 'firstSmile';
+    baby.milestones ??= {};
+    baby.milestones[key] ??= now;
+  }
   return careLabels[action];
 }

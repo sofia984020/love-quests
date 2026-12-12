@@ -25,6 +25,15 @@ const details = {
   'Vintage radio': { file: 'vintage_radio_transceiver', size: [.64, .36, .35], action: 'radio' }
 };
 
+export function placementFootprint(name, x, y, turns = 0) {
+  const [width, , depth] = details[name].size;
+  const halfX = (turns % 2 ? depth : width) / 2 + .16;
+  const halfZ = (turns % 2 ? width : depth) / 2 + .16;
+  return { halfX, halfZ,
+    centerX: Math.max(-4.15 + halfX, Math.min(4.15 - halfX, (450 - x) / 83)),
+    centerZ: Math.max(-2.95 + halfZ, Math.min(3.15 - halfZ, (430 - y) / 24)) };
+}
+
 export function canRotatePlacedFurniture(name) {
   return Object.hasOwn(details, name);
 }
@@ -54,12 +63,8 @@ export function createPlacedFurniture(B, scene, shadows, rooms, shouldInstantiat
       if (!wanted.has(name) || !entry.model) continue;
       const { item, room } = wanted.get(name);
       entry.model.parent = room.anchor;
-      const spec = details[name];
       const turns = Number.isInteger(item.turns) ? ((item.turns % 4) + 4) % 4 : 0;
-      const halfX = spec.size[turns % 2 ? 2 : 0] / 2 + .16;
-      const halfZ = spec.size[turns % 2 ? 0 : 2] / 2 + .16;
-      const x = Math.max(-4.15 + halfX, Math.min(4.15 - halfX, (450 - item.x) / 83));
-      const z = Math.max(-2.95 + halfZ, Math.min(3.15 - halfZ, (430 - item.y) / 24));
+      const {centerX: x, centerZ: z, halfX, halfZ} = placementFootprint(name, item.x, item.y, turns);
       entry.model.position.set(x, 0, z);
       entry.model.rotation.y = turns * Math.PI / 2;
       entry.footprint = { minX: x - halfX, maxX: x + halfX, minZ: z - halfZ, maxZ: z + halfZ };

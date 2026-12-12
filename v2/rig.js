@@ -461,13 +461,16 @@ export async function loadActor(B, { scene, name, url, height, spawn, shadows })
   const scale = height / size;
   asset.scaling.scaleInPlace(scale);
   asset.position.y -= bounds.min.y * scale;
+  const faceTextures = new Set();
   for (const mesh of result.meshes) {
     mesh.isPickable = false;
+    if (name === 'Sofia' && mesh.material?.albedoTexture) faceTextures.add(mesh.material.albedoTexture);
     if (mesh.getTotalVertices() > 0) {
       shadows.addShadowCaster(mesh);
       mesh.alwaysSelectAsActiveMesh = true;
     }
   }
+  for (const texture of faceTextures) texture.anisotropicFilteringLevel = 8;
   root.position.copyFrom(spawn);
   return { name, root, rig, seatOffset: top => (top - asset.position.y) / scale - rig.hipHeight + .035,
     path: [], state: 'idle', arrival: null, seat: null };

@@ -1,5 +1,5 @@
 import { createInteractionMenu } from '../v2/interaction-menu.js?v=home-edit2';
-import { mountCameraControls } from '../v2/camera-controls.js?v=family-home1';
+import { mountCameraControls } from '../v2/camera-controls.js?v=evening-home1';
 // Our Little World 3D renderer.
 // Mounts the full Babylon.js home (v2: skeletal Sofia/Ismail, interiors, lighting, cat)
 // inside the original game's stage and keeps it in sync with the world's room tabs and activities.
@@ -8,7 +8,7 @@ const ROOM_KEYS = {
   Bathroom: 'bathroom', Balcony: 'balcony', 'Hotel balcony': 'balcony', 'Gothic lounge': 'gothic', 'Garden & pool': 'garden'
 };
 const ACTION_MAP = {
-  hug: 'hug', dance: 'dance', slow: 'slow', kiss: 'kiss', cheek: 'cheek', talk: 'talk', laugh: 'laugh', compliment: 'compliment', blow: 'blow', dinner: 'dinner', cookTogether: 'cookTogether', diningSit: 'diningSit', clearTable: 'clearTable', queue: 'queue', wash: 'wash', sleepTogether: 'sleepTogether', viewTogether: 'viewTogether', unwind: 'unwind', view: 'view', forehead: 'forehead',
+  hug: 'hug', dance: 'dance', slow: 'slow', kiss: 'kiss', cheek: 'cheek', talk: 'talk', laugh: 'laugh', compliment: 'compliment', blow: 'blow', dinner: 'dinner', evening: 'evening', cookTogether: 'cookTogether', diningSit: 'diningSit', clearTable: 'clearTable', queue: 'queue', wash: 'wash', sleepTogether: 'sleepTogether', viewTogether: 'viewTogether', unwind: 'unwind', view: 'view', forehead: 'forehead',
   holdHands: 'hold', hold: 'hold', cuddle: 'cuddle', wave: 'wave', run: 'run', idle: 'stand', stand: 'stand',
   ottoman: 'ottoman', accentChair: 'accentChair', sleep: 'sleep', dine: 'eat', eat: 'eat', cook: 'cook', coffee: 'coffee', sit: 'sit', tv: 'tv', play: 'play', cat: 'cat'
 };
@@ -48,7 +48,7 @@ export function supports3DRoom(room) {
   return Object.hasOwn(ROOM_KEYS, room);
 }
 
-export async function mountOriginal3D(stage, context, state, onFloor, onContext, onEdit, onRoomWalk) {
+export async function mountOriginal3D(stage, context, state, onFloor, onContext, onEdit, onRoomWalk, onEveningMusic) {
   if (!window.BABYLON) await loadScript('https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js');
   const B = window.BABYLON;
   if (!B.SceneLoader.IsPluginForExtensionAvailable('.glb')) {
@@ -71,8 +71,8 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext,
   const menu = createInteractionMenu(host, canvas);
   let handle;
   try {
-    const { mountHome } = await import('../v2/room.js?v=family-home1');
-    handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onRoomWalk, onContext(action, point) {
+    const { mountHome } = await import('../v2/room.js?v=evening-home1');
+    handle = await mountHome({ root: host, canvas, status, db: context.db, onFloor, onRoomWalk, onEveningMusic, onContext(action, point) {
       menu.close();
       return onContext(action, point, menu.show);
     } });
@@ -100,6 +100,8 @@ export async function mountOriginal3D(stage, context, state, onFloor, onContext,
 
   return {
     refresh(save) { selectActor(); syncRoom(save); },
+    previewFurniture: handle.previewFurniture,
+    nurseryCare: handle.nurseryCare,
     context(action) { onContext(action, null, menu.show); },
     action(name, details) {
       selectActor();

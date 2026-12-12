@@ -1,18 +1,18 @@
-import { makeNursery } from './nursery.js';
+import { makeNursery } from './nursery.js?v=evening-home1';
 import { mountCameraDrag } from './camera-drag.js';
 import { housePlan, roomPath, passageCandidates } from './house-plan.js';
 import { mountCameraControls } from './camera-controls.js';
-import { createPlacedFurniture } from './placed-furniture.js?v=showpieces1';
+import { placementFootprint, createPlacedFurniture } from './placed-furniture.js?v=evening-home1';
 import { createShowpieces } from './catalog-showpieces.js';
 import { furnishLivingRoom } from './furniture.js';
 import { createWaterfront } from './waterfront.js';
 import { roundedFurniture, finishSurfaces, addReferenceInterior } from './interior-art.js?v=waterfront2';
 import { initLighting } from './lighting.js';
-import { loadActor } from './rig.js?v=rest-pose2';
+import { loadActor } from './rig.js?v=evening-home1';
 import { route } from './navigation.js?v=controls5';
 import { avatarUrls, catUrl } from './avatar-access.js?v=waterfront2';
 import { makePersian } from './persian.js?v=cat94';
-import { buildRooms } from './rooms.js?v=open-house1';
+import { buildRooms } from './rooms.js?v=family-home1';
 import { createTelevision } from './television.js?v=showpieces1';
 
 async function start(host = {}) {
@@ -278,6 +278,15 @@ async function start(host = {}) {
     rightPlant: mesh => /^(floor planter|rubber plant leaf)$/.test(mesh.name) && mesh.position.x > 0,
 
   };
+  const preview = B.MeshBuilder.CreateGround('furniture placement preview', { width: 1, height: 1 }, scene);
+  preview.position.y = .014;
+  preview.isPickable = false;
+  const previewMaterial = new B.StandardMaterial('furniture placement preview material', scene);
+  previewMaterial.emissiveColor = B.Color3.FromHexString('#efad9e');
+  previewMaterial.disableLighting = true;
+  previewMaterial.alpha = .54;
+  preview.material = previewMaterial;
+  preview.setEnabled(false);
   const nursery = makeNursery(B, scene, rooms.bedroom, material);
   const props = furnishLivingRoom(B, scene, shadows, living);
   const cat = makePersian(B, scene, material, shadows);
@@ -565,7 +574,7 @@ async function start(host = {}) {
       say(action === 'sleep' ? 'Resting together.' : 'Relaxing on the balcony together.'));
   }
 
-  function useDining(mode, recipe) {
+  function useDining(mode, recipe, finish) {
     const station = room.stations.eat;
     if (!station?.table) return;
     const { table } = station;
@@ -581,6 +590,8 @@ async function start(host = {}) {
         actor.station.done = false;
         actor.station.elapsed = 0;
         actor.station.definition.seconds = 7;
+        actor.station.finish = finish;
+        actor.station.activity = activityId;
         actor.station.definition.complete = () => {
           for (const person of party) if (person.state === 'eat') person.state = 'sit';
           return station.complete();
@@ -602,6 +613,13 @@ async function start(host = {}) {
     activityQueue.length = 0;
     if (action === 'sleepTogether' || action === 'viewTogether') {
       useSharedFurniture(action === 'sleepTogether' ? 'sleep' : 'view');
+    } else if (action === 'evening') {
+      useStation('cook', details, () => useDining('dinner', undefined, () => {
+        walkBetweenRooms(living, { x: -1.5, z: -1.65 }, () => {
+          startDance('slow');
+          if (dance) host.onEveningMusic?.();
+        });
+      }));
     } else if (action === 'cookTogether') {
       useStation('cook', details, () => useDining('dinner'));
     } else if (action === 'dinner' || action === 'diningSit') {
@@ -920,6 +938,9 @@ async function start(host = {}) {
         && !Object.values(rooms).some(other=>other.anchor.position.x===space.anchor.position.x-9.48 && other.anchor.position.z===space.anchor.position.z);
     }
     television.update(seconds);
+    const shadowMap = shadows.getShadowMap();
+    const shadowRate = canvas.clientWidth < 600 && camera.radius > 13 ? 2 : 1;
+    if (shadowMap.refreshRate !== shadowRate) shadowMap.refreshRate = shadowRate;
     scene.render();
   });
   const onResize = () => engine.resize();
@@ -1119,6 +1140,16 @@ async function start(host = {}) {
     viewHouse() {
       cameraMove={alpha:-1.33,beta:.65,radius:37,target:V(3.3,.35,-3.1)};
     },
+    previewFurniture(item, x, y, turns) {
+      if (!item) { preview.setEnabled(false); return; }
+      const { centerX, centerZ, halfX, halfZ } = placementFootprint(item, x, y, turns);
+      preview.parent = room.anchor;
+      preview.position.x = centerX;
+      preview.position.z = centerZ;
+      preview.scaling.set(halfX * 2, 1, halfZ * 2);
+      preview.setEnabled(true);
+    },
+    nurseryCare: action => nursery.care(action),
     resize() { engine.resize(); },
     zoom(factor) {
       cameraMove = null;

@@ -1,8 +1,8 @@
-import { familyStage, startFamily, welcomeBaby, careForBaby } from './family.js';
-import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=camera6';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=family-home1';
+import { familyStage, startFamily, welcomeBaby, careForBaby } from './family.js?v=evening-home1';
+import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=evening-home1';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=evening-home1';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
-import { roomRadio, radioStations } from "./radio.js";
+import { roomRadio, radioStations } from "./radio.js?v=evening-home1";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
 import {
   rooms,
@@ -11,7 +11,7 @@ import {
   outfitRow,
   catalogItem,
   worldStorage,
-} from "./save.js?v=family-home1";
+} from "./save.js?v=evening-home1";
 
 const assets = "world/assets/";
 const extraFurniture = [
@@ -119,6 +119,8 @@ export function mountWorld(root, context) {
   let visible = false;
   let view3d;
   let pending3d = false;
+  let furniturePreview;
+  let placementUndo;
   function updateSwitch() {
     const toggle = tools.querySelector('[data-renderer-switch]');
     if (!toggle) return;
@@ -128,6 +130,7 @@ export function mountWorld(root, context) {
   }
 
   function returnTo2D() {
+    radio.stop();
     view3d?.dispose();
     view3d = null;
     stage.querySelectorAll('canvas').forEach(canvas => { canvas.style.display = ''; });
@@ -151,7 +154,7 @@ export function mountWorld(root, context) {
     try {
       const view = await mountOriginal3D(stage, context, state, (x, z) => {
         if (!selected) return false;
-        floor(450 - x * 83, 430 - z * 24, true);
+        previewPlacement(450 - x * 83, 430 - z * 24);
         return true;
       }, show3DActions, () => {
         selected = undefined;
@@ -162,7 +165,7 @@ export function mountWorld(root, context) {
         if (!state || state.room === room || !Object.hasOwn(rooms,room)) return;
         selected=undefined;
         void change(save => { save.room=room; }, room);
-      });
+      }, () => { void radio.play(radioStations[1]).catch(() => radio.stop()); });
       if (!visible || open.token !== token || !supports3DRoom(state?.room)) { view.dispose(); return; }
       view3d = view;
       previous.forEach(canvas => { canvas.style.display = 'none'; });
@@ -246,6 +249,7 @@ export function mountWorld(root, context) {
       play: ['PlayStation', [act('Play together', 'play'), ['Open the arcade', context.openArcade]]],
       cook: ['Stove', [cook('Cook breakfast', 'breakfast'), cook('Cook lunch', 'lunch'), cook('Cook dinner', 'dinner'),
         act('Cook and eat dinner together', 'cookTogether', 'dinner'),
+        ['Dinner and slow dance', startEvening],
         ['Open recipe challenges', cookDinner]]],
       fridge: ['Refrigerator', [cook('Prepare breakfast', 'breakfast'), cook('Prepare lunch', 'lunch'),
         cook('Prepare dinner', 'dinner')]],
@@ -359,16 +363,64 @@ export function mountWorld(root, context) {
     television.showModal();
   }
 
+  function startEvening() {
+    try { void radio.prepare().catch(() => {}); } catch { /* Silent mode still plays the scene. */ }
+    view3d?.action('evening', 'dinner');
+  }
+
+  function previewPlacement(x, y) {
+    const name = selected;
+    if (!name) return;
+    furniturePreview = {
+      name, room: state.room,
+      x: Math.max(90, Math.min(810, x)), y: Math.max(354, Math.min(501, y)),
+      turns: state.furniture.find(item => item.name === name)?.turns ?? 0
+    };
+    renderInteractions();
+    status('Previewing ' + name + '. Confirm placement when it fits.');
+  }
+
+  async function undoPlacement() {
+    const undo = placementUndo;
+    if (!undo || undo.account !== accountKey) return;
+    await change(save => {
+      const item = save.furniture.find(entry => entry.name === undo.after.name);
+      if (!item || ['room','x','y','turns'].some(key => item[key] !== undo.after[key]))
+        throw new Error('This piece changed after it was placed.');
+      save.furniture = save.furniture.filter(entry => entry.name !== item.name);
+      if (undo.before) save.furniture.push(undo.before);
+      if (undo.cost) {
+        save.items = save.items.filter(name => name !== item.name);
+        save.coins += undo.cost;
+      }
+    }, () => {
+      placementUndo = undefined;
+      return 'Placement undone.';
+    });
+  }
+
   function renderInteractions() {
     interactions.replaceChildren();
     if (!scene || !state) return;
+    const draft = furniturePreview?.name === selected && furniturePreview?.room === state.room
+      ? furniturePreview : null;
+    view3d?.previewFurniture(draft?.name, draft?.x, draft?.y, draft?.turns);
     if (selected) {
-      button(interactions, "Place here", () =>
-        floor(previewPosition().x, previewPosition().y),
-      );
+      if (view3d && draft) {
+        if (!(state.room === 'Living room' && selected === 'Velvet sofa')) button(interactions, 'Rotate preview', () => {
+          draft.turns = (draft.turns + 1) % 4;
+          renderInteractions();
+        });
+        button(interactions, 'Confirm placement', () => floor(draft.x, draft.y, true, draft.turns));
+      } else if (view3d) {
+        button(interactions, 'Preview here', () => previewPlacement(previewPosition().x, previewPosition().y));
+      } else {
+        button(interactions, 'Place here', () => floor(previewPosition().x, previewPosition().y));
+      }
       button(interactions, "Cancel placement", () => {
         selected = undefined;
         render();
+        furniturePreview = undefined;
         status("Placement canceled.");
       });
       return;
@@ -381,11 +433,13 @@ export function mountWorld(root, context) {
       if (state.room === 'Living room') actions.push(['Cuddle', 'cuddle']);
       for (const [label, action] of actions)
         button(interactions, label, () => view3d?.action(action));
-      button(interactions, 'Stop activity', () => view3d?.action('stand'));
+      button(interactions, 'Stop activity', () => { radio.stop(); view3d?.action('stand'); });
+      if (placementUndo?.account === accountKey) button(interactions, 'Undo furniture placement', undoPlacement);
       if (state.room === 'Bedroom') button(interactions, 'Sleep', () => view3d?.action('sleep'));
       if (state.room === 'Kitchen') {
         button(interactions, 'Cook dinner', cookDinner);
         button(interactions, 'Dining table', () => view3d?.context('eat'));
+        button(interactions, 'Dinner and slow dance', startEvening);
       }
       if (context.openPenalties && (state.room === 'Beach' ||
           scene.props.some(({ item }) => item.name === 'PlayStation setup'))) {
@@ -527,8 +581,22 @@ export function mountWorld(root, context) {
           ["feed", "Feed", "Feeding finished."], ["soothe", "Soothe", "Your baby settled."],
           ["change", "Change diaper", "Diaper changed."],
         ]) {
-          button(drawer, label, () => change(save => careForBaby(save, action), message));
+          button(drawer, label, async () => {
+            if (await change(save => careForBaby(save, action), message)) view3d?.nurseryCare(action);
+          });
         }
+        const album = document.createElement('details');
+        const heading = document.createElement('summary');
+        heading.textContent = 'Family milestones';
+        const list = document.createElement('ul');
+        for (const [label, at] of [['Came home', baby.bornAt], ['First bottle', baby.milestones?.firstBottle], ['First smile', baby.milestones?.firstSmile]]) {
+          if (!Number.isFinite(at)) continue;
+          const entry = document.createElement('li');
+          entry.textContent = label + ' · ' + new Date(at).toLocaleDateString();
+          list.append(entry);
+        }
+        album.append(heading, list);
+        drawer.append(album);
         const lastCare = Object.values(baby.care ?? {}).filter(Number.isFinite);
         if (lastCare.length) {
           const note = document.createElement("small");
@@ -626,10 +694,11 @@ export function mountWorld(root, context) {
             else {
               scene?.stopActivity(false);
               selected = item.name;
+              furniturePreview = undefined;
               render();
               stage.scrollIntoView({ block: "center", behavior: "instant" });
               status(
-                "Tap the floor or choose Place here. Coins are spent only when the item is saved.",
+                view3d ? "Tap the floor to preview this piece before placing it." : "Tap the floor or choose Place here. Coins are spent only when the item is saved.",
               );
             }
           },
@@ -756,6 +825,10 @@ export function mountWorld(root, context) {
         ),
       );
     } else {
+      if (view3d && name === 'Record player') button(interactions, 'Play a record and slow dance', () => {
+        void radio.play(radioStations[1]).catch(() => radio.stop());
+        view3d?.action('slow');
+      });
       for (const station of radioStations)
         button(interactions, "Play " + station, async () => {
           try {
@@ -804,7 +877,7 @@ export function mountWorld(root, context) {
       });
     });
   }
-  function floor(x, y, in3d = Boolean(view3d)) {
+  function floor(x, y, in3d = Boolean(view3d), turns) {
     if (!state) return;
     if (!selected) {
       if (
@@ -855,23 +928,30 @@ export function mountWorld(root, context) {
     }
     if (!in3d && y < 336) return status("Tap the floor below the furniture preview.");
     const name = selected;
+    const account = accountKey;
+    let undo;
     change(
-      (save) => {
-        purchase(save, catalogItem(name));
-        const previous = save.furniture.find(item => item.name === name);
-        save.furniture = save.furniture.filter((item) => item.name !== name);
-        save.furniture.push({
-          ...(Number.isInteger(previous?.turns) ? { turns: previous.turns } : {}),
-          name,
-          room: save.room,
+      save => {
+        const item = catalogItem(name);
+        const cost = save.items.includes(name) ? 0 : item.price;
+        purchase(save, item);
+        const before = save.furniture.find(item => item.name === name);
+        const after = {
+          name, room: save.room,
           x: Math.max(90, Math.min(810, x)),
           y: in3d ? Math.max(354, Math.min(501, y)) : Math.min(510, y),
-        });
+          turns: turns ?? before?.turns ?? 0
+        };
+        save.furniture = save.furniture.filter(item => item.name !== name);
+        save.furniture.push(after);
+        undo = { account, before, after, cost };
       },
       () => {
         selected = undefined;
+        furniturePreview = undefined;
+        placementUndo = undo;
         return name + " placed.";
-      },
+      }
     );
   }
 

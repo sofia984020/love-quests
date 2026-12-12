@@ -693,6 +693,7 @@ export function mountWorld(root, context) {
               }, item.label + " equipped.");
             else {
               scene?.stopActivity(false);
+              view3d?.action('idle');
               selected = item.name;
               furniturePreview = undefined;
               render();
@@ -1089,7 +1090,7 @@ export function mountWorld(root, context) {
         if (!state) return;
         if (this.room !== state.room) {
           this.stopActivity(false);
-          radio.stop();
+          if (!view3d) radio.stop();
           this.showStoveArt(null);
           this.room = state.room;
           this.back.setTexture(rooms[this.room]);
@@ -1303,7 +1304,6 @@ export function mountWorld(root, context) {
         this.pose.setScale((width * 0.69) / this.pose.width);
       }
       stopActivity(announce = true, easeOut = announce) {
-        view3d?.action('idle');
         this.exitTween?.remove();
         this.exitTween = undefined;
         const current = this.activity;

@@ -66,7 +66,35 @@ export function createCatalogDecor(B, scene, sources, showpieces, screenMaterial
       }
       return;
     }
-    if (name === 'Beach parasol') {
+    if (name === 'Cream ottoman') {
+      cylinder('gold',.57,.055,0,.06,0);
+      cylinder('cream',.65,.34,0,.235,0).scaling.z=.89;
+      box('cream',[.63,.095,.57],[0,.423,0],.041);
+      for(let i=0;i<16;i++){
+        const angle=i*Math.PI/8;
+        cylinder('cream',.092,.32,.30*Math.cos(angle),.235,.26*Math.sin(angle));
+      }
+    } else if (name === 'Monstera') {
+      cylinder('gold',.36,.27,0,.135,0,.27);
+      for(let i=0;i<8;i++){
+        const angle=i*Math.PI*.76,h=.40+.057*i,x=.22*Math.cos(angle),z=.22*Math.sin(angle);
+        const stem=cylinder('leaf',.017,h,.4*x,.23+h/2,.4*z);
+        stem.rotation.z=-x;
+        const leaf=add(B.MeshBuilder.CreateSphere(name,{diameter:1,segments:14},scene),'leaf',x,h+.22,z);
+        leaf.scaling.set(.26,.035,.17);leaf.rotation.set(.40,angle,.28);
+      }
+    } else if (name === 'Velvet sofa') {
+      box('cloth',[3.18,.31,.96],[0,.22,0],.11);
+      box('cloth',[3.1,.57,.25],[0,.52,.39],.10);
+      for (const x of [-.70,.70]) box('cloth',[1.34,.13,.75],[x,.43,-.06],.06);
+      for (const x of [-1.48,1.48]) box('cloth',[.23,.35,1.01],[x,.47,0],.10);
+      for (const x of [-1.39,1.39]) for (const z of [-.38,.38]) cylinder('gold',.065,.15,x,.075,z,.045);
+    } else if (name === 'Vintage radio') {
+      box('wood',[.64,.35,.34],[0,.175,0],.06);
+      box('cream',[.53,.24,.03],[0,.19,-.16]);
+      for(let i=0;i<7;i++)box('wood',[.26,.009,.012],[-.11,.11+i*.024,-.18]);
+      for(const y of [.14,.23]) cylinder('gold',.053,.027,.21,y,-.18).rotation.x=Math.PI/2;
+    } else if (name === 'Beach parasol') {
       cylinder('wood',.045,2.0,0,1,0);
       cylinder('marble',.35,.08,0,.04,0,.45);
       cylinder('cream',.075,.45,0,2.03,0,2.1);

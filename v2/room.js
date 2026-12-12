@@ -1,3 +1,4 @@
+import { makeNursery } from './nursery.js';
 import { mountCameraDrag } from './camera-drag.js';
 import { housePlan, roomPath, passageCandidates } from './house-plan.js';
 import { mountCameraControls } from './camera-controls.js';
@@ -65,9 +66,9 @@ async function start(host = {}) {
   sun.diffuse = new B.Color3(1, .78, .63);
   sun.intensity = 1.4;
   const portraitFill = new B.HemisphericLight('soft avatar fill', V(.32, .65, -.7), scene);
-  portraitFill.diffuse = B.Color3.FromHexString('#FFE2D1');
-  portraitFill.groundColor = B.Color3.FromHexString('#625373');
-  portraitFill.intensity = .32;
+  portraitFill.diffuse = B.Color3.FromHexString('#FFEBDD');
+  portraitFill.groundColor = B.Color3.FromHexString('#827386');
+  portraitFill.intensity = .40;
   portraitFill.setEnabled(false);
   const shadows = new B.ShadowGenerator(reducedGraphics ? 512 : 1024, sun);
   if (reducedGraphics) shadows.usePoissonSampling = true;
@@ -277,6 +278,7 @@ async function start(host = {}) {
     rightPlant: mesh => /^(floor planter|rubber plant leaf)$/.test(mesh.name) && mesh.position.x > 0,
 
   };
+  const nursery = makeNursery(B, scene, rooms.bedroom, material);
   const props = furnishLivingRoom(B, scene, shadows, living);
   const cat = makePersian(B, scene, material, shadows);
   cat.root.parent = actorLayer;
@@ -911,6 +913,7 @@ async function start(host = {}) {
     rooms.kitchen.stations.cook.effects?.(seconds, room===rooms.kitchen ? actors.map(actor=>actor.station?.definition) : []);
     updateLighting(seconds);
     cat.update(seconds);
+    nursery.update(seconds);
     for (const trim of windowTrim) trim.isVisible = camera.position.z < 3.42 && camera.radius < 19;
     for(const space of Object.values(rooms)){
       if(space.sideWall)space.sideWall.isVisible=camera.radius<19 && camera.position.x>space.anchor.position.x-4.35
@@ -924,29 +927,6 @@ async function start(host = {}) {
   const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(onResize) : null;
   resizeObserver?.observe(canvas);
 
-  // Wayfair / Eric Chadwick, Sheen Chair, CC0 1.0.
-  async function upgradeDiningChairs(){
-    const kitchen=rooms.kitchen;
-    const fallback=kitchen.meshes.filter(m=>/^(chair cushion|chair back|slim brass chair leg)/.test(m.name));
-    const loaded=[];
-    try{
-      for(const x of [.35,1.35]){
-        const asset=await B.SceneLoader.LoadAssetContainerAsync('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/glTF-Binary/','SheenChair.glb',scene);
-        loaded.push(asset);
-        const root=asset.createRootMesh();
-        const bounds=root.getHierarchyBoundingVectors(true);
-        const size=bounds.max.subtract(bounds.min);
-        const scale=Math.min(.57/size.x,.65/size.z,.92/size.y);
-        if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid chair bounds');
-        root.scaling.setAll(scale);
-        root.position.set(x-(bounds.min.x+bounds.max.x)*scale/2,-bounds.min.y*scale,.47-(bounds.min.z+bounds.max.z)*scale/2);
-        asset.addAllToScene();
-        for(const mesh of asset.meshes){if(mesh.getTotalVertices()>0)furniture('eat',mesh);if(!mesh.parent)mesh.parent=kitchen.anchor;mesh.setEnabled(true);}
-      }
-      kitchen.meshes=kitchen.meshes.filter(m=>!fallback.includes(m)).concat(loaded.flatMap(a=>a.meshes));
-      fallback.forEach(m=>m.dispose());
-    }catch(error){loaded.forEach(a=>a.dispose());console.warn('Dining chair fallback retained',error);}
-  }
   root.querySelectorAll('[data-room]').forEach(button => {
     button.disabled=false;
     button.addEventListener('click',()=>changeRoom(button.dataset.room));
@@ -977,9 +957,6 @@ async function start(host = {}) {
     portraitFill.includedOnlyMeshes = actors.flatMap(actor => actor.root.getChildMeshes());
     portraitFill.setEnabled(true);
     const delivered = await props;
-    if (host.db && delivered.length !== Object.keys(placeholders).length) {
-      throw new Error('Some 3D furniture could not load.');
-    }
     for (const { key, root: prop } of delivered) {
       for (const mesh of living.meshes.filter(placeholders[key])) mesh.dispose();
       living.meshes = living.meshes.filter(mesh => !mesh.isDisposed());
@@ -990,10 +967,9 @@ async function start(host = {}) {
     const tableDecor = living.meshes.filter(mesh => /^(coffee table book|porcelain vase|flower stem|rose petal)/.test(mesh.name));
     const addLayoutItem = (name, key, children, center, extents, obstacle) => {
       const prop = livingProp(key);
-      if (!prop) return;
-      const parts = [prop, ...children.filter(Boolean)].map(node => ({ node, home: node.position.clone() }));
-      const bounds = { ...livingObstacles[obstacle] };
-      layout.set(name, { parts, center, extents, bounds, obstacle, previous: { x: 0, z: 0 } });
+      const fixtures = prop ? [prop] : living.meshes.filter(placeholders[key]);
+      const parts = [...new Set([...fixtures, ...children.filter(Boolean)])].map(node => ({ node, home: node.position.clone(), yaw: node.rotation.y }));
+      layout.set(name, { parts, center, extents, obstacle, previous: { x: 0, z: 0 } });
     };
     addLayoutItem('Velvet sofa', 'sofa', [livingProp('pillows')], [0, 2.2], [1.79, .78], 2);
     addLayoutItem('Marble table', 'table', tableDecor, [0, .06], [1.05, .59], 3);
@@ -1056,7 +1032,6 @@ async function start(host = {}) {
   void loadPrivateCat();
   // Original Little World burgundy velvet sofa, not the unrelated Victorian import.
   // Defer secondary room assets until the initial scene is responsive.
-  const chairTimer = setTimeout(() => { if (!disposed) void upgradeDiningChairs(); }, 2500);
   // Reuse the Victorian sofa asset already proven to render in the living room.
   async function upgradeBalconyDaybed(){
     const balcony=rooms.balcony;
@@ -1083,6 +1058,7 @@ async function start(host = {}) {
   function setWorldState(save) {
     if (!save) return;
     placedFurniture.refresh(save);
+    nursery.refresh(save.family);
     const mediaPlacement = save.furniture?.find(entry => entry.name === 'PlayStation setup');
     const mediaHere = mediaPlacement?.room === living.label;
     const turns = mediaHere && Number.isInteger(mediaPlacement.turns) ? (mediaPlacement.turns % 4 + 4) % 4 : 0;
@@ -1112,21 +1088,28 @@ async function start(host = {}) {
     for (const [name, item] of layout) {
       const stored = save.furniture?.find(item => item.room === 'Living room' && item.name === name);
       const [cx, cz] = item.center;
-      const [halfX, halfZ] = item.extents;
+      const turns = stored && name !== 'Velvet sofa' ? stored.turns || 0 : 0;
+      const angle = turns * Math.PI / 2;
+      const cos = Math.round(Math.cos(angle)), sin = Math.round(Math.sin(angle));
+      const [halfX, halfZ] = turns % 2 ? [...item.extents].reverse() : item.extents;
       const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
       const x = stored ? clamp((450 - stored.x) / 83, -4.15 + halfX, 4.15 - halfX) - cx : 0;
       const z = stored ? clamp((430 - stored.y) / 24, -2.95 + halfZ, 3.15 - halfZ) - cz : 0;
-      if (x === item.previous.x && z === item.previous.z) continue;
+      if (x === item.previous.x && z === item.previous.z && turns === (item.previous.turns ?? 0)) continue;
       if (name === 'Velvet sofa') {
         if (room === living) { activityId++; actors.forEach(stand); }
         Object.assign(sofaOffset, { x, z });
       }
-      for (const { node, home } of item.parts) node.position.set(home.x + x, home.y, home.z + z);
+      for (const { node, home, yaw } of item.parts) {
+        node.position.set(cx + x + (home.x - cx) * cos + (home.z - cz) * sin,
+          home.y, cz + z + (home.z - cz) * cos - (home.x - cx) * sin);
+        node.rotation.y = yaw + angle;
+      }
       livingObstacles[item.obstacle] = {
-        minX: item.bounds.minX + x, maxX: item.bounds.maxX + x,
-        minZ: item.bounds.minZ + z, maxZ: item.bounds.maxZ + z
+        minX: cx + x - halfX, maxX: cx + x + halfX,
+        minZ: cz + z - halfZ, maxZ: cz + z + halfZ
       };
-      item.previous = { x, z };
+      item.previous = { x, z, turns };
     }
   }
 
@@ -1154,7 +1137,6 @@ async function start(host = {}) {
       disposed = true;
       cameraDrag.dispose();
       placedFurniture.dispose();
-      clearTimeout(chairTimer);
       resizeObserver?.disconnect();
     window.removeEventListener('resize', onResize);
       engine.stopRenderLoop();

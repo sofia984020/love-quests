@@ -131,9 +131,16 @@ export function buildRooms({ scene, box, soft, material, furniture }) {
       strip.rotation.x=.55+(i%2)*.3;strip.isPickable=false;
     }
     put('island warm light',1.55,.035,.04,.85,.63,-.78,glow);
+    const velvetSeat = material('mulberry dining velvet', '#643049', .91);
+    const piping = material('rosewood dining piping', '#a87689', .83);
     for (const x of [.35, 1.35]) {
-      put('chair cushion', .5, .12, .54, x, .42, .47, ivory, 'eat');
-      put('chair back', .5, .54, .08, x, .63, .74, ivory, 'eat');
+      put('chair cushion', .52, .115, .54, x, .42, .47, velvetSeat, 'eat');
+      put('chair cushion piping', .49, .022, .53, x, .459, .47, piping, 'eat');
+      put('chair back', .49, .53, .105, x, .66, .74, velvetSeat, 'eat').rotation.x = .10;
+      for (const dx of [-.12, 0, .12]) {
+        put('chair back velvet channel', .104, .39, .055, x + dx, .69, .687, velvetSeat, 'eat').rotation.x = .10;
+        put('chair back tuft', .024, .024, .018, x + dx, .70, .654, piping, 'eat');
+      }
     }
     for(const x of [.35,1.35])for(const dx of [-.18,.18])for(const dz of [-.18,.18])
       put('slim brass chair leg',.035,.36,.035,x+dx,.18,.47+dz,gold);

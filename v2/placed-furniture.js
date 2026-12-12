@@ -72,7 +72,7 @@ export function createPlacedFurniture(B, scene, shadows, rooms, shouldInstantiat
       const entry = {};
       entries.set(name, entry);
       const spec = { ...details[name], center: [0, 0, 0] };
-      if (!spec.file) {
+      const fallback = () => {
         const anchor = new B.TransformNode('furniture placement ' + name, scene);
         build(name, anchor);
         for (const mesh of anchor.getChildMeshes()) {
@@ -83,12 +83,12 @@ export function createPlacedFurniture(B, scene, shadows, rooms, shouldInstantiat
         }
         entry.model = anchor;
         queueMicrotask(() => refresh());
-        continue;
-      }
+      };
+      if (!spec.file) { fallback(); continue; }
       // Keep these nodes separate from the room's fixed prop list. The save controls visibility.
       void furnishLivingRoom(B, scene, shadows, { meshes: [] }, { [name]: spec }, 'purchased prop ')
         .then(([result]) => {
-          if (!result) return;
+          if (!result) { if (!disposed) fallback(); return; }
           if (disposed) { result.root.dispose(); return; }
           const normalized = result.root;
           const anchor = new B.TransformNode('furniture placement ' + name, scene);

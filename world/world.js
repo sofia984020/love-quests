@@ -1,5 +1,6 @@
+import { familyStage, startFamily, welcomeBaby, careForBaby } from './family.js';
 import { canRotatePlacedFurniture } from '../v2/placed-furniture.js?v=camera6';
-import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=drag-dinner1';
+import {mountOriginal3D, supports3DRoom} from './original-3d.js?v=family-home1';
 import { dishArt, recipes, mountCooking } from "./cooking.js?v=room-polish";
 import { roomRadio, radioStations } from "./radio.js";
 import { furnitureFootprints, planWalk, stepWalk } from "./movement.js";
@@ -10,7 +11,7 @@ import {
   outfitRow,
   catalogItem,
   worldStorage,
-} from "./save.js?v=drag-dinner1";
+} from "./save.js?v=family-home1";
 
 const assets = "world/assets/";
 const extraFurniture = [
@@ -196,6 +197,12 @@ export function mountWorld(root, context) {
           selected = undefined;
         }, name + ' returned to inventory.')]);
       showMenu(name, [[null, choices]], point);
+      return true;
+    }
+    if (action === 'nursery') {
+      tab = 'Family';
+      render();
+      drawer.scrollIntoView({ block: 'nearest' });
       return true;
     }
     const decor = { radio: 'Vintage radio', music: 'Record player', teaTrolley: 'Mint tea trolley',
@@ -468,7 +475,7 @@ export function mountWorld(root, context) {
     updateSwitch();
     if (view3d && !supports3DRoom(state.room)) returnTo2D();
     view3d?.refresh(state);
-    for (const name of ["Wardrobe", "Furniture", "Cat"])
+    for (const name of ["Wardrobe", "Furniture", "Cat", "Family"])
       button(
         tools,
         name,
@@ -492,7 +499,44 @@ export function mountWorld(root, context) {
       }, "10 Love Coins added.");
     });
     drawer.replaceChildren();
-    if (tab === "Cat") {
+    if (tab === "Family") {
+      drawer.className = "world-drawer cat-drawer";
+      const family = state.family;
+      const phase = familyStage(family);
+      const summary = document.createElement("p");
+      drawer.append(summary);
+      if (phase === "none") {
+        summary.textContent = "Start an optional family story. The in-game pregnancy lasts 15 real minutes, even while the game is closed.";
+        button(drawer, "Start a family story", () => change(save => startFamily(save), "Your family story has begun."));
+      } else if (phase === "expecting") {
+        const minutes = Math.ceil((family.dueAt - Date.now()) / 60000);
+        summary.textContent = `Expecting a baby · about ${minutes} min remaining. The crib is in the bedroom.`;
+        button(drawer, "Check for arrival", () => render());
+      } else if (phase === "ready") {
+        summary.textContent = "Your baby is ready to come home.";
+        const name = document.createElement("input");
+        name.maxLength = 30;
+        name.placeholder = "Baby’s name";
+        name.setAttribute("aria-label", name.placeholder);
+        drawer.append(name);
+        button(drawer, "Welcome baby", () => change(save => welcomeBaby(save, name.value), "Welcome home, baby."));
+      } else {
+        const baby = family.baby;
+        summary.textContent = `${baby.name} is resting in the bedroom crib.`;
+        for (const [action, label, message] of [
+          ["feed", "Feed", "Feeding finished."], ["soothe", "Soothe", "Your baby settled."],
+          ["change", "Change diaper", "Diaper changed."],
+        ]) {
+          button(drawer, label, () => change(save => careForBaby(save, action), message));
+        }
+        const lastCare = Object.values(baby.care ?? {}).filter(Number.isFinite);
+        if (lastCare.length) {
+          const note = document.createElement("small");
+          note.textContent = "Last cared for " + new Date(Math.max(...lastCare)).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+          drawer.append(note);
+        }
+      }
+    } else if (tab === "Cat") {
       const petInfo = document.createElement("p");
       petInfo.textContent = state.pet
         ? `${state.pet} · Meals ${state.fed} · Play sessions ${state.played}`

@@ -21,8 +21,8 @@ function actionGame(game, root, ctx, done) {
     spawn = 0;
   const fight = game === "The Doll vs The Don",
     runner = game === "Love Rush";
-  const me = { x: 150, hp: 100, jump: 0, attack: 0, block: 0, lane: 1 },
-    rival = { x: 490, hp: 100, jump: 0, attack: 0, block: 0 };
+  const me = { x: 150, hp: 100, jump: 0, block: 0, lane: 1 },
+    rival = { x: 490, hp: 100, jump: 0, block: 0 };
   const mine = ctx.name() === "Sofia";
   const keys = new Set();
   let aim = 0;
@@ -54,10 +54,81 @@ function actionGame(game, root, ctx, done) {
     } else b.onclick = fn;
     return b;
   }
-  function attack(d) {
-    if (me.attack > 0) return;
-    me.attack = 0.35;
-    if (Math.abs(me.x - rival.x) < 105) rival.hp = Math.max(0, rival.hp - d);
+  const strikes = {
+    punch: { windup: .16, duration: .40, range: 101, damage: 12, push: 155 },
+    kick: { windup: .30, duration: .69, range: 132, damage: 19, push: 224 }
+  };
+  let computerWait = .8;
+  let impact = null;
+  let knockout = 0;
+  function attack(actor, target, kind) {
+    if (actor.move || actor.stun > 0 || actor.block || !actor.hp) return;
+    actor.move = { kind, spec: strikes[kind], time: 0, face: Math.sign(target.x - actor.x) || 1 };
+  }
+
+  function updateFighter(actor, target, direction, dt) {
+    actor.stun = Math.max(0, (actor.stun ?? 0) - dt);
+    actor.block = Math.max(0, actor.block - dt);
+    const move = actor.move;
+    const canWalk = !actor.stun && !move && actor.hp;
+    const pace = actor === me ? 193 : 119;
+    const desired = canWalk ? direction * pace * (actor.block ? .44 : 1) : 0;
+    actor.velocity = (actor.velocity ?? 0) + (desired - (actor.velocity ?? 0)) * (1 - Math.exp(-13 * dt));
+    actor.x += (actor.velocity + (actor.push ?? 0)) * dt;
+    actor.push = (actor.push ?? 0) * Math.exp(-9 * dt);
+    if (move) {
+      const { spec, face } = move;
+      move.time += dt;
+      if (move.time >= spec.windup && !move.resolved) {
+        move.resolved = true;
+        const gap = (target.x - actor.x) * face;
+        if (gap >= 0 && gap <= spec.range && target.hp && Math.abs(actor.jump - target.jump) < .25) {
+          const guarded = target.block > 0;
+          const parry = guarded && target.block > .43;
+          const damage = parry ? 0 : guarded ? 2 : spec.damage;
+          target.hp = Math.max(0, target.hp - damage);
+          target.push = face * spec.push * (guarded ? .25 : 1);
+          target.stun = guarded ? .10 : .29;
+          if (!guarded) target.move = undefined;
+          if (parry) {
+            actor.stun = .43;
+            actor.push = -face * 115;
+          }
+          impact = { x: (actor.x + target.x) / 2, y: move.kind === "kick" ? 218 : 178,
+            label: parry ? "PARRY" : guarded ? "BLOCKED" : "−" + damage, life: .46 };
+        }
+      }
+      if (move.time >= spec.duration) actor.move = undefined;
+    }
+    actor.x = clamp(actor.x, 40, 600);
+  }
+
+  function drawFighter(actor, other, female) {
+    const move = actor.move;
+    const face = move?.face ?? (Math.sign(other.x - actor.x) || 1);
+    const phase = move ? clamp(move.time / move.spec.duration, 0, 1) : 0;
+    const extension = Math.sin(Math.PI * phase);
+    const prep = move ? Math.sin(clamp(move.time / move.spec.windup, 0, 1) * Math.PI) * 7 : 0;
+    const kick = move?.kind === "kick" ? extension : 0;
+    const reaction = actor.hp ? Math.min(.35, actor.stun ?? 0) : .93;
+    const tilt = face * (-reaction + extension * (kick ? .29 : .41) - (actor.block ? .17 : 0));
+    const forward = move ? extension * (kick ? 14 : 24) - prep : 0;
+    person({ ...actor, x: actor.x + forward * face, tilt, kick: kick * 1.12,
+      lift: actor.block ? 0 : 1.7 * Math.sin(elapsed * 5 + actor.x),
+      frame: move ? (kick ? 3 : 1) : actor.block ? 2 : undefined
+    }, female, face, Math.abs(actor.velocity ?? 0) > 19, 287, 151);
+    if (move && phase > .29 && phase < .71) {
+      const y = kick ? 226 : 181;
+      g.save();
+      g.globalAlpha = extension * .52;
+      g.strokeStyle = kick ? "#f7c58e" : "#f6aabd";
+      g.lineWidth = kick ? 4 : 2.8;
+      g.beginPath();
+      g.ellipse(actor.x + face * 56, y, kick ? 46 : 28, kick ? 19 : 10, face * -.25,
+        face > 0 ? -1.24 : 1.90, face > 0 ? .39 : 3.51);
+      g.stroke();
+      g.restore();
+    }
   }
   if (fight) {
     button("Left", null, "left");
@@ -65,9 +136,9 @@ function actionGame(game, root, ctx, done) {
     button("Jump", () => {
       if (!me.jump) me.jump = 0.8;
     });
-    button("Punch", () => attack(12));
-    button("Kick", () => attack(18));
-    button("Block", () => (me.block = 0.7));
+    button("Punch", () => attack(me, rival, "punch"));
+    button("Kick", () => attack(me, rival, "kick"));
+    button("Block", () => { if (!me.move && !me.stun && !me.block) me.block = .61; });
   } else if (runner) {
     button("Lane left", () => (me.lane = clamp(me.lane - 1, 0, 2)));
     button("Lane right", () => (me.lane = clamp(me.lane + 1, 0, 2)));
@@ -150,13 +221,13 @@ function actionGame(game, root, ctx, done) {
   function person(p, female, face, walking = false, feet = 280, height = 128) {
     const name = female ? "sofia" : "ismail";
     const frame = walking ? [1, 2, 3, 2][Math.floor(elapsed * 9) % 4] : 0;
-    const image = spriteImages[name][fight && p.attack ? 1 : frame];
+    const image = spriteImages[name][p.frame ?? frame];
     if (!image.complete || !image.naturalWidth) return;
     const jump = p.jump ? Math.sin((p.jump / 0.8) * Math.PI) * 65 : 0;
     const w = (image.naturalWidth / image.naturalHeight) * height;
     ellipse(p.x, feet + 2, w * (p.tilt ? .35 : .22), 5, "#0007");
     g.save();
-    g.translate(p.x + (p.attack ? face * 22 : 0), feet - jump - (p.lift ?? 0));
+    g.translate(p.x, feet - jump - (p.lift ?? 0));
     g.rotate(p.tilt ?? 0);
     g.scale(face, 1);
     if (p.kick) {
@@ -264,8 +335,7 @@ function actionGame(game, root, ctx, done) {
     last = t;
     elapsed += dt;
     me.jump = Math.max(0, me.jump - dt);
-    me.attack = Math.max(0, me.attack - dt);
-    me.block = Math.max(0, me.block - dt);
+
     if (fight || runner) {
       const backdrop = g.createLinearGradient(0, 0, 0, 360);
       backdrop.addColorStop(0, "#27213f");
@@ -285,18 +355,22 @@ function actionGame(game, root, ctx, done) {
       rect(0, 0, 640, 360, shade);
     } else drawStadium();
     if (fight) {
-      if (keys.has("left")) me.x -= dt * 190;
-      if (keys.has("right")) me.x += dt * 190;
-      me.x = clamp(me.x, 30, 610);
-      rival.x +=
-        Math.sign(me.x - rival.x) *
-        dt *
-        (Math.abs(me.x - rival.x) > 65 ? 90 : 0);
-      if (Math.abs(me.x - rival.x) < 90 && Math.random() < dt * 0.8) {
-        rival.attack = 0.3;
-        me.hp = Math.max(0, me.hp - (me.block ? 2 : 9));
+      if (me.hp && rival.hp) {
+        const gap = Math.abs(me.x - rival.x);
+        computerWait -= dt;
+        if (computerWait <= 0 && gap < 123 && !rival.move && !rival.stun) {
+          attack(rival, me, gap > 98 || Math.random() < .31 ? "kick" : "punch");
+          computerWait = .78 + Math.random() * .50;
+        }
+        updateFighter(me, rival, Number(keys.has("right")) - Number(keys.has("left")), dt);
+        updateFighter(rival, me, gap > 84 ? Math.sign(me.x - rival.x) : 0, dt);
+        if (Math.abs(me.x - rival.x) < 52) {
+          const side = Math.sign(rival.x - me.x) || 1;
+          const center = clamp((me.x + rival.x) / 2, 66, 574);
+          me.x = center - side * 26;
+          rival.x = center + side * 26;
+        }
       }
-      rival.attack = Math.max(0, rival.attack - dt);
       scorePanel(mine ? "THE DOLL" : "THE DON", 20, 15, 205, "#ef91b1");
       scorePanel(mine ? "THE DON" : "THE DOLL", 415, 15, 205, "#ffd1a0");
       rect(20, 52, 250, 6, "#231725");
@@ -304,12 +378,29 @@ function actionGame(game, root, ctx, done) {
       rect(370, 52, 250, 6, "#38283f");
       rect(620 - (250 * rival.hp) / 100, 52, (250 * rival.hp) / 100, 6, "#f5bd78");
 
-      person(me, mine, Math.sign(rival.x - me.x) || 1, keys.size > 0);
-      person(rival, !mine, Math.sign(me.x - rival.x) || -1, true);
+      drawFighter(me, rival, mine);
+      drawFighter(rival, me, !mine);
+      if (impact && impact.life > 0) {
+        impact.life -= dt;
+        g.save();
+        g.globalAlpha = clamp(impact.life * 4, 0, 1);
+        const radius = 7 + (.46 - impact.life) * 42;
+        for (let i = 0; i < 7; i++) {
+          const theta = i * Math.PI * 2 / 7;
+          line(impact.x + Math.cos(theta) * radius * .56, impact.y + Math.sin(theta) * radius * .56,
+            impact.x + Math.cos(theta) * radius, impact.y + Math.sin(theta) * radius, 2, "#ffe1b5");
+        }
+        text(impact.label, impact.x, impact.y - radius - 4, 19, "#fff0d5");
+        g.restore();
+      }
       if (!me.hp || !rival.hp) {
-        score = rival.hp === 0 ? 100 : 0;
-        end();
-        return;
+        knockout += dt;
+        scorePanel("KNOCKOUT", 248, 101, 144, "#ffd3a6");
+        if (knockout > .86) {
+          score = rival.hp === 0 ? 100 : 0;
+          end();
+          return;
+        }
       }
     } else if (runner) {
       runnerLane += (me.lane - runnerLane) * (1 - Math.exp(-14 * dt));

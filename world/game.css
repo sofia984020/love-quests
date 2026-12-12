@@ -924,3 +924,34 @@
   background: #c0e1ca;
   color: #18372b;
 }
+
+.penalty-timing {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 14px;
+  margin: 5px 7px 0;
+  border-radius: 10px;
+  background: linear-gradient(90deg,#a67862 0 39%,#a6dab0 39% 61%,#ad6d7f 61%);
+}
+.penalty-timing span {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 4px;
+  border-radius: 5px;
+  background: white;
+  box-shadow: 0 0 5px #100a18;
+  transform: translateX(-50%);
+}
+.penalty-timing-status {
+  grid-column: 1 / -1;
+  margin: 3px 0;
+  min-height: 1.2em;
+  color: #efdce8;
+  text-align: center;
+  font-size: .8rem;
+}
+.arcade-answer-reveal { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 0; }
+.arcade-answer-reveal > div { padding: 10px; border: 1px solid #ba829b; border-radius: 10px; background: #3e2b42; }
+.arcade-answer-reveal dt { font-size: .83rem; font-weight: 750; color: #ffc6d3; }
+.arcade-answer-reveal dd { margin: 5px 0 0; }

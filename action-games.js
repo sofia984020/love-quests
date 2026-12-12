@@ -27,7 +27,11 @@ function actionGame(game, root, ctx, done) {
   const keys = new Set();
   let aim = 0;
   let shooterX = 274;
+  let runnerLane = 1, heartStreak = 0;
   const penaltyInput = [];
+  let timingTrack, timingNeedle, timingStatus;
+  let timingStart = 0;
+  const shotTiming = () => ((elapsed - timingStart) % 1.55) / 1.55;
   const ease = t => t * t * (3 - 2 * t);
   const mix = (from, to, t) => from + (to - from) * t;
   let kickMessage = "Aim and shoot";
@@ -75,6 +79,7 @@ function actionGame(game, root, ctx, done) {
       const control = button(label, () => {
         aim = direction;
         kickMessage = "Ready to shoot";
+        timingStart = elapsed;
         penaltyInput.slice(0, 3).forEach((item, index) =>
           item.setAttribute("aria-pressed", String(index === aim + 1)));
       });
@@ -82,10 +87,25 @@ function actionGame(game, root, ctx, done) {
       control.setAttribute("aria-pressed", String(direction === aim));
       penaltyInput.push(control);
     }
+    timingTrack = document.createElement("div");
+    timingTrack.className = "penalty-timing";
+    timingTrack.setAttribute("aria-hidden", "true");
+    timingNeedle = document.createElement("span");
+    timingTrack.append(timingNeedle);
+    controls.append(timingTrack);
+    timingStatus = document.createElement("p");
+    timingStatus.className = "penalty-timing-status";
+    timingStatus.setAttribute("aria-live", "polite");
+    timingStatus.textContent = "Shoot when the marker reaches the green zone.";
+    controls.append(timingStatus);
     penaltyInput.push(button("Shoot", () => {
       if (ball || shots >= 5) return;
       const keeper = Math.floor(Math.random() * 3) - 1;
-      ball = { age: 0, aim, keeper, saved: aim === keeper, startX: shooterX, counted: false };
+      const timing = shotTiming();
+      const quality = timing < .39 ? "Early" : timing <= .61 ? "Clean strike" : "Late";
+      const wide = quality === "Late";
+      ball = { age: 0, aim, keeper, quality, wide, saved: !wide && aim === keeper, startX: shooterX, counted: false };
+      timingStatus.textContent = quality;
       penaltyInput.forEach(control => { control.disabled = true; });
     }));
   }
@@ -292,6 +312,7 @@ function actionGame(game, root, ctx, done) {
         return;
       }
     } else if (runner) {
+      runnerLane += (me.lane - runnerLane) * (1 - Math.exp(-14 * dt));
       spawn += dt;
       if (spawn > Math.max(0.4, 1.1 - elapsed / 90)) {
         spawn = 0;
@@ -329,34 +350,42 @@ function actionGame(game, root, ctx, done) {
             line(o.x - 7, y - 3, o.x + 8, y - 13, 2, "#6c4b39");
           }
         }
-        if (!o.hit && Math.abs(o.x - 110) < 22 && o.lane === me.lane) {
+        if (!o.hit && Math.abs(o.x - 110) < 22 && Math.abs(o.lane - runnerLane) < .5) {
           o.hit = true;
-          if (o.heart) score += 10;
+          if (o.heart) {
+            heartStreak++;
+            score += heartStreak % 3 === 0 ? 20 : 10;
+          }
           else if (!me.jump) {
             end();
             return;
           }
         }
       }
+      if (obstacles.some(o => o.heart && !o.hit && o.x <= 88 && !o.passed)) {
+        heartStreak = 0;
+        for (const o of obstacles) if (o.x <= 88) o.passed = true;
+      }
       obstacles = obstacles.filter((o) => o.x > -30);
       g.save();
-      g.translate(0, me.lane * 36 - 42);
+      g.translate(0, runnerLane * 36 - 42);
       person({ ...me, x: 110 }, mine, 1, true);
       g.restore();
       scorePanel("HEARTS  " + score, 248, 17, 144, "#ff97bc");
     } else {
       const runUp = .70;
-      const impact = 1.31;
-      const reset = 2.28;
       const shot = ball;
+      const impact = shot?.quality === "Early" ? 1.53 : 1.31;
+      const reset = impact + .97;
       if (shot) shot.age += dt;
       const age = shot?.age ?? 0;
       const flight = shot ? clamp((age - runUp) / (impact - runUp), 0, 1) : 0;
       const recovery = ease(clamp((age - 1.68) / (reset - 1.68), 0, 1));
-      const target = 320 + (shot?.aim ?? aim) * 105;
+      const target = shot?.wide ? 320 + ((shot.aim || 1) * 200) : 320 + (shot?.aim ?? aim) * 105;
+      if (!shot) timingNeedle.style.left = (shotTiming() * 100) + "%";
 
       rect(155, 70, 330, 131, "#171f3a49");
-      const ripple = shot && !shot.saved && age >= impact
+      const ripple = shot && !shot.saved && !shot.wide && age >= impact
         ? Math.sin((age - impact) * 23) * Math.exp(-(age - impact) * 7) * 8 : 0;
       for (let x = 162; x < 485; x += 13) {
         const curve = ripple * Math.max(0, 1 - Math.abs(x - target) / 70);
@@ -406,8 +435,9 @@ function actionGame(game, root, ctx, done) {
       if (shot && age >= impact && !shot.counted) {
         shot.counted = true;
         shots++;
-        if (!shot.saved) score++;
-        kickMessage = shot.saved ? "Saved" : "Goal!";
+        if (!shot.saved && !shot.wide) score++;
+        kickMessage = shot.wide ? "Wide!" : shot.saved ? "Saved" : "Goal!";
+        timingStatus.textContent = shot.quality + " · " + kickMessage;
       }
       const label = !shot || shot.counted ? kickMessage : age < runUp ? "Run-up" : "Shot on target";
       scorePanel("GOALS  " + score + " / " + shots, 243, 14, 154, "#a6dec3");
@@ -419,6 +449,7 @@ function actionGame(game, root, ctx, done) {
           return;
         }
         ball = null;
+        timingStart = elapsed;
         penaltyInput.forEach(control => { control.disabled = false; });
       }
     }

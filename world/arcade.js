@@ -348,7 +348,16 @@ export function mountArcade(root, { name, saveScore, artURL, db }) {
                 grid.replaceChildren();
                 info.textContent =
                   answer === guess ? "Match · +10" : "Different choices";
-                element("p", `${answer} / ${guess}`, grid);
+                const reveal = element("dl", "", grid);
+                reveal.className = "arcade-answer-reveal";
+                for (const [player, value] of [
+                  [index % 2 === 0 ? "Sofia" : "Ismail", answer],
+                  [index % 2 === 0 ? "Ismail" : "Sofia", guess]
+                ]) {
+                  const side = element("div", "", reveal);
+                  element("dt", player, side);
+                  element("dd", value, side);
+                }
                 button(
                   grid,
                   index + 1 === questions.length ? "See results" : "Next round",
@@ -429,7 +438,7 @@ function mountRace(root, info, finish, name, db, art, backToModes) {
     cleanup();mode=selected;root.replaceChildren();
     const canvas=element('canvas','',root);canvas.width=480;canvas.height=640;root.classList.add('race-live');
     canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;background:#182436;touch-action:none';
-    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=arcade-finish1');trackSlope=module.trackSlope;const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){cleanup();root.replaceChildren(choose);info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
+    const ctx=null;const token=generation;try{const module=await import('./race-3d.js?v=arcade-skill1');trackSlope=module.trackSlope;const view=await module.createRaceScene(canvas);if(stopped||token!==generation){view.dispose();return;}renderer=view;}catch(error){cleanup();root.replaceChildren(choose);info.textContent='3D racing could not start on this device: '+(error.message||'WebGL unavailable');return;}
     const shade = element('div', '', root);
     shade.className = 'race-vignette';
     const cockpit = element('div', '', root);
@@ -468,7 +477,7 @@ function mountRace(root, info, finish, name, db, art, backToModes) {
     const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake',' ':'boost'};
     listen(window,'keydown',e=>{if(map[e.key]){e.preventDefault();keys.add(map[e.key])}});
     listen(window,'keyup',e=>{if(map[e.key])keys.delete(map[e.key])});listen(window,'blur',()=>keys.clear());
-    let throttle=false;let x=0,speed=0,distance=0,nitro=100,elapsed=0,prev=performance.now(),count=3,hit=0;let boostActive=false,boostLocked=false,rechargeDelay=0;
+    let throttle=false;let x=0,lateral=0,speed=0,distance=0,nitro=100,elapsed=0,prev=performance.now(),count=3,hit=0;let boostActive=false,boostLocked=false,rechargeDelay=0;
     const length=1800, rivals=[{x:-.65,d:12,v:36,c:'#f6a9c9'},{x:0,d:28,v:40,c:'#f5d279'},{x:.65,d:45,v:43,c:'#7bd9ed'}];
     const driver=mode==='duel'?(round===0?'Sofia':'Ismail'):name();
     info.textContent=driver+' · Neo Miami · 1.8 km · Hold accelerate';
@@ -509,9 +518,26 @@ function mountRace(root, info, finish, name, db, art, backToModes) {
       const dt=Math.min(.05,(now-prev)/1000);prev=now;
       if(mode==='online'&&raceStart>Date.now())count=(raceStart-Date.now())/1000;else if(count>0){count=mode==='online'?0:count-dt;}else{
         elapsed+=dt;const requested=keys.has('boost');if(!requested&&nitro>=25)boostLocked=false;const boosting=requested&&!boostLocked&&nitro>0&&speed>5&&!keys.has('brake');boostActive=boosting;
-        speed=Math.max(0,Math.min(boosting?76:57,speed+(keys.has('brake')?-42:throttle||keys.has('gas')||boosting?22:-9)*dt));
-        if(boosting){speed=Math.min(76,speed+30*dt);nitro=Math.max(0,nitro-25*dt);rechargeDelay=2;if(nitro<=0){boostLocked=true;boostActive=false;}}else{rechargeDelay=Math.max(0,rechargeDelay-dt);if(rechargeDelay===0)nitro=Math.min(100,nitro+10*dt);}
-        const turn=(trackSlope(distance+8)-trackSlope(distance))/8;const steer=((keys.has('right')?1:0)-(keys.has('left')?1:0));const next=x+steer*dt*1.55-turn*speed*speed*dt*.075;if(Math.abs(next)>.88&&speed>8){speed=Math.max(8,speed-24*dt);hit=Math.max(hit,.15);}x=Math.max(-.88,Math.min(.88,next));
+        const braking = keys.has('brake');
+        const gas = throttle || keys.has('gas') || boosting;
+        const drag = 3.6 + speed * .093;
+        const limit = boosting ? 76 : 57;
+        const acceleration = braking ? -49 : gas && speed < limit ? 22 - speed * .13 : -drag;
+        speed = Math.max(0, Math.min(76, speed + (acceleration + (boosting ? 30 : 0)) * dt));
+        if(boosting){nitro=Math.max(0,nitro-25*dt);rechargeDelay=2;if(nitro<=0){boostLocked=true;boostActive=false;}}else{rechargeDelay=Math.max(0,rechargeDelay-dt);if(rechargeDelay===0)nitro=Math.min(100,nitro+10*dt);}
+        const turn = (trackSlope(distance+8)-trackSlope(distance))/8;
+        const steer = Number(keys.has('right')) - Number(keys.has('left'));
+        const speedFraction = Math.min(1,speed/57);
+        const grip = braking ? 10 : 8 - speedFraction * 4;
+        const lateralTarget = steer * Math.min(1, speed/10) * (1.66 - speedFraction * .44);
+        lateral += (lateralTarget - lateral) * (1 - Math.exp(-grip * dt));
+        const next = x + (lateral - turn * speed * speed * .065) * dt;
+        if (Math.abs(next) > .88 && speed > 8) {
+          speed = Math.max(8, speed - 20 * dt);
+          lateral *= .75;
+          hit = Math.max(hit,.15);
+        }
+        x = Math.max(-.88,Math.min(.88,next));
         distance+=speed*dt;if(mode==='online'){local.distance=Math.min(length,distance);local.lane=x;}hit=Math.max(0,hit-dt);
         if(mode==='npc')for(const rival of rivals){rival.d+=rival.v*dt;if(hit===0&&Math.abs(rival.d-distance)<6&&Math.abs(rival.x-x)<.24){speed*=.58;hit=1;}}
         if(distance>=length||elapsed>=100){renderer.draw({x,distance:Math.min(distance,length),driver,boost:false,rivals:[]});
@@ -522,7 +548,7 @@ function mountRace(root, info, finish, name, db, art, backToModes) {
       }
       [Math.round(speed*3.6)+' km/h',elapsed.toFixed(2)+'s',Math.min(100,Math.round(distance/length*100))+'%',Math.round(nitro)+'%'].forEach((v,i)=>meters[i].textContent=v);meters[3].style.color=nitro>=25?'#d5baff':'#ff9d9d';nitroFill.style.width=nitro+'%';nitroFill.style.background=boostActive?'#65eaff':nitro<25?'#ff607d':'#a66cff';if(boostButton){boostButton.textContent=boostActive?'BOOST!':boostLocked?(nitro<25?'CHARGING':'RELEASE'):rechargeDelay>0?'COOLDOWN':'NITRO';boostButton.style.opacity=boostLocked?'.6':'1';}
       root.dataset.boost = String(boostActive);
-      fill.style.width=Math.min(100,distance/length*100)+'%';const rank=mode==='npc'?1+rivals.filter(r=>r.d>distance).length:mode==='online'&&opponent?1+Number(opponent.distance>distance):1;const turnAhead=trackSlope(distance+45)-trackSlope(distance);notice.textContent=(mode==='npc'?'P'+rank+'/4 · ':mode==='online'?'P'+rank+'/2 · ':'')+Math.max(0,Math.ceil(length-distance))+' m to finish'+(length-distance<200?' · FINAL STRETCH':Math.abs(turnAhead)>.18?' · '+(turnAhead>0?'RIGHT CURVE →':'← LEFT CURVE'):'');countdown.textContent=count>0?Math.ceil(count):elapsed<.7?'GO!':'';renderer.draw({x,distance,driver,boost:boostActive,rivals:mode==='npc'?rivals:mode==='online'&&opponent?[{x:opponent.lane,d:opponent.distance}]:[]});if(count>0)info.textContent='Starting in '+Math.ceil(count)+'…';else info.textContent=driver+' · Neo Miami · '+(mode==='online'?'Online race':'1.8 km');raf=requestAnimationFrame(tick);
+      fill.style.width=Math.min(100,distance/length*100)+'%';const rank=mode==='npc'?1+rivals.filter(r=>r.d>distance).length:mode==='online'&&opponent?1+Number(opponent.distance>distance):1;const turnAhead=trackSlope(distance+45)-trackSlope(distance);notice.textContent=(mode==='npc'?'P'+rank+'/4 · ':mode==='online'?'P'+rank+'/2 · ':'')+Math.max(0,Math.ceil(length-distance))+' m to finish'+(length-distance<200?' · FINAL STRETCH':Math.abs(turnAhead)>.18?' · '+(turnAhead>0?'RIGHT CURVE →':'← LEFT CURVE'):'');countdown.textContent=count>0?Math.ceil(count):elapsed<.7?'GO!':'';renderer.draw({x,lateral,distance,driver,boost:boostActive,rivals:mode==='npc'?rivals:mode==='online'&&opponent?[{x:opponent.lane,d:opponent.distance}]:[]});if(count>0)info.textContent='Starting in '+Math.ceil(count)+'…';else info.textContent=driver+' · Neo Miami · '+(mode==='online'?'Online race':'1.8 km');raf=requestAnimationFrame(tick);
     }
     running=true;raf=requestAnimationFrame(tick);
   }

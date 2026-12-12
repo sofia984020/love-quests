@@ -44,7 +44,8 @@ async function start(host = {}) {
   scene.clearColor = new B.Color4(.62, .45, .54, 1);
   const V = (x, y, z) => new B.Vector3(x, y, z);
   const overview = { alpha: -.72, beta: 1.08, radius: 30, target: V(2.5, .4, -2.6) };
-  const camera = new B.ArcRotateCamera('camera', overview.alpha, overview.beta, overview.radius, overview.target.clone(), scene);
+  const roomRadius = 13.4;
+  const camera = new B.ArcRotateCamera('camera', -1.16, 1.03, roomRadius, V(0, .8, .25), scene);
   camera.inputs.removeByType('ArcRotateCameraPointersInput');
   camera.attachControl(canvas, true);
   camera.lowerRadiusLimit = 2.5;
@@ -345,7 +346,7 @@ async function start(host = {}) {
     television.setMode(mode);
     if (mode !== 'off' || wasWatching) {
       cameraMove = mode === 'off'
-        ? { ...overview, target: living.anchor.position.add(V(0, 1.12, .1)) }
+        ? { ...overview, radius: roomRadius, target: living.anchor.position.add(V(0, 1.12, .1)) }
         : { alpha: -.92, beta: 1.13, radius: 7.6, target: living.anchor.position.add(V(-.72, .91, .63)) };
     }
   };
@@ -515,7 +516,7 @@ async function start(host = {}) {
     room = next;
     actorLayer.position.copyFrom(room.anchor.position);
     placedFurniture.refresh();
-    cameraMove = { ...overview, radius: arrivals ? 17 : 23.8,
+    cameraMove = { ...overview, radius: arrivals ? 17 : roomRadius,
       target: room.anchor.position.add(V(0, 1.12, .1)) };
     cat.root.position.set(3.05, 0, room.label === 'Bathroom' ? -.14 : .62);
     actors.forEach((actor, i) => {
